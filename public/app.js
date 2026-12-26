@@ -144,7 +144,9 @@ function render() {
   if (typing) return;
   if (screen === 'city') renderCity();
   if (screen === 'army') renderArmy();
+  if (screen === 'map') renderMap();
   if (screen === 'battle') renderBattle();
+  if (screen === 'alliance') renderAlliance();
   if (screen === 'reports') renderReports();
   document.querySelectorAll('.tab').forEach((tab) => {
     tab.classList.toggle('active', tab.dataset.screen === screen);
@@ -368,6 +370,12 @@ function renderArmy() {
                </div>
              </div>
              <p class="troop-desc" style="margin:6px 0 0">${h.desc}</p>
+             <div class="train-row" style="margin-top:8px">
+               <span class="build-lvl" style="flex:1">مستوى ${h.level} · +${h.bonusPercent}% · خبرة ${nf(h.xp)}/${nf(h.xpForNext)}</span>
+               <button class="btn ghost small" data-hero="${h.key}">
+                 ترقية · ${compact(h.upgradeCost)} فضة
+               </button>
+             </div>
            </div>`
            )
            .join('')}
@@ -395,6 +403,193 @@ function difficulty(target) {
   if (ratio < 0.9) return { label: 'متوازن', cls: '' };
   if (ratio < 1.3) return { label: 'صعب', cls: 'hard' };
   return { label: 'انتحار', cls: 'hard' };
+}
+
+function tileClass(tile) {
+  if (tile.mine) return 'mine';
+  if (tile.city) return tile.city.mine ? 'city' : 'enemy city';
+  return tile.type;
+}
+
+function renderMap() {
+  const w = state.world;
+  if (!w) {
+    $('#screen').innerHTML = '<div class="empty">الخريطة لسه بتحمّل…</div>';
+    return;
+  }
+  const tiles = w.map.tiles
+    .map(
+      (t) => `<button class="tile ${tileClass(t)}${t.occupiedByMe ? ' occupied' : ''}" data-tile="${t.id}" title="${t.fieldLabel || ''}"></button>`
+    )
+    .join('');
+
+  const marches = (w.marches || [])
+    .map(
+      (m) => `
+    <div class="march-row ${m.outgoing ? '' : 'incoming'}">
+      <span>${m.outgoing ? (m.kind === 'scout' ? 'جاسوس رايح' : 'جيش رايح') : (m.kind === 'scout' ? 'جاسوس جاي' : 'هجوم جاي')} · ${m.opponent}</span>
+      <span class="job-time" data-countdown="${m.arriveAt}">${fmtTime(m.remaining)}</span>
+    </div>`
+    )
+    .join('');
+
+  $('#screen').innerHTML = `
+    <div class="section-head"><h2>الخريطة</h2><span class="hint">حقولك ${w.map.fieldsUsed}/${w.map.maxFields}</span></div>
+    ${marches}
+    <div class="map-grid">${tiles}</div>
+    <div class="legend">
+      <span><i style="background:#2c3a1f"></i>طعام</span>
+      <span><i style="background:#3a2a18"></i>خشب</span>
+      <span><i style="background:#3d3115"></i>ذهب</span>
+      <span><i style="background:#26303a"></i>حديد</span>
+      <span><i style="background:#333a42"></i>فضة</span>
+      <span><i style="background:#4a3316"></i>مدينة</span>
+      <span><i style="background:linear-gradient(160deg,#f6d99a,#e2b45c)"></i>مدينتك</span>
+    </div>
+    <p class="fine" style="text-align:center;margin-top:12px">دوس على أي خانة عشان تحتل حقل موارد أو تهجم على مدينة لاعب.</p>
+  `;
+}
+
+function openTile(tileId) {
+  const w = state.world;
+  const tile = w.map.tiles.find((t) => t.id === tileId);
+  if (!tile) return;
+  const modal = $('#modal');
+  let body = '';
+
+  if (tile.city && tile.city.mine) {
+    body = `
+      <div class="sheet-title"><h2 class="modal-title">مدينتك</h2><span class="pill win">انت هنا</span></div>
+      <p class="sheet-meta">${tile.city.name}</p>`;
+  } else if (tile.city) {
+    body = `
+      <div class="sheet-title"><h2 class="modal-title">${tile.city.name}</h2>
+        ${tile.city.tag ? `<span class="ally-tag">${tile.city.tag}</span>` : ''}
+      </div>
+      <p class="sheet-meta">على بعد ${tile.city.distance} خانة · ${tile.city.shield ? 'محمي (لاعب جديد)' : 'مفتوح للهجوم'}</p>
+      <div class="sheet-actions">
+        <button class="btn ghost wide" data-scout="${tile.id}">ابعت جاسوس</button>
+        <button class="btn primary wide" data-pvp="${tile.id}" ${tile.city.shield ? 'disabled' : ''}>
+          ${tile.city.shield ? 'محمي دلوقتي' : 'اهجم بكل الجيش'}
+        </button>
+        ${tile.city.shield ? '<p class="warn">اللاعب ده لسه جديد وعليه حماية. استنى الحماية تخلص.</p>' : ''}
+      </div>`;
+  } else if (tile.field) {
+    const occupied = tile.occupiedByMe
+      ? '<span class="pill win">بتاعك</span>'
+      : tile.occupiedByOther
+        ? `<span class="pill hard">محتل من ${tile.occupiedByName}</span>`
+        : '';
+    body = `
+      <div class="sheet-title"><h2 class="modal-title">${tile.fieldLabel}</h2>${occupied}</div>
+      <p class="sheet-meta">+${nf(w.fieldOutputPerHour)} ${RES_LABELS[tile.field]} في الساعة طول ما هو محتل.</p>
+      <div class="sheet-actions">
+        ${
+          tile.occupiedByMe
+            ? `<button class="btn ghost wide" data-release="${tile.id}">سِيب الحقل</button>`
+            : `<button class="btn primary wide" data-occupy="${tile.id}" ${tile.occupiedByOther ? 'disabled' : ''}>احتلي الحقل</button>`
+        }
+      </div>`;
+  } else {
+    body = `
+      <div class="sheet-title"><h2 class="modal-title">أرض فاضية</h2></div>
+      <p class="sheet-meta">مفيش حاجة هنا. الحقول والمدن بتظهر بألوان على الخريطة.</p>`;
+  }
+
+  modal.className = 'modal sheet';
+  modal.innerHTML = `<div class="sheet-card"><div class="sheet-handle"></div>${body}
+    <button class="btn ghost wide" id="close-sheet" style="margin-top:12px">إغلاق</button></div>`;
+  $('#close-sheet').onclick = closeModal;
+  modal.onclick = (event) => { if (event.target === modal) closeModal(); };
+}
+
+// ---------- شاشة التحالف ----------
+function renderAlliance() {
+  const w = state.world;
+  const ally = w && w.alliance;
+  if (!ally) {
+    $('#screen').innerHTML = `
+      <div class="section-head"><h2>التحالف</h2><span class="hint">انت مش في تحالف</span></div>
+      <div class="card" style="margin-bottom:12px">
+        <div class="section-head" style="margin:0 0 10px"><h2>إنشاء تحالف</h2><span class="hint">${nf(500)} دولار</span></div>
+        <div class="field-form">
+          <label>اسم التحالف</label>
+          <input id="ally-name" type="text" maxlength="28" placeholder="مثال: فرسان النخيل">
+          <label>التاج (٢-٥ حروف)</label>
+          <input id="ally-tag" type="text" maxlength="5" placeholder="مثال: NKH">
+          <button class="btn primary wide" id="ally-create">افتح التحالف</button>
+        </div>
+      </div>
+      <div class="card">
+        <div class="section-head" style="margin:0 0 10px"><h2>انضم بتحالف</h2></div>
+        <div class="field-form">
+          <input id="ally-join-tag" type="text" maxlength="5" placeholder="اكتب تاج التحالف">
+          <button class="btn ghost wide" id="ally-join">انضم</button>
+        </div>
+      </div>`;
+    return;
+  }
+
+  const members = ally.members
+    .map(
+      (m) => `
+    <div class="member-row">
+      <div class="member-name">
+        <span>${m.name}</span>
+        ${m.role === 'owner' ? '<span class="role-badge">قائد</span>' : ''}
+        ${m.mine ? '<span class="role-badge">انت</span>' : ''}
+      </div>
+      ${
+        m.job && !m.mine
+          ? `<button class="btn ghost small" data-help="${m.job.id}" ${m.job.helped ? 'disabled' : ''}>
+               ${m.job.helped ? 'اتساعد' : `ساعد · ${fmtTime(m.job.remaining)}`}
+             </button>`
+          : m.job
+            ? `<span class="build-lvl">${m.job.label} · ${fmtTime(m.job.remaining)}</span>`
+            : ''
+      }
+    </div>`
+    )
+    .join('');
+
+  const messages = ally.messages.length
+    ? ally.messages
+        .map(
+          (m) => `<div class="chat-msg ${m.mine ? 'mine' : ''}">
+            <span class="chat-name">${m.name}</span>${m.text}
+          </div>`
+        )
+        .join('')
+    : '<div class="empty" style="padding:14px">مفيش رسائل. ابدأ الكلام.</div>';
+
+  $('#screen').innerHTML = `
+    <div class="ally-head">
+      <div>
+        <h2 style="margin:0;font-size:16px">${ally.name}</h2>
+        <span class="build-lvl">${ally.members.length} عضو</span>
+      </div>
+      <span class="ally-tag">${ally.tag}</span>
+    </div>
+    <div class="card" style="margin-bottom:12px">${members}</div>
+    <div class="card">
+      <div class="section-head" style="margin:0 0 10px"><h2>شات التحالف</h2></div>
+      <div class="chat-box" id="chat-box">${messages}</div>
+      <div class="chat-input">
+        <input id="chat-text" type="text" maxlength="200" placeholder="اكتب رسالة…">
+        <button class="btn primary" id="chat-send">ابعت</button>
+      </div>
+    </div>
+    <button class="btn ghost wide" id="ally-leave" style="margin-top:12px">اخرج من التحالف</button>`;
+  const box = $('#chat-box');
+  if (box) box.scrollTop = box.scrollHeight;
+  const send = $('#chat-send');
+  if (send) send.onclick = doAllianceChat;
+  const leave = $('#ally-leave');
+  if (leave) leave.onclick = doAllianceLeave;
+  const create = $('#ally-create');
+  if (create) create.onclick = doAllianceCreate;
+  const join = $('#ally-join');
+  if (join) join.onclick = doAllianceJoin;
 }
 
 function renderBattle() {
@@ -600,6 +795,49 @@ function showGift() {
   };
 }
 
+async function post(path, body) {
+  try {
+    const data = await api(path, 'POST', body || {});
+    applyState(data.state);
+    if (data.message) toast(data.message);
+    return data;
+  } catch (err) {
+    toast(err.message, true);
+    return null;
+  }
+}
+
+const doOccupy = (tileId) => post('/api/map/occupy', { tileId }).then((d) => d && closeModal());
+const doRelease = (tileId) => post('/api/map/release', { tileId }).then((d) => d && closeModal());
+const doScout = (tileId) => post('/api/pvp/scout', { tileId }).then((d) => d && closeModal());
+const doPvpAttack = (tileId) => post('/api/pvp/attack', { tileId, troops: null }).then((d) => d && closeModal());
+const doHeroUpgrade = (key) => post('/api/hero/upgrade', { key });
+const doHelp = (jobId) => post('/api/alliance/help', { jobId });
+
+function doAllianceCreate() {
+  const name = $('#ally-name').value.trim();
+  const tag = $('#ally-tag').value.trim();
+  return post('/api/alliance/create', { name, tag });
+}
+
+function doAllianceJoin() {
+  const tag = $('#ally-join-tag').value.trim();
+  return post('/api/alliance/join', { tag });
+}
+
+function doAllianceLeave() {
+  return post('/api/alliance/leave', {});
+}
+
+function doAllianceChat() {
+  const input = $('#chat-text');
+  const text = input.value.trim();
+  if (!text) return;
+  return post('/api/alliance/chat', { text }).then((d) => {
+    if (d && input) input.value = '';
+  });
+}
+
 async function doQuest(key) {
   try {
     const data = await api('/api/quest/claim', 'POST', { key });
@@ -686,9 +924,16 @@ function tick() {
 // ---------- events ----------
 
 document.addEventListener('click', (event) => {
-  const target = event.target.closest('[data-build],[data-train],[data-attack],[data-speedup],[data-qty],[data-quest],.tab');
+  const target = event.target.closest('[data-build],[data-train],[data-attack],[data-speedup],[data-qty],[data-quest],[data-tile],[data-occupy],[data-release],[data-scout],[data-pvp],[data-hero],[data-help],.tab');
   if (!target) return;
 
+  if (target.dataset.tile) return openTile(target.dataset.tile);
+  if (target.dataset.occupy) return doOccupy(target.dataset.occupy);
+  if (target.dataset.release) return doRelease(target.dataset.release);
+  if (target.dataset.scout) return doScout(target.dataset.scout);
+  if (target.dataset.pvp) return doPvpAttack(target.dataset.pvp);
+  if (target.dataset.hero) return doHeroUpgrade(target.dataset.hero);
+  if (target.dataset.help) return doHelp(Number(target.dataset.help));
   if (target.dataset.quest) return doQuest(target.dataset.quest);
   if (target.dataset.build) return doBuild(target.dataset.build);
   if (target.dataset.train) return doTrain(target.dataset.train);
