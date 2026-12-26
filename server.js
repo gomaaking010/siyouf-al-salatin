@@ -1,0 +1,227 @@
+'use strict';
+
+const http = require('http');
+const fs = require('fs');
+const path = require('path');
+const { URL } = require('url');
+
+const dbModule = require('./db');
+const game = require('./game');
+
+const PORT = Number(process.env.PORT || 4173);
+const HOST = process.env.HOST || '0.0.0.0';
+const ADMIN_TOKEN = process.env.ADMIN_TOKEN || 'dev-admin-token';
+const PUBLIC_DIR = path.join(__dirname, 'public');
+
+const MIME = {
+  '.html': 'text/html; charset=utf-8',
+  '.js': 'application/javascript; charset=utf-8',
+  '.css': 'text/css; charset=utf-8',
+  '.svg': 'image/svg+xml',
+  '.png': 'image/png',
+  '.ico': 'image/x-icon',
+  '.json': 'application/json; charset=utf-8',
+};
+
+const db = dbModule.open();
+
+function sendJson(res, status, body) {
+  const data = JSON.stringify(body);
+  res.writeHead(status, {
+    'content-type': 'application/json; charset=utf-8',
+    'cache-control': 'no-store',
+  });
+  res.end(data);
+}
+
+function readBody(req) {
+  return new Promise((resolve, reject) => {
+    let raw = '';
+    req.on('data', (chunk) => {
+      raw += chunk;
+      if (raw.length > 1e6) {
+        reject(new Error('body too large'));
+        req.destroy();
+      }
+    });
+    req.on('end', () => {
+      if (!raw) return resolve({});
+      try {
+        resolve(JSON.parse(raw));
+      } catch (err) {
+        reject(new Error('bad json'));
+      }
+    });
+    req.on('error', reject);
+  });
+}
+
+function tokenFrom(req, url) {
+  const header = req.headers['authorization'] || '';
+  if (header.startsWith('Bearer ')) return header.slice(7).trim();
+  return url.searchParams.get('token') || '';
+}
+
+function requireAccount(req, url) {
+  const account = game.accountByToken(db, tokenFrom(req, url));
+  if (!account) throw new game.GameError('مش مسجّل دخول. اعمل حساب جديد.');
+  return account;
+}
+
+function serveStatic(req, res, pathname) {
+  const rel = pathname === '/' ? 'index.html' : pathname.replace(/^\/+/, '');
+  const filePath = path.join(PUBLIC_DIR, rel);
+  if (!filePath.startsWith(PUBLIC_DIR)) {
+    res.writeHead(403).end('forbidden');
+    return;
+  }
+  fs.readFile(filePath, (err, data) => {
+    if (err) {
+      res.writeHead(404, { 'content-type': 'text/plain; charset=utf-8' }).end('not found');
+      return;
+    }
+    res.writeHead(200, {
+      'content-type': MIME[path.extname(filePath)] || 'application/octet-stream',
+      'cache-control': 'no-cache',
+    });
+    res.end(data);
+  });
+}
+
+const server = http.createServer(async (req, res) => {
+  const url = new URL(req.url, `http://${req.headers.host || 'localhost'}`);
+  const pathname = url.pathname;
+
+  try {
+    if (pathname === '/api/health') {
+      return sendJson(res, 200, { ok: true, service: 'siyouf-al-salatin', time: Date.now() });
+    }
+
+    if (pathname === '/api/register' && req.method === 'POST') {
+      const body = await readBody(req);
+      const created = game.createAccount(db, body.name);
+      return sendJson(res, 200, { ok: true, ...created });
+    }
+
+    if (pathname === '/api/state' && req.method === 'GET') {
+      const account = requireAccount(req, url);
+      return sendJson(res, 200, { ok: true, state: game.getState(db, account.id) });
+    }
+
+    if (pathname === '/api/build' && req.method === 'POST') {
+      const account = requireAccount(req, url);
+      const body = await readBody(req);
+      const result = game.upgradeBuilding(db, account.id, String(body.key || ''));
+      return sendJson(res, 200, { ...result, state: game.getState(db, account.id) });
+    }
+
+    if (pathname === '/api/train' && req.method === 'POST') {
+      const account = requireAccount(req, url);
+      const body = await readBody(req);
+      const result = game.trainTroops(db, account.id, String(body.key || ''), body.count);
+      return sendJson(res, 200, { ...result, state: game.getState(db, account.id) });
+    }
+
+    if (pathname === '/api/speedup' && req.method === 'POST') {
+      const account = requireAccount(req, url);
+      const body = await readBody(req);
+      const result = game.speedUp(db, account.id, Number(body.jobId));
+      return sendJson(res, 200, { ...result, state: game.getState(db, account.id) });
+    }
+
+    if (pathname === '/api/quest/claim' && req.method === 'POST') {
+      const account = requireAccount(req, url);
+      const body = await readBody(req);
+      const result = game.claimQuest(db, account.id, String(body.key || ''));
+      return sendJson(res, 200, { ...result, state: game.getState(db, account.id) });
+    }
+
+    if (pathname === '/api/gift/claim' && req.method === 'POST') {
+      const account = requireAccount(req, url);
+      const result = game.claimStarterGift(db, account.id);
+      return sendJson(res, 200, { ...result, state: game.getState(db, account.id) });
+    }
+
+    if (pathname === '/api/topup/request' && req.method === 'POST') {
+      const account = requireAccount(req, url);
+      const body = await readBody(req);
+      const result = game.requestTopup(db, account.id, body.note, body.amount);
+      return sendJson(res, 200, { ...result, state: game.getState(db, account.id) });
+    }
+
+    if (pathname === '/api/battle' && req.method === 'POST') {
+      const account = requireAccount(req, url);
+      const body = await readBody(req);
+      const result = game.attack(db, account.id, String(body.targetId || ''));
+      return sendJson(res, 200, { ...result, state: game.getState(db, account.id) });
+    }
+
+    // إدارة: منح دولار/موارد لحساب. محتاج هيدر x-admin-token
+    if (pathname === '/api/admin/grant' && req.method === 'POST') {
+      if ((req.headers['x-admin-token'] || '') !== ADMIN_TOKEN) {
+        return sendJson(res, 403, { ok: false, error: 'مش مصرّح' });
+      }
+      const body = await readBody(req);
+      const result = game.grantCurrency(
+        db, String(body.accountId || ''), body.dollars, body.resources, body.note
+      );
+      return sendJson(res, 200, result);
+    }
+
+    if (pathname === '/api/admin/requests' && req.method === 'GET') {
+      if ((req.headers['x-admin-token'] || '') !== ADMIN_TOKEN) {
+        return sendJson(res, 403, { ok: false, error: 'مش مصرّح' });
+      }
+      const status = url.searchParams.get('status') || 'pending';
+      return sendJson(res, 200, { ok: true, requests: game.listTopupRequests(db, status) });
+    }
+
+    if (pathname === '/api/admin/config' && req.method === 'GET') {
+      if ((req.headers['x-admin-token'] || '') !== ADMIN_TOKEN) {
+        return sendJson(res, 403, { ok: false, error: 'مش مصرّح' });
+      }
+      return sendJson(res, 200, { ok: true, config: game.getConfig(db) });
+    }
+
+    if (pathname === '/api/admin/config' && req.method === 'POST') {
+      if ((req.headers['x-admin-token'] || '') !== ADMIN_TOKEN) {
+        return sendJson(res, 403, { ok: false, error: 'مش مصرّح' });
+      }
+      const body = await readBody(req);
+      if (!body.key) return sendJson(res, 400, { ok: false, error: 'اكتب اسم الإعداد' });
+      game.setSetting(db, String(body.key), body.value);
+      return sendJson(res, 200, { ok: true, config: game.getConfig(db) });
+    }
+
+    if (pathname === '/api/admin/accounts' && req.method === 'GET') {
+      if ((req.headers['x-admin-token'] || '') !== ADMIN_TOKEN) {
+        return sendJson(res, 403, { ok: false, error: 'مش مصرّح' });
+      }
+      const rows = db.prepare('SELECT id, name, dollars, created_at FROM accounts ORDER BY created_at DESC').all();
+      return sendJson(res, 200, { ok: true, accounts: rows });
+    }
+
+    if (pathname.startsWith('/api/')) {
+      return sendJson(res, 404, { ok: false, error: 'مسار غير معروف' });
+    }
+
+    return serveStatic(req, res, pathname);
+  } catch (err) {
+    if (err instanceof game.GameError) {
+      return sendJson(res, 400, { ok: false, error: err.message });
+    }
+    console.error(err);
+    return sendJson(res, 500, { ok: false, error: 'خطأ في السيرفر' });
+  }
+});
+
+server.listen(PORT, HOST, () => {
+  console.log('');
+  console.log('  سيوف السلاطين — السيرفر شغّال');
+  console.log('  http://localhost:' + PORT);
+  console.log('  قاعدة البيانات: ' + dbModule.DB_PATH);
+  console.log('  توكن الإدارة: ' + ADMIN_TOKEN + '  (هيدر x-admin-token)');
+  console.log('');
+});
+
+module.exports = server;

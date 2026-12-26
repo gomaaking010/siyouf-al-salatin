@@ -1,0 +1,16 @@
+{
+  "name": "siyouf-al-salatin",
+  "version": "0.1.0",
+  "private": true,
+  "description": "سيوف السلاطين — لعبة استراتيجية عربية أصلية (نموذج أولي)",
+  "main": "server.js",
+  "engines": {
+    "node": ">=22.5.0"
+  },
+  "scripts": {
+    "start": "node server.js",
+    "admin": "node admin.js",
+    "reset": "node admin.js reset",
+    "smoke": "node smoke-test.js"
+  }
+}

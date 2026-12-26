@@ -1,0 +1,750 @@
+'use strict';
+
+// ===== سيوف السلاطين — واجهة اللاعب =====
+
+const API = '';
+let token = localStorage.getItem('swords_token') || '';
+let state = null;
+let screen = 'city';
+let trainQty = { infantry: 10, archer: 5, cavalry: 3 };
+let clockOffset = 0;
+
+const $ = (sel) => document.querySelector(sel);
+
+// ---------- helpers ----------
+
+function nf(n) {
+  return Math.floor(Number(n) || 0).toLocaleString('en-US');
+}
+
+function compact(n) {
+  const value = Number(n) || 0;
+  if (value >= 1000000) return (value / 1000000).toFixed(1).replace('.0', '') + 'M';
+  if (value >= 10000) return Math.round(value / 1000) + 'K';
+  return nf(value);
+}
+
+function fmtTime(seconds) {
+  const s = Math.max(0, Math.ceil(seconds));
+  if (s < 60) return s + ' ث';
+  const m = Math.floor(s / 60);
+  const rest = s % 60;
+  if (m < 60) return m + ':' + String(rest).padStart(2, '0') + ' د';
+  const h = Math.floor(m / 60);
+  return h + ' س ' + (m % 60) + ' د';
+}
+
+function now() {
+  return Date.now() + clockOffset;
+}
+
+const RES_UNIT_NAMES = { infantry: 'مشاة', archer: 'رماة', cavalry: 'فرسان' };
+const RES_LABELS = { gold: 'ذهب', food: 'طعام', wood: 'خشب', iron: 'حديد', silver: 'فضة' };
+const RES_ICONS = { gold: 'icon-gold', food: 'icon-food', wood: 'icon-wood', iron: 'icon-iron', silver: 'icon-silver' };
+
+function costHtml(cost) {
+  const labels = RES_LABELS;
+  return Object.entries(cost)
+    .map(([res, amount]) => `<span><b>${nf(amount)}</b> ${labels[res]}</span>`)
+    .join('');
+}
+
+function canAfford(cost) {
+  return Object.entries(cost).every(([res, amount]) => (state.city[res] || 0) >= amount);
+}
+
+function toast(message, isError) {
+  const el = $('#toast');
+  el.textContent = message;
+  el.className = 'toast show' + (isError ? ' error' : '');
+  clearTimeout(toast._t);
+  toast._t = setTimeout(() => {
+    el.className = 'toast';
+  }, 2600);
+}
+
+// ---------- api ----------
+
+async function api(path, method = 'GET', body) {
+  const headers = { 'content-type': 'application/json' };
+  if (token) headers.authorization = 'Bearer ' + token;
+  const res = await fetch(API + path, {
+    method,
+    headers,
+    body: body ? JSON.stringify(body) : undefined,
+  });
+  const data = await res.json().catch(() => ({ ok: false, error: 'رد غير مفهوم من السيرفر' }));
+  if (!res.ok || data.ok === false) throw new Error(data.error || 'حصل خطأ');
+  return data;
+}
+
+function setToken(newToken) {
+  token = newToken;
+  localStorage.setItem('swords_token', newToken);
+}
+
+// ---------- state ----------
+
+async function loadState(quiet) {
+  if (!token) return showOnboarding();
+  try {
+    const data = await api('/api/state');
+    clockOffset = data.state.now - Date.now();
+    state = data.state;
+    $('#onboarding').classList.add('hidden');
+    render();
+    if (state.starter && !state.starter.claimed && !giftShown) {
+      giftShown = true;
+      showGift();
+    }
+  } catch (err) {
+    if (!quiet) toast(err.message, true);
+    if (/مش مسجّل/.test(err.message)) {
+      localStorage.removeItem('swords_token');
+      token = '';
+      showOnboarding();
+    }
+  }
+}
+
+function applyState(next) {
+  if (!next) return;
+  clockOffset = next.now - Date.now();
+  state = next;
+  render();
+}
+
+function showOnboarding() {
+  $('#onboarding').classList.remove('hidden');
+}
+
+async function startGame() {
+  const name = $('#name-input').value.trim() || 'إمارة النهار';
+  try {
+    const data = await api('/api/register', 'POST', { name });
+    setToken(data.token);
+    history.replaceState(null, '', location.pathname);
+    await loadState();
+    toast('اتفضلت يا سلطان. مملكتك جاهزة.');
+  } catch (err) {
+    toast(err.message, true);
+  }
+}
+
+// ---------- render ----------
+
+function render() {
+  if (!state) return;
+  $('#city-name').textContent = state.city.name;
+  $('#wallet-amount').textContent = nf(state.account.dollars);
+  const dot = $('#wallet-dot');
+  if (dot) dot.hidden = !(state.topup && state.topup.pending);
+  renderResources();
+  const typing = document.activeElement && document.activeElement.tagName === 'INPUT';
+  if (typing) return;
+  if (screen === 'city') renderCity();
+  if (screen === 'army') renderArmy();
+  if (screen === 'battle') renderBattle();
+  if (screen === 'reports') renderReports();
+  document.querySelectorAll('.tab').forEach((tab) => {
+    tab.classList.toggle('active', tab.dataset.screen === screen);
+  });
+}
+
+function renderResources() {
+  const items = ['gold', 'food', 'wood', 'iron', 'silver'];
+  $('#resources').innerHTML = items
+    .map(
+      (key) => `
+      <div class="res ${key}">
+        <svg class="ic"><use href="#${RES_ICONS[key]}"/></svg>
+        <div class="res-meta">
+          <span class="res-value">${compact(state.city[key])}</span>
+          <span class="res-rate">+${compact(state.city.rates[key])}/س</span>
+        </div>
+      </div>`
+    )
+    .join('');
+}
+
+function jobBlock(job) {
+  return `
+    <div class="job" data-start="${job.finishAt - job.totalSeconds * 1000}" data-finish="${job.finishAt}">
+      <div class="job-row">
+        <span class="job-label">${job.label}</span>
+        <span class="job-time" data-countdown="${job.finishAt}">${fmtTime(job.remaining)}</span>
+      </div>
+      <div class="bar"><span data-progress></span></div>
+      <div class="job-row">
+        <span class="hint" style="font-size:11px;color:var(--muted)">${job.kind === 'building' ? 'بناء' : 'تدريب'}</span>
+        <button class="btn ghost small" data-speedup="${job.id}" data-cost="${job.dollarCost}">
+          خلّصها · ${job.dollarCost} <svg class="ic" style="width:13px;height:13px"><use href="#icon-gem"/></svg>
+        </button>
+      </div>
+    </div>`;
+}
+
+function renderCity() {
+  const castle = state.buildings.find((b) => b.key === 'castle');
+  const jobs = state.jobs;
+  const jobsHtml = jobs.length
+    ? `<div class="card" style="margin-bottom:12px">
+         <div class="section-head" style="margin:0 0 10px"><h2>قيد التنفيذ</h2><span class="hint">${jobs.length}</span></div>
+         ${jobs.map(jobBlock).join('')}
+       </div>`
+    : '';
+
+  const cards = state.buildings
+    .map((b) => {
+      const prodLine = b.produces
+        ? Object.entries(b.produces)
+            .map(([res, value]) => {
+              return `<span class="build-prod"><svg class="ic"><use href="#${RES_ICONS[res]}"/></svg>+${nf(value)} ${RES_LABELS[res]}/س</span>`;
+            })
+            .join('')
+        : `<span class="build-prod" style="color:var(--muted)">${b.desc}</span>`;
+
+      let action;
+      if (b.maxed) {
+        action = `<button class="btn ghost small" disabled>أقصى مستوى</button>`;
+      } else if (b.locked) {
+        action = `<button class="btn ghost small locked" disabled>${b.lockHint}</button>`;
+      } else if (b.busy) {
+        action = `<button class="btn ghost small" disabled>بيتبني…</button>`;
+      } else {
+        const affordable = canAfford(b.nextCost);
+        action = `<button class="btn primary small" data-build="${b.key}" ${affordable ? '' : 'disabled'}>
+            ترقية · ${fmtTime(b.nextSeconds)}
+          </button>`;
+      }
+
+      return `
+        <article class="card build-card">
+          <div class="card-top">
+            <div class="build-icon"><svg class="ic big"><use href="#icon-${b.key}"/></svg></div>
+            <div>
+              <p class="build-name">${b.name}</p>
+              <span class="build-lvl">مستوى ${b.level}</span>
+            </div>
+          </div>
+          ${prodLine}
+          ${b.maxed ? '' : `<div class="cost-line">${costHtml(b.nextCost)}</div>`}
+          ${b.key === 'castle' ? `<div class="reward-line">+${nf(state.config.castleRewardDollars)} دولار مع كل مستوى</div>` : ''}
+          ${action}
+        </article>`;
+    })
+    .join('');
+
+  const questsHtml = `
+    <div class="card quests-card">
+      <div class="section-head" style="margin:0 0 10px"><h2>مهام اليوم</h2><span class="hint">بتتجدّد كل يوم</span></div>
+      ${state.quests
+        .map((q) => {
+          const pct = Math.round((q.progress / q.target) * 100);
+          const ready = q.done && !q.claimed;
+          return `
+          <div class="quest-row">
+            <div class="quest-info">
+              <span class="quest-title">${q.title}</span>
+              <div class="bar" style="margin-top:6px"><span style="width:${pct}%"></span></div>
+            </div>
+            <button class="btn ${ready ? 'primary' : 'ghost'} small quest-btn" data-quest="${q.key}" ${ready ? '' : 'disabled'}>
+              ${q.claimed ? 'تم' : ready ? `استلم ${q.reward.dollars}<svg class="ic" style="width:12px;height:12px"><use href="#icon-gem"/></svg>` : `${q.progress}/${q.target}`}
+            </button>
+          </div>`;
+        })
+        .join('')}
+    </div>`;
+
+  const eventHtml = state.event
+    ? `
+    <div class="card event-card">
+      <div class="card-top">
+        <div class="build-icon"><svg class="ic big"><use href="#icon-sword"/></svg></div>
+        <div style="flex:1">
+          <p class="build-name">${state.event.title}</p>
+          <span class="build-lvl">${state.event.desc}</span>
+        </div>
+      </div>
+      <div class="event-foot">
+        <span class="event-task">${state.event.actionLabel} وتاخد <b>${nf(state.event.reward)} دولار</b></span>
+        <span class="pill ${state.event.claimed ? 'win' : ''}">${state.event.claimed ? 'خدت المكافأة' : 'مستنية'}</span>
+      </div>
+    </div>`
+    : '';
+
+  const dailyHtml = `
+    <div class="daily-banner ${state.daily.grantedNow ? 'fresh' : ''}">
+      <svg class="ic"><use href="#icon-gem"/></svg>
+      <span>${state.daily.grantedNow ? 'اتضاف لك' : 'رصيدك اليومي'} <b>${nf(state.daily.amount)} دولار</b> كل يوم</span>
+    </div>`;
+
+  $('#screen').innerHTML = `
+    <div class="section-head"><h2>المدينة</h2><span class="hint">القلعة مستوى ${castle.level}</span></div>
+    ${dailyHtml}
+    ${eventHtml}
+    ${questsHtml}
+    ${jobsHtml}
+    <div class="build-grid">${cards}</div>
+    <p class="fine" style="text-align:center;margin-top:16px">الموارد بتزيد لوحدها لحد سعة المخزن: ${nf(state.city.capacity)} لكل مورد.</p>
+  `;
+}
+
+function renderArmy() {
+  const training = state.jobs.filter((j) => j.kind === 'troops');
+  const queue = training.length ? `<div class="card" style="margin-bottom:12px">${training.map(jobBlock).join('')}</div>` : '';
+
+  const cards = state.troops
+    .map((t) => {
+      const qty = trainQty[t.key] || 1;
+      const cost = {};
+      for (const [res, per] of Object.entries(t.cost)) cost[res] = per * qty;
+      const affordable = canAfford(cost);
+      const busy = state.army.trainingBusy;
+      return `
+        <article class="card troop-card">
+          <div class="troop-head">
+            <div class="troop-title">
+              <div class="build-icon"><svg class="ic big"><use href="#icon-${t.key}"/></svg></div>
+              <div>
+                <p class="build-name">${t.name}</p>
+                <span class="build-lvl">عندك ${nf(t.count)}</span>
+              </div>
+            </div>
+          </div>
+          <p class="troop-desc">${t.desc}</p>
+          <div class="stats">
+            <span>هجوم ${t.atk}</span>
+            <span>دفاع ${t.def}</span>
+            <span>${t.secondsPerUnit} ث/جندي</span>
+          </div>
+          <div class="stats" style="margin-top:-4px">
+            <span class="beats">يقوّي على ${t.beatsName}</span>
+            <span class="loses">بيتعب ضد ${t.losesToName}</span>
+          </div>
+          <div class="cost-line" style="margin-bottom:8px">${costHtml(cost)}</div>
+          <div class="train-row">
+            <div class="stepper">
+              <button data-qty="${t.key}" data-delta="-5">−</button>
+              <input type="number" inputmode="numeric" min="1" max="200" value="${qty}" data-qty-input="${t.key}">
+              <button data-qty="${t.key}" data-delta="5">+</button>
+            </div>
+            <button class="btn primary" style="flex:1" data-train="${t.key}" ${busy || !affordable ? 'disabled' : ''}>
+              ${busy ? 'الثكنة مشغولة' : `درّب ${nf(qty)}`}
+            </button>
+          </div>
+        </article>`;
+    })
+    .join('');
+
+  const hero = state.hero;
+  const heroPct = Math.round((hero.xp / hero.xpForNext) * 100);
+  const heroHtml = `
+    <div class="card hero-card">
+      <div class="card-top">
+        <div class="build-icon hero-icon"><svg class="ic big"><use href="#icon-sword"/></svg></div>
+        <div style="flex:1">
+          <p class="build-name">القائد · مستوى ${hero.level}</p>
+          <span class="build-lvl">+${hero.bonusPercent}% قوة هجوم للجيش كله</span>
+        </div>
+      </div>
+      <div class="bar" style="margin-top:10px"><span style="width:${heroPct}%"></span></div>
+      <span class="build-lvl" style="display:block;margin-top:5px">خبرة ${nf(hero.xp)} / ${nf(hero.xpForNext)}</span>
+    </div>`;
+
+  const heroes = state.heroes || [];
+  const heroesHtml = heroes.length
+    ? `<div class="section-head" style="margin-top:14px"><h2>الأبطال</h2><span class="hint">${heroes.length}</span></div>
+       <div class="hero-list">
+         ${heroes
+           .map(
+             (h) => `
+           <div class="card hero-unit">
+             <div class="hero-unit-top">
+               <span class="rarity">${h.rarity}</span>
+               <div>
+                 <p class="build-name">${h.name}</p>
+                 <span class="build-lvl">${RES_UNIT_NAMES[h.unit] || h.unit}</span>
+               </div>
+             </div>
+             <p class="troop-desc" style="margin:6px 0 0">${h.desc}</p>
+           </div>`
+           )
+           .join('')}
+       </div>`
+    : '';
+
+  $('#screen').innerHTML = `
+    <div class="section-head"><h2>الثكنة</h2><span class="hint">قوة الجيش ${nf(state.army.power)}</span></div>
+    ${heroHtml}
+    ${heroesHtml}
+    <div class="card army-summary">
+      <div class="sum-item"><span class="sum-label">إجمالي الجنود</span><span class="sum-value">${nf(state.army.total)}</span></div>
+      <div class="sum-item"><span class="sum-label">قوة الهجوم</span><span class="sum-value" style="color:var(--gold-2)">${nf(state.army.power)}</span></div>
+    </div>
+    ${queue}
+    ${cards}
+  `;
+}
+
+function difficulty(target) {
+  const power = target.yourPower;
+  if (power <= 0) return { label: 'مفيش جيش', cls: 'hard' };
+  const ratio = target.power / power;
+  if (ratio < 0.5) return { label: 'سهل', cls: 'win' };
+  if (ratio < 0.9) return { label: 'متوازن', cls: '' };
+  if (ratio < 1.3) return { label: 'صعب', cls: 'hard' };
+  return { label: 'انتحار', cls: 'hard' };
+}
+
+function renderBattle() {
+  const cards = state.targets
+    .map((t) => {
+      const d = difficulty(t);
+      const loot = Object.entries(t.loot)
+        .map(([res, amount]) => `<span><svg class="ic"><use href="#${RES_ICONS[res]}"/></svg>${nf(amount)} ${RES_LABELS[res]}</span>`)
+        .join('، ');
+      return `
+        <article class="card target-card">
+          <div class="target-head">
+            <div>
+              <p class="target-name">${t.name}</p>
+              <p class="target-note">${t.note}</p>
+            </div>
+            <span class="pill ${d.cls}">${d.label}</span>
+          </div>
+          <div class="power-row">
+            <span class="power-mine">قوتك ضده ${nf(t.yourPower)}</span>
+            <span class="power-theirs">دفاعهم ${nf(t.power)}</span>
+          </div>
+          <div class="target-note" style="margin:0 0 8px">أفضلية ليك: ${t.advantage} · أغلبه ${t.profileName}</div>
+          <div class="loot-row">${loot}</div>
+          <button class="btn ${state.army.total > 0 ? 'primary' : 'ghost'} wide" data-attack="${t.id}" ${state.army.total > 0 ? '' : 'disabled'}>
+            ${t.beaten ? 'اهجم تاني' : 'اهجم بكل الجيش'}
+          </button>
+        </article>`;
+    })
+    .join('');
+
+  $('#screen').innerHTML = `
+    <div class="section-head"><h2>المعارك</h2><span class="hint">قوة جيشك ${nf(state.army.power)}</span></div>
+    <div class="card" style="margin-bottom:12px;font-size:12px;color:var(--muted)">
+      الهجوم بيشارك فيه كل جنودك. الغنيمة بتتحط في المخزن، ولو المخزن مليان الباقي بيروح.
+    </div>
+    ${cards}
+  `;
+}
+
+function renderReports() {
+  if (!state.reports.length) {
+    $('#screen').innerHTML = `
+      <div class="section-head"><h2>التقارير</h2></div>
+      <div class="empty">مفيش معارك لسه. روح تبويب المعارض واهجم على معسكر.</div>`;
+    return;
+  }
+  const cards = state.reports
+    .map((r) => {
+      const date = new Date(r.ts);
+      const time = date.toLocaleString('ar-EG', { day: '2-digit', month: 'short', hour: '2-digit', minute: '2-digit' });
+      const lootText = r.loot
+        ? `غنيمة: ${Object.entries(r.loot).filter(([, v]) => v > 0).map(([res, v]) => `${nf(v)} ${RES_LABELS[res]}`).join('، ')}`
+        : 'مفيش غنيمة';
+      return `
+        <article class="card report-card">
+          <div class="report-top">
+            <span class="report-name">${r.targetName}</span>
+            <span class="pill ${r.win ? 'win' : 'hard'}">${r.win ? 'انتصار' : 'هزيمة'}</span>
+          </div>
+          <div class="report-stats">
+            <span>هجومك ${nf(r.attackPower)} / دفاعهم ${nf(r.defensePower)}</span>
+            <span>خسائر ${nf(r.lostTotal)}</span>
+          </div>
+          <div class="report-stats"><span>${lootText}</span></div>
+          <div class="report-time" style="margin-top:6px">${time}</div>
+        </article>`;
+    })
+    .join('');
+  $('#screen').innerHTML = `<div class="section-head"><h2>التقارير</h2><span class="hint">آخر ${state.reports.length}</span></div>${cards}`;
+}
+
+// ---------- actions ----------
+
+async function doBuild(key) {
+  try {
+    const data = await api('/api/build', 'POST', { key });
+    applyState(data.state);
+    toast(data.message);
+  } catch (err) {
+    toast(err.message, true);
+  }
+}
+
+async function doTrain(key) {
+  const qty = Math.max(1, Math.min(200, Math.floor(trainQty[key] || 1)));
+  try {
+    const data = await api('/api/train', 'POST', { key, count: qty });
+    applyState(data.state);
+    toast(data.message);
+  } catch (err) {
+    toast(err.message, true);
+  }
+}
+
+async function doSpeedUp(jobId) {
+  try {
+    const data = await api('/api/speedup', 'POST', { jobId });
+    applyState(data.state);
+    toast(data.message);
+  } catch (err) {
+    toast(err.message, true);
+  }
+}
+
+function closeModal() {
+  const modal = $('#modal');
+  modal.classList.add('hidden');
+  modal.classList.remove('sheet');
+}
+
+function openTopup() {
+  if (!state) return;
+  const config = state.config || {};
+  const pretty = config.supportWhatsapp || '';
+  const digits = String(pretty).replace(/[^0-9]/g, '');
+  const message = encodeURIComponent(
+    'السلام عليكم، عايز أشحن حسابي في سيوف السلاطين. رقم حسابي: ' + state.account.id
+  );
+  const waLink = 'https://wa.me/' + digits + '?text=' + message;
+  const pending = state.topup && state.topup.pending;
+
+  const modal = $('#modal');
+  modal.className = 'modal sheet';
+  modal.innerHTML = `
+    <div class="sheet-card">
+      <div class="sheet-handle"></div>
+      <h2 class="modal-title">شحن الرصيد</h2>
+      <p class="modal-sub">الشحن بيتم عن طريق صاحب اللعبة. كلّمه على واتساب وهو هيضيف الرصيد لحسابك من لوحة الإدارة.</p>
+      <div class="account-line">رقم حسابك <b dir="ltr">${state.account.id}</b></div>
+      <a class="btn primary wide" href="${waLink}" target="_blank" rel="noopener">
+        <svg class="ic"><use href="#icon-scroll"/></svg> افتح واتساب على <bdi dir="ltr">${pretty}</bdi>
+      </a>
+      <div class="topup-row">
+        <input id="topup-note" type="text" maxlength="60" placeholder="المبلغ اللي عايزه (اختياري)">
+        <button class="btn ghost" id="topup-send" ${pending ? 'disabled' : ''}>${pending ? 'طلبك مستني' : 'ابعت طلب'}</button>
+      </div>
+      ${pending ? '<div class="pending-note">طلب شحن قيد المراجعة. صاحب اللعبة هيشوفه ويرد عليك.</div>' : '<p class="fine">مش عايز تفتح واتساب؟ ابعت طلب من هنا وصاحب اللعبة هيشوفه في لوحة الإدارة.</p>'}
+      <button class="btn ghost wide" id="close-sheet" style="margin-top:12px">إغلاق</button>
+    </div>`;
+
+  $('#close-sheet').onclick = closeModal;
+  modal.onclick = (event) => {
+    if (event.target === modal) closeModal();
+  };
+  const send = $('#topup-send');
+  if (send && !pending) {
+    send.onclick = async () => {
+      const note = $('#topup-note').value.trim();
+      try {
+        const data = await api('/api/topup/request', 'POST', { note, amount: note });
+        applyState(data.state);
+        toast(data.message);
+        openTopup();
+      } catch (err) {
+        toast(err.message, true);
+      }
+    };
+  }
+}
+
+let giftShown = false;
+
+function showGift() {
+  const gift = state.starter.gift;
+  const rows = Object.entries(gift.resources)
+    .map(
+      ([res, amount]) => `
+      <div class="gift-row">
+        <svg class="ic"><use href="#${RES_ICONS[res]}"/></svg>
+        <span>${nf(amount)} ${RES_LABELS[res]}</span>
+      </div>`
+    )
+    .join('');
+  const heroes = (state.starter.heroesAvailable || [])
+    .map(
+      (h) => `
+      <div class="gift-row hero">
+        <span class="rarity">${h.rarity}</span>
+        <span>${h.name} — ${RES_UNIT_NAMES[h.unit] || h.unit}</span>
+      </div>`
+    )
+    .join('');
+
+  const modal = $('#modal');
+  modal.className = 'modal';
+  modal.innerHTML = `
+    <div class="modal-card gift-card">
+      <h2 class="modal-title">هدية البداية</h2>
+      <p class="modal-sub">حاجة واحدة بس، أول دخول. استلمها وابدأ.</p>
+      <div class="gift-list">${heroes}${rows}</div>
+      <button class="btn primary wide" id="claim-gift" style="margin-top:14px">استلم الهدية</button>
+    </div>`;
+  $('#claim-gift').onclick = async () => {
+    try {
+      const data = await api('/api/gift/claim', 'POST', {});
+      applyState(data.state);
+      closeModal();
+      toast(data.message);
+    } catch (err) {
+      toast(err.message, true);
+    }
+  };
+}
+
+async function doQuest(key) {
+  try {
+    const data = await api('/api/quest/claim', 'POST', { key });
+    applyState(data.state);
+    toast(data.message);
+  } catch (err) {
+    toast(err.message, true);
+  }
+}
+
+async function doAttack(targetId) {
+  try {
+    const data = await api('/api/battle', 'POST', { targetId });
+    applyState(data.state);
+    showBattleModal(data.report);
+  } catch (err) {
+    toast(err.message, true);
+  }
+}
+
+function showBattleModal(report) {
+  const loot = report.loot
+    ? Object.entries(report.loot)
+        .filter(([, v]) => v > 0)
+        .map(([res, v]) => `${nf(v)} ${RES_LABELS[res]}`)
+        .join('، ')
+    : 'مفيش';
+
+  const lossLines = Object.entries(report.losses)
+    .filter(([, v]) => v > 0)
+    .map(([key, v]) => {
+      const names = { infantry: 'مشاة', archer: 'رماة', cavalry: 'فرسان' };
+      return `${names[key]} ${nf(v)}`;
+    })
+    .join('، ') || 'ولا جندي';
+
+  const modal = $('#modal');
+  modal.innerHTML = `
+    <div class="modal-card">
+      <span class="result-badge ${report.win ? 'win' : 'lose'}">${report.win ? 'انتصار' : 'هزيمة'}</span>
+      <h2 class="modal-title">${report.targetName}</h2>
+      <p class="modal-sub">تقرير المعركة</p>
+
+      <div class="vs-row">
+        <div class="vs-cell"><div class="vs-label">هجومك</div><div class="vs-value" style="color:var(--gold-2)">${nf(report.attackPower)}</div></div>
+        <div class="vs-sep">ضد</div>
+        <div class="vs-cell"><div class="vs-label">دفاع العدو</div><div class="vs-value">${nf(report.defensePower)}</div></div>
+      </div>
+
+      <div class="stat-grid">
+        <div class="stat-box"><div class="k">خسائرك</div><div class="v" style="color:var(--red)">${nf(report.lostTotal)}</div></div>
+        <div class="stat-box"><div class="k">الغنيمة</div><div class="v" style="color:var(--green);font-size:12.5px">${loot}</div></div>
+      </div>
+
+      <ul class="log-lines">
+        ${report.lines.map((line) => `<li>${line}</li>`).join('')}
+        <li>الخسائر بالتفصيل: ${lossLines}</li>
+      </ul>
+
+      <button class="btn primary wide" id="close-modal">تمام</button>
+    </div>`;
+  modal.className = 'modal';
+  modal.classList.remove('hidden');
+  $('#close-modal').onclick = closeModal;
+}
+
+// ---------- live ticking ----------
+
+function tick() {
+  document.querySelectorAll('[data-countdown]').forEach((el) => {
+    const finish = Number(el.dataset.countdown);
+    const remaining = (finish - now()) / 1000;
+    el.textContent = remaining > 0 ? fmtTime(remaining) : 'خلص';
+  });
+  document.querySelectorAll('.job[data-finish]').forEach((job) => {
+    const start = Number(job.dataset.start);
+    const finish = Number(job.dataset.finish);
+    const pct = Math.max(0, Math.min(100, ((now() - start) / (finish - start)) * 100));
+    const bar = job.querySelector('[data-progress]');
+    if (bar) bar.style.width = pct + '%';
+  });
+}
+
+// ---------- events ----------
+
+document.addEventListener('click', (event) => {
+  const target = event.target.closest('[data-build],[data-train],[data-attack],[data-speedup],[data-qty],[data-quest],.tab');
+  if (!target) return;
+
+  if (target.dataset.quest) return doQuest(target.dataset.quest);
+  if (target.dataset.build) return doBuild(target.dataset.build);
+  if (target.dataset.train) return doTrain(target.dataset.train);
+  if (target.dataset.attack) return doAttack(target.dataset.attack);
+  if (target.dataset.speedup) return doSpeedUp(Number(target.dataset.speedup));
+
+  if (target.dataset.qty) {
+    const key = target.dataset.qty;
+    const delta = Number(target.dataset.delta);
+    trainQty[key] = Math.max(1, Math.min(200, (trainQty[key] || 1) + delta));
+    renderArmy();
+    return;
+  }
+
+  if (target.classList.contains('tab')) {
+    screen = target.dataset.screen;
+    render();
+  }
+});
+
+document.addEventListener('input', (event) => {
+  const input = event.target.closest('[data-qty-input]');
+  if (!input) return;
+  const key = input.dataset.qtyInput;
+  const value = Math.max(1, Math.min(200, Math.floor(Number(input.value) || 1)));
+  trainQty[key] = value;
+  // حدّث السعر والزر من غير ما نعيد رسم الحقل نفسه
+  const card = input.closest('.troop-card');
+  const troop = state.troops.find((t) => t.key === key);
+  const cost = {};
+  for (const [res, per] of Object.entries(troop.cost)) cost[res] = per * value;
+  const costLine = card.querySelector('.cost-line');
+  if (costLine) costLine.innerHTML = costHtml(cost);
+  const button = card.querySelector('[data-train]');
+  if (button && !state.army.trainingBusy) {
+    button.disabled = !canAfford(cost);
+    button.textContent = `درّب ${nf(value)}`;
+  }
+});
+
+$('#wallet-btn').addEventListener('click', openTopup);
+$('#start-btn').addEventListener('click', startGame);
+$('#name-input').addEventListener('keydown', (e) => {
+  if (e.key === 'Enter') startGame();
+});
+
+// ---------- boot ----------
+
+(function boot() {
+  const params = new URLSearchParams(location.search);
+  const urlToken = params.get('t');
+  if (urlToken) {
+    setToken(urlToken);
+    history.replaceState(null, '', location.pathname);
+  }
+  loadState();
+  setInterval(() => loadState(true), 3000);
+  setInterval(tick, 400);
+})();

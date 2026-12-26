@@ -1,0 +1,221 @@
+'use strict';
+
+// اختبار سريع للتأكد إن كل حاجة شغالة من غير ما تفتح متصفح.
+// شغّله بـ: node smoke-test.js
+
+const fs = require('fs');
+const path = require('path');
+
+const TEST_DB = path.join('/tmp', 'swords-smoke-' + Date.now() + '.db');
+process.env.GAME_DB = TEST_DB;
+process.env.PORT = process.env.SMOKE_PORT || '4999';
+process.env.ADMIN_TOKEN = 'smoke-admin';
+
+const BASE = 'http://127.0.0.1:' + process.env.PORT;
+let failures = 0;
+
+function check(label, condition, extra) {
+  if (condition) {
+    console.log('  ✓ ' + label);
+  } else {
+    failures++;
+    console.log('  ✗ ' + label + (extra ? ' → ' + JSON.stringify(extra) : ''));
+  }
+}
+
+async function call(pathname, { method = 'GET', body, token, headers = {} } = {}) {
+  const res = await fetch(BASE + pathname, {
+    method,
+    headers: {
+      'content-type': 'application/json',
+      ...(token ? { authorization: 'Bearer ' + token } : {}),
+      ...headers,
+    },
+    body: body ? JSON.stringify(body) : undefined,
+  });
+  const data = await res.json();
+  return { status: res.status, data };
+}
+
+async function waitForServer() {
+  for (let i = 0; i < 60; i++) {
+    try {
+      const res = await fetch(BASE + '/api/health');
+      if (res.ok) return;
+    } catch (err) {
+      /* لسه بيقوم */
+    }
+    await new Promise((r) => setTimeout(r, 150));
+  }
+  throw new Error('السيرفر مقامش');
+}
+
+const state = async (token) => (await call('/api/state', { token })).data.state;
+const findJob = (s, kind) => s.jobs.find((j) => j.kind === kind);
+
+(async () => {
+  const server = require('./server.js');
+  await waitForServer();
+  console.log('\nسيوف السلاطين — اختبار سريع\n');
+
+  const reg = await call('/api/register', { method: 'POST', body: { name: 'إمارة الاختبار' } });
+  check('تسجيل حساب جديد', reg.status === 200 && !!reg.data.token, reg.data);
+  const token = reg.data.token;
+
+  let s = await state(token);
+  check('الموارد الابتدائية', s.city.gold === 1500 && s.city.food === 1200 && s.city.wood === 900 && s.city.iron === 0, s.city);
+  check('٨ مباني بمستوى ١', s.buildings.length === 8 && s.buildings.every((b) => b.level === 1), s.buildings.length);
+  check('٥ موارد', ['gold', 'food', 'wood', 'iron', 'silver'].every((r) => typeof s.city[r] === 'number'), s.city);
+  check('هدية البداية لسه ما اتاخدتش', s.starter.claimed === false, s.starter.claimed);
+  check('بطلين SSS في الهدية', s.starter.heroesAvailable.length === 2 && s.starter.heroesAvailable.every((h) => h.rarity === 'SSS'), s.starter.heroesAvailable);
+  check('جيش ابتدائي ٣٠ جندي', s.army.total === 30, s.army);
+  check('المحفظة فيها ٢٠ دولار', s.account.dollars === 20, s.account.dollars);
+  check('٣ مهام يومية', s.quests.length === 3);
+  check('مكافأة القلعة في الإعدادات', s.config.castleRewardDollars === 10, s.rewards);
+
+  // ---- هدية البداية ----
+  const gift = await call('/api/gift/claim', { method: 'POST', token, body: {} });
+  check('استلام هدية البداية', gift.status === 200, gift.data);
+  s = gift.data.state;
+  check('١٠٠ ألف ذهب في الهدية', s.city.gold >= 100000, s.city.gold);
+  check('٥٠ مليون طعام', s.city.food >= 50000000, s.city.food);
+  check('٢٠ مليون حديد', s.city.iron >= 20000000, s.city.iron);
+  check('١٠ مليون فضة', s.city.silver >= 10000000, s.city.silver);
+  check('البطلين اتضافوا', s.heroes.length === 2, s.heroes);
+  check('قوة الجيش زادت بالأبطال', s.army.power > 342, s.army.power);
+  const giftAgain = await call('/api/gift/claim', { method: 'POST', token, body: {} });
+  check('الهدية مرة واحدة بس', giftAgain.status === 400, giftAgain.data);
+
+  // القلعة هي السقف
+  const gated = await call('/api/build', { method: 'POST', token, body: { key: 'farm' } });
+  check('المباني مقفولة لحد ما القلعة تطلع', gated.status === 400 && /القلعة/.test(gated.data.error), gated.data);
+
+  const castleJob = await call('/api/build', { method: 'POST', token, body: { key: 'castle' } });
+  check('ترقية القلعة بدأت', castleJob.status === 200 && castleJob.data.state.jobs.length === 1, castleJob.data);
+  const gemsBefore = castleJob.data.state.account.dollars;
+  const castleDone = await call('/api/speedup', { method: 'POST', token, body: { jobId: findJob(castleJob.data.state, 'building').id } });
+  s = castleDone.data.state;
+  const castle = s.buildings.find((b) => b.key === 'castle');
+  check('القلعة بقت مستوى ٢', castle.level === 2, castle);
+  check('مكافأة القلعة ١٠ دولار اتضافت', s.account.dollars === gemsBefore - 2 + 10, { dollars: s.account.dollars, gemsBefore });
+
+  const farmJob = await call('/api/build', { method: 'POST', token, body: { key: 'farm' } });
+  check('المزرعة اتفتحت بعد القلعة', farmJob.status === 200, farmJob.data);
+  const farmDone = await call('/api/speedup', { method: 'POST', token, body: { jobId: findJob(farmJob.data.state, 'building').id } });
+  check('المزرعة بقت مستوى ٢', farmDone.data.state.buildings.find((b) => b.key === 'farm').level === 2);
+
+  const train = await call('/api/train', { method: 'POST', token, body: { key: 'infantry', count: 5 } });
+  check('بدء تدريب ٥ مشاة', train.status === 200, train.data);
+  const trainDone = await call('/api/speedup', { method: 'POST', token, body: { jobId: findJob(train.data.state, 'troops').id } });
+  check('الجنود اتضافوا بعد التدريب', trainDone.data.state.troops.find((t) => t.key === 'infantry').count === 29);
+
+  s = await state(token);
+  const camp = s.targets.find((t) => t.id === 'camp-1');
+  check('الرماة عندهم أفضلية على معسكر المشاة', camp.advantage === 'رماة', camp);
+  check('قوة الهجوم ضد الهدف محسوبة بالتفوق', camp.yourPower > s.army.power, { vs: camp.yourPower, base: s.army.power });
+
+  const battle = await call('/api/battle', { method: 'POST', token, body: { targetId: 'camp-1' } });
+  check('معركة اتنفذت', battle.status === 200 && !!battle.data.report, battle.data);
+  check('معسكر ١ انتصار متوقع', battle.data.report.win === true, battle.data.report);
+  check('الغنيمة اتضافت', battle.data.report.loot.gold > 0, battle.data.report.loot);
+  check('القائد خد خبرة', battle.data.report.xpGain > 0 && battle.data.state.hero.xp > 0, battle.data.state.hero);
+  check('التقرير محفوظ', battle.data.state.reports.length === 1);
+
+  const weak = await call('/api/battle', { method: 'POST', token, body: { targetId: 'camp-5' } });
+  check('جيش الغزاة صعب (خسارة)', weak.data.report.win === false, weak.data.report && weak.data.report.win);
+
+  s = await state(token);
+  const battleQuest = s.quests.find((q) => q.key === 'battle');
+  check('مهمة المعركة اكتملت', battleQuest.done === true, battleQuest);
+  const gemsBeforeClaim = s.account.dollars;
+  const claim = await call('/api/quest/claim', { method: 'POST', token, body: { key: 'battle' } });
+  check('استلام مكافأة المهمة', claim.status === 200 && claim.data.state.account.dollars === gemsBeforeClaim + 30, claim.data.state.account.dollars);
+  const claimAgain = await call('/api/quest/claim', { method: 'POST', token, body: { key: 'battle' } });
+  check('مش ممكن تستلم نفس المهمة مرتين', claimAgain.status === 400, claimAgain.data);
+
+  const badTarget = await call('/api/battle', { method: 'POST', token, body: { targetId: 'nope' } });
+  check('هدف غير موجود يرجّع خطأ عربي', badTarget.status === 400 && /مش موجود/.test(badTarget.data.error), badTarget.data);
+
+  const noAuth = await call('/api/state');
+  check('من غير توكن مرفوض', noAuth.status === 400, noAuth.data);
+
+  const grantNoToken = await call('/api/admin/grant', { method: 'POST', body: { accountId: reg.data.accountId, dollars: 100 } });
+  check('منح دولار من غير توكن إدارة مرفوض', grantNoToken.status === 403);
+
+  const grant = await call('/api/admin/grant', {
+    method: 'POST',
+    headers: { 'x-admin-token': 'smoke-admin' },
+    body: { accountId: reg.data.accountId, dollars: 250 },
+  });
+  check('منح ٢٥٠ دولار بالإدارة', grant.status === 200, grant.data);
+  s = await state(token);
+  check('الدولار ظهرت في المحفظة', s.account.dollars >= 250, s.account.dollars);
+
+  // ---- الرصيد اليومي ----
+  s = await state(token);
+  check('الرصيد اليومي ٤٠ في الإعدادات', s.config.dailyCreditDollars === 40, s.config);
+  check('حساب جديد استلم رصيد النهارده', s.daily.claimedToday === true, s.daily);
+
+  const beforeDaily = (await state(token)).account.dollars;
+  const { DatabaseSync } = require('node:sqlite');
+  const raw = new DatabaseSync(TEST_DB);
+  raw.prepare("UPDATE accounts SET last_daily_day = '2000-01-01' WHERE id = ?").run(reg.data.accountId);
+  s = await state(token);
+  check('الرصيد اليومي بيتضاف لوحده مع يوم جديد', s.account.dollars === beforeDaily + 40, { before: beforeDaily, after: s.account.dollars });
+  const logRow = raw.prepare("SELECT amount, source FROM wallet_log WHERE account_id = ? AND source = 'daily'").get(reg.data.accountId);
+  check('الرصيد اليومي مسجّل في سجل المحفظة', !!logRow && logRow.amount === 40, logRow);
+
+  // ---- إعدادات الإدارة ----
+  const adminCfg = await call('/api/admin/config', { headers: { 'x-admin-token': 'smoke-admin' } });
+  check('الإدارة تقرأ الإعدادات', adminCfg.status === 200 && adminCfg.data.config.castleRewardDollars === 10, adminCfg.data);
+  check('رقم واتساب الشحن في الإعدادات', adminCfg.data.config.supportWhatsapp === '+966544559380', adminCfg.data.config);
+  const setCfg = await call('/api/admin/config', {
+    method: 'POST',
+    headers: { 'x-admin-token': 'smoke-admin' },
+    body: { key: 'daily_credit_dollars', value: '60' },
+  });
+  check('تعديل الرصيد اليومي من الإدارة', setCfg.data.config.dailyCreditDollars === 60, setCfg.data.config);
+
+  // ---- الشحن ----
+  s = await state(token);
+  check('مفيش طلب شحن معلّق في الأول', s.topup.pending === false, s.topup);
+  const topup = await call('/api/topup/request', { method: 'POST', token, body: { note: 'عايز ١٠٠ دولار', amount: '100' } });
+  check('إنشاء طلب شحن', topup.status === 200 && topup.data.state.topup.pending === true, topup.data);
+  const topup2 = await call('/api/topup/request', { method: 'POST', token, body: { note: 'تاني' } });
+  check('طلب مكرر مايتعملش', topup2.data.alreadyPending === true, topup2.data);
+  const reqs = await call('/api/admin/requests', { headers: { 'x-admin-token': 'smoke-admin' } });
+  check('الإدارة تشوف طلبات الشحن', reqs.status === 200 && reqs.data.requests.length === 1, reqs.data);
+  const beforeCredit = (await state(token)).account.dollars;
+  const credit = await call('/api/admin/grant', {
+    method: 'POST',
+    headers: { 'x-admin-token': 'smoke-admin' },
+    body: { accountId: reg.data.accountId, dollars: 100, note: 'دفع كاش' },
+  });
+  check('شحن حساب بملاحظة', credit.status === 200 && credit.data.dollars === beforeCredit + 100, credit.data);
+  s = await state(token);
+  check('الطلب بقى مكتمل', s.topup.pending === false, s.topup);
+  const adminLog = raw.prepare("SELECT note FROM wallet_log WHERE account_id = ? AND source = 'admin' ORDER BY id DESC LIMIT 1").get(reg.data.accountId);
+  check('الملاحظة محفوظة في سجل المحفظة', !!adminLog && adminLog.note === 'دفع كاش', adminLog);
+  raw.close();
+
+  // ---- حدث اليوم ومحطات القلعة ----
+  s = await state(token);
+  check('حدث اليوم ظاهر في الحالة', !!s.event && typeof s.event.title === 'string', s.event);
+  check('مكافأة الحدث في الإعدادات', s.config.eventRewardDollars === 60, s.config.eventRewardDollars);
+  check('مكافآت المهام في الإعدادات', !!s.config.questRewards.build.dollars, s.config.questRewards);
+
+  const milestoneCfg = s.config.castleMilestones;
+  check('محطات القلعة موجودة', !!(milestoneCfg['3'] && milestoneCfg['3'].dollars === 100), milestoneCfg);
+
+  const health = await call('/api/health');
+  check('فحص الصحة شغال', health.status === 200 && health.data.ok === true);
+
+  console.log('\n' + (failures === 0 ? 'كل الاختبارات نجحت ✓' : failures + ' اختبار فشل ✗') + '\n');
+
+  server.close();
+  try { fs.unlinkSync(TEST_DB); } catch (err) { /* الملف مش موجود */ }
+  process.exit(failures === 0 ? 0 : 1);
+})().catch((err) => {
+  console.error('الاختبار وقع:', err);
+  process.exit(1);
+});
