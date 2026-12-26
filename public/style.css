@@ -860,3 +860,239 @@ main { padding: 0 16px 24px; }
 }
 .onboarding-card input:focus { outline: none; border-color: rgba(226, 180, 92, 0.55); }
 .fine { font-size: 10.5px; color: #7d7059; margin: 12px 0 0; }
+
+/* ================= المدينة ثلاثية الأبعاد ================= */
+.city-scene {
+  position: relative;
+  width: 100%;
+  aspect-ratio: 16 / 9;
+  border-radius: 16px;
+  overflow: hidden;
+  border: 1px solid rgba(226, 180, 92, 0.25);
+  box-shadow: 0 18px 40px rgba(0, 0, 0, 0.45), inset 0 0 60px rgba(0, 0, 0, 0.35);
+  background: #1a1208;
+  margin-bottom: 12px;
+}
+.scene-img { width: 100%; height: 100%; object-fit: cover; display: block; }
+.hotspot {
+  position: absolute;
+  transform: translate(-50%, -50%);
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 3px;
+  background: transparent;
+  border: 0;
+  padding: 0;
+  cursor: pointer;
+  -webkit-tap-highlight-color: transparent;
+}
+.hotspot .badge {
+  min-width: 22px;
+  height: 22px;
+  padding: 0 5px;
+  border-radius: 999px;
+  display: grid;
+  place-items: center;
+  font-size: 11px;
+  font-weight: 800;
+  color: #2a1c09;
+  background: linear-gradient(180deg, #f6d99a, #e2b45c);
+  border: 1.5px solid rgba(255, 245, 220, 0.85);
+  box-shadow: 0 2px 8px rgba(0, 0, 0, 0.55);
+}
+.hotspot .hlabel {
+  font-size: 9px;
+  font-weight: 700;
+  color: #fff6e2;
+  background: rgba(12, 8, 4, 0.72);
+  border-radius: 6px;
+  padding: 1px 5px;
+  white-space: nowrap;
+  text-shadow: 0 1px 2px rgba(0, 0, 0, 0.9);
+}
+.hotspot.busy .badge { background: linear-gradient(180deg, #9ee2ae, #63b87b); }
+.hotspot:active { transform: translate(-50%, -50%) scale(0.94); }
+.hotspot::after {
+  content: "";
+  position: absolute;
+  inset: -8px -10px;
+  border-radius: 12px;
+  border: 1px solid rgba(255, 240, 210, 0.0);
+  transition: border-color 0.2s ease;
+}
+.hotspot:active::after { border-color: rgba(255, 240, 210, 0.5); }
+
+.scene-hint {
+  position: absolute;
+  top: 8px;
+  left: 10px;
+  font-size: 9.5px;
+  color: rgba(255, 246, 226, 0.85);
+  background: rgba(12, 8, 4, 0.6);
+  border-radius: 8px;
+  padding: 3px 8px;
+  pointer-events: none;
+}
+
+/* ================= خريطة العالم ================= */
+.world-map {
+  position: relative;
+  width: 100%;
+  aspect-ratio: 1 / 1;
+  border-radius: 16px;
+  overflow: hidden;
+  border: 1px solid rgba(226, 180, 92, 0.25);
+  box-shadow: 0 18px 40px rgba(0, 0, 0, 0.45);
+  margin-bottom: 10px;
+}
+.map-img { width: 100%; height: 100%; object-fit: cover; display: block; }
+.marker {
+  position: absolute;
+  transform: translate(-50%, -50%);
+  border: 0;
+  padding: 0;
+  background: transparent;
+  cursor: pointer;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+}
+.marker .dot {
+  width: 23px;
+  height: 23px;
+  border-radius: 9px;
+  display: grid;
+  place-items: center;
+  color: #1a1208;
+  border: 1.5px solid rgba(255, 248, 230, 0.9);
+  box-shadow: 0 3px 8px rgba(0, 0, 0, 0.5);
+}
+.marker .dot svg { width: 15px; height: 15px; stroke: #1a1208; stroke-width: 1.9; fill: none; }
+.marker .mlabel {
+  margin-top: 2px;
+  font-size: 8.5px;
+  font-weight: 700;
+  color: #fff6e2;
+  background: rgba(12, 8, 4, 0.7);
+  border-radius: 5px;
+  padding: 1px 4px;
+  white-space: nowrap;
+}
+.marker.city .dot { background: linear-gradient(160deg, #f2d18a, #c8912f); }
+.marker.enemy .dot { background: linear-gradient(160deg, #f0a8a2, #c0453c); }
+.marker.mine .dot { width: 30px; height: 30px; box-shadow: 0 0 0 3px rgba(246, 217, 154, 0.45), 0 3px 10px rgba(0, 0, 0, 0.6); }
+.marker.field_food .dot { background: linear-gradient(160deg, #b9d98a, #6f9a3a); }
+.marker.field_wood .dot { background: linear-gradient(160deg, #d3a874, #8a5a2b); }
+.marker.field_gold .dot { background: linear-gradient(160deg, #f6d99a, #c8912f); }
+.marker.field_iron .dot { background: linear-gradient(160deg, #c3ced8, #6d7b88); }
+.marker.field_silver .dot { background: linear-gradient(160deg, #eef2f6, #a9b4bf); }
+.marker:active { transform: translate(-50%, -50%) scale(0.92); }
+
+/* ================= الأبطال ================= */
+.hero-card-art {
+  display: flex;
+  gap: 10px;
+  align-items: center;
+}
+.hero-portrait {
+  width: 64px;
+  height: 84px;
+  border-radius: 10px;
+  object-fit: cover;
+  border: 1.5px solid rgba(226, 180, 92, 0.45);
+  box-shadow: 0 4px 12px rgba(0, 0, 0, 0.45);
+  flex: none;
+}
+.hero-detail-portrait {
+  width: 100%;
+  max-height: 300px;
+  object-fit: cover;
+  object-position: top center;
+  border-radius: 14px;
+  border: 1px solid rgba(226, 180, 92, 0.35);
+  margin-bottom: 10px;
+}
+.skill-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  padding: 7px 0;
+  border-bottom: 1px solid var(--line-soft);
+  font-size: 12px;
+}
+.skill-row:last-child { border-bottom: 0; }
+.skill-locked { opacity: 0.45; }
+
+/* ================= مشهد المعركة ================= */
+.battle-overlay {
+  position: fixed;
+  inset: 0;
+  z-index: 70;
+  display: grid;
+  place-items: center;
+  background: radial-gradient(circle at 50% 45%, rgba(70, 36, 12, 0.97), rgba(6, 4, 2, 0.99));
+  opacity: 0;
+  transition: opacity 0.25s ease;
+}
+.battle-overlay.show { opacity: 1; }
+.battle-stage {
+  width: 100%;
+  max-width: 420px;
+  padding: 20px;
+  display: grid;
+  grid-template-columns: 1fr auto 1fr;
+  align-items: center;
+  gap: 8px;
+  position: relative;
+}
+.battle-side { display: flex; flex-direction: column; gap: 4px; }
+.battle-side-label {
+  font-size: 10.5px;
+  font-weight: 700;
+  color: #f6efe2;
+  text-align: center;
+  margin-bottom: 4px;
+  opacity: 0.85;
+}
+.battle-ground {
+  position: absolute;
+  left: 8%;
+  right: 8%;
+  bottom: -26px;
+  height: 2px;
+  background: linear-gradient(90deg, rgba(226,180,92,0), rgba(226,180,92,0.55), rgba(226,180,92,0));
+}
+.battle-side.mine { animation: charge-right 0.7s ease-out forwards; }
+.battle-side.theirs { animation: charge-left 0.7s ease-out forwards; }
+@keyframes charge-right { from { transform: translateX(-40px); opacity: 0.2; } to { transform: none; opacity: 1; } }
+@keyframes charge-left { from { transform: translateX(40px); opacity: 0.2; } to { transform: none; opacity: 1; } }
+.unit-row { display: flex; gap: 3px; }
+.unit-block {
+  height: 9px;
+  flex: 1;
+  border-radius: 3px;
+  background: linear-gradient(180deg, #f2d18a, #b9822c);
+  box-shadow: 0 1px 3px rgba(0, 0, 0, 0.5);
+}
+.battle-side.theirs .unit-block { background: linear-gradient(180deg, #f0a8a2, #a8332c); }
+.battle-clash {
+  font-size: 26px;
+  color: var(--gold-2);
+  animation: clash-pulse 0.5s ease-in-out infinite alternate;
+}
+@keyframes clash-pulse { from { transform: scale(0.9); opacity: 0.7; } to { transform: scale(1.15); opacity: 1; } }
+.battle-damage {
+  position: absolute;
+  top: 0%;
+  left: 50%;
+  transform: translateX(-50%);
+  font-size: 30px;
+  font-weight: 800;
+  color: #ff9a8f;
+  text-shadow: 0 2px 10px rgba(0, 0, 0, 0.8);
+  animation: dmg-float 1.5s ease-out forwards;
+}
+@keyframes dmg-float { 0% { opacity: 0; transform: translate(-50%, 10px); } 30% { opacity: 1; } 100% { opacity: 0; transform: translate(-50%, -26px); } }
+.battle-title { position: absolute; top: -30px; left: 0; right: 0; text-align: center; font-size: 13px; color: #f6efe2; }

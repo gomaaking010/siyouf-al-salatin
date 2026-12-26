@@ -197,47 +197,6 @@ function renderCity() {
        </div>`
     : '';
 
-  const cards = state.buildings
-    .map((b) => {
-      const prodLine = b.produces
-        ? Object.entries(b.produces)
-            .map(([res, value]) => {
-              return `<span class="build-prod"><svg class="ic"><use href="#${RES_ICONS[res]}"/></svg>+${nf(value)} ${RES_LABELS[res]}/س</span>`;
-            })
-            .join('')
-        : `<span class="build-prod" style="color:var(--muted)">${b.desc}</span>`;
-
-      let action;
-      if (b.maxed) {
-        action = `<button class="btn ghost small" disabled>أقصى مستوى</button>`;
-      } else if (b.locked) {
-        action = `<button class="btn ghost small locked" disabled>${b.lockHint}</button>`;
-      } else if (b.busy) {
-        action = `<button class="btn ghost small" disabled>بيتبني…</button>`;
-      } else {
-        const affordable = canAfford(b.nextCost);
-        action = `<button class="btn primary small" data-build="${b.key}" ${affordable ? '' : 'disabled'}>
-            ترقية · ${fmtTime(b.nextSeconds)}
-          </button>`;
-      }
-
-      return `
-        <article class="card build-card">
-          <div class="card-top">
-            <div class="build-icon"><svg class="ic big"><use href="#icon-${b.key}"/></svg></div>
-            <div>
-              <p class="build-name">${b.name}</p>
-              <span class="build-lvl">مستوى ${b.level}</span>
-            </div>
-          </div>
-          ${prodLine}
-          ${b.maxed ? '' : `<div class="cost-line">${costHtml(b.nextCost)}</div>`}
-          ${b.key === 'castle' ? `<div class="reward-line">+${nf(state.config.castleRewardDollars)} دولار مع كل مستوى</div>` : ''}
-          ${action}
-        </article>`;
-    })
-    .join('');
-
   const questsHtml = `
     <div class="card quests-card">
       <div class="section-head" style="margin:0 0 10px"><h2>مهام اليوم</h2><span class="hint">بتتجدّد كل يوم</span></div>
@@ -282,15 +241,76 @@ function renderCity() {
       <span>${state.daily.grantedNow ? 'اتضاف لك' : 'رصيدك اليومي'} <b>${nf(state.daily.amount)} دولار</b> كل يوم</span>
     </div>`;
 
+  const hotspots = HOTSPOTS.map((spot) => {
+    const b = state.buildings.find((item) => item.key === spot.key);
+    if (!b) return '';
+    return `<button class="hotspot ${b.busy ? 'busy' : ''}" style="left:${spot.x}%;top:${spot.y}%" data-open="${b.key}">
+        <span class="badge">${b.level}</span>
+        <span class="hlabel">${b.name}</span>
+      </button>`;
+  }).join('');
+
   $('#screen').innerHTML = `
     <div class="section-head"><h2>المدينة</h2><span class="hint">القلعة مستوى ${castle.level}</span></div>
+    <div class="city-scene">
+      <img class="scene-img" src="/art/city-scene.jpg" alt="مدينتك" fetchpriority="high">
+      ${hotspots}
+      <span class="scene-hint">دوس على أي مبنى عشان ترفّعه</span>
+    </div>
     ${dailyHtml}
     ${eventHtml}
     ${questsHtml}
     ${jobsHtml}
-    <div class="build-grid">${cards}</div>
-    <p class="fine" style="text-align:center;margin-top:16px">الموارد بتزيد لوحدها لحد سعة المخزن: ${nf(state.city.capacity)} لكل مورد.</p>
   `;
+}
+
+const HOTSPOTS = [
+  { key: 'castle', x: 50, y: 21 },
+  { key: 'farm', x: 17, y: 26 },
+  { key: 'mine', x: 86, y: 19 },
+  { key: 'warehouse', x: 75, y: 39 },
+  { key: 'barracks', x: 40, y: 52 },
+  { key: 'sawmill', x: 70, y: 63 },
+  { key: 'foundry', x: 89, y: 62 },
+  { key: 'tower', x: 57, y: 80 },
+  { key: 'wall', x: 30, y: 82 },
+];
+
+function openBuildingSheet(key) {
+  const b = state.buildings.find((item) => item.key === key);
+  if (!b) return;
+  const prodLine = b.produces
+    ? Object.entries(b.produces)
+        .map(([res, value]) => `<span class="build-prod"><svg class="ic"><use href="#${RES_ICONS[res]}"/></svg>+${nf(value)} ${RES_LABELS[res]}/س</span>`)
+        .join(' ')
+    : b.desc;
+  const canBuild = !b.maxed && !b.locked && !b.busy && canAfford(b.nextCost);
+  const modal = $('#modal');
+  modal.className = 'modal sheet';
+  modal.innerHTML = `
+    <div class="sheet-card">
+      <div class="sheet-handle"></div>
+      <div class="sheet-title">
+        <h2 class="modal-title">${b.name}</h2>
+        <span class="pill">مستوى ${b.level}</span>
+      </div>
+      <p class="sheet-meta">${prodLine}</p>
+      ${b.maxed ? '' : `<div class="cost-line" style="margin:8px 0">${costHtml(b.nextCost)}</div>`}
+      <div class="sheet-actions">
+        ${
+          b.maxed
+            ? '<button class="btn ghost wide" disabled>أقصى مستوى</button>'
+            : b.locked
+              ? `<button class="btn ghost wide" disabled>${b.lockHint}</button>`
+              : b.busy
+                ? '<button class="btn ghost wide" disabled>بيتبني دلوقتي…</button>'
+                : `<button class="btn primary wide" data-build="${b.key}" ${canBuild ? '' : 'disabled'}>ترقية · ${fmtTime(b.nextSeconds)}</button>`
+        }
+        <button class="btn ghost wide" id="close-sheet">إغلاق</button>
+      </div>
+    </div>`;
+  $('#close-sheet').onclick = closeModal;
+  modal.onclick = (event) => { if (event.target === modal) closeModal(); };
 }
 
 function renderArmy() {
@@ -363,11 +383,14 @@ function renderArmy() {
            .map(
              (h) => `
            <div class="card hero-unit">
-             <div class="hero-unit-top">
-               <span class="rarity">${h.rarity}</span>
-               <div>
-                 <p class="build-name">${h.name}</p>
-                 <span class="build-lvl">${RES_UNIT_NAMES[h.unit] || h.unit}</span>
+             <div class="hero-card-art" data-open-hero="${h.key}">
+               <img class="hero-portrait" src="/art/hero-${HERO_ART[h.key]}.jpg" alt="${h.name}" loading="lazy">
+               <div style="flex:1">
+                 <div style="display:flex;align-items:center;gap:6px">
+                   <p class="build-name">${h.name}</p>
+                   <span class="rarity">${h.rarity}</span>
+                 </div>
+                 <span class="build-lvl">${RES_UNIT_NAMES[h.unit] || h.unit} · مستوى ${h.level}</span>
                </div>
              </div>
              <p class="troop-desc" style="margin:6px 0 0">${h.desc}</p>
@@ -418,10 +441,23 @@ function renderMap() {
     $('#screen').innerHTML = '<div class="empty">الخريطة لسه بتحمّل…</div>';
     return;
   }
-  const tiles = w.map.tiles
-    .map(
-      (t) => `<button class="tile ${tileClass(t)}${t.occupiedByMe ? ' occupied' : ''}" data-tile="${t.id}" title="${t.fieldLabel || ''}"></button>`
-    )
+  const markers = w.map.tiles
+    .filter((t) => t.field || t.city)
+    .map((t) => {
+      const left = ((t.x + 0.5) / w.map.width) * 100;
+      const top = ((t.y + 0.5) / w.map.height) * 100;
+      if (t.city) {
+        const cls = t.city.mine ? 'city mine' : 'city enemy';
+        const label = t.city.mine ? 'مدينتك' : t.city.name;
+        return `<button class="marker ${cls}" style="left:${left}%;top:${top}%" data-tile="${t.id}">
+            <span class="dot"><svg class="ic"><use href="#icon-castle"/></svg></span>
+            <span class="mlabel">${label}</span>
+          </button>`;
+      }
+      return `<button class="marker ${t.type}" style="left:${left}%;top:${top}%" data-tile="${t.id}">
+          <span class="dot"><svg class="ic"><use href="#${RES_ICONS[t.field]}"/></svg></span>
+        </button>`;
+    })
     .join('');
 
   const marches = (w.marches || [])
@@ -437,17 +473,11 @@ function renderMap() {
   $('#screen').innerHTML = `
     <div class="section-head"><h2>الخريطة</h2><span class="hint">حقولك ${w.map.fieldsUsed}/${w.map.maxFields}</span></div>
     ${marches}
-    <div class="map-grid">${tiles}</div>
-    <div class="legend">
-      <span><i style="background:#2c3a1f"></i>طعام</span>
-      <span><i style="background:#3a2a18"></i>خشب</span>
-      <span><i style="background:#3d3115"></i>ذهب</span>
-      <span><i style="background:#26303a"></i>حديد</span>
-      <span><i style="background:#333a42"></i>فضة</span>
-      <span><i style="background:#4a3316"></i>مدينة</span>
-      <span><i style="background:linear-gradient(160deg,#f6d99a,#e2b45c)"></i>مدينتك</span>
+    <div class="world-map">
+      <img class="map-img" src="/art/world-map.jpg" alt="خريطة العالم" loading="lazy">
+      ${markers}
     </div>
-    <p class="fine" style="text-align:center;margin-top:12px">دوس على أي خانة عشان تحتل حقل موارد أو تهجم على مدينة لاعب.</p>
+    <p class="fine" style="text-align:center;margin-top:8px">دوس على حقل عشان تحتله، أو على مدينة لاعب عشان تتجسس أو تهجم.</p>
   `;
 }
 
@@ -953,6 +983,53 @@ function showGift() {
   };
 }
 
+const HERO_ART = {
+  hero_archer_sss: 'archer',
+  hero_infantry_sss: 'infantry',
+  hero_cavalry_sss: 'cavalry',
+  hero_scout_a: 'scout',
+  hero_guard_a: 'guard',
+};
+
+function openHeroSheet(key) {
+  const hero = (state.heroes || []).find((h) => h.key === key);
+  if (!hero) return;
+  const skills = (hero.skills || [])
+    .map(
+      (skill) => `
+    <div class="skill-row ${hero.level < skill.level ? 'skill-locked' : ''}">
+      <span>${skill.name}</span>
+      <span class="build-lvl">${hero.level < skill.level ? `يتفتح مستوى ${skill.level}` : skill.desc}</span>
+    </div>`
+    )
+    .join('');
+  const modal = $('#modal');
+  modal.className = 'modal sheet';
+  modal.innerHTML = `
+    <div class="sheet-card">
+      <div class="sheet-handle"></div>
+      <img class="hero-detail-portrait" src="/art/hero-${HERO_ART[key]}.jpg" alt="${hero.name}">
+      <div class="sheet-title">
+        <h2 class="modal-title">${hero.name}</h2>
+        <span class="rarity">${hero.rarity}</span>
+      </div>
+      <p class="sheet-meta">${hero.desc}</p>
+      <p class="sheet-meta" style="color:#cdbfa6">${hero.story || ''}</p>
+      <div class="stats" style="margin:8px 0">
+        <span>مستوى ${hero.level}</span>
+        <span>+${hero.bonusPercent}% هجوم</span>
+        <span>خبرة ${nf(hero.xp)}/${nf(hero.xpForNext)}</span>
+      </div>
+      ${skills}
+      <div class="sheet-actions">
+        <button class="btn primary wide" data-hero="${hero.key}">ترقية · ${compact(hero.upgradeCost)} فضة</button>
+        <button class="btn ghost wide" id="close-sheet">إغلاق</button>
+      </div>
+    </div>`;
+  $('#close-sheet').onclick = closeModal;
+  modal.onclick = (event) => { if (event.target === modal) closeModal(); };
+}
+
 async function post(path, body) {
   try {
     const data = await api(path, 'POST', body || {});
@@ -1014,10 +1091,42 @@ async function doAttack(targetId) {
   try {
     const data = await api('/api/battle', 'POST', { targetId });
     applyState(data.state);
-    showBattleModal(data.report);
+    playBattleScene(data.report, () => showBattleModal(data.report));
   } catch (err) {
     toast(err.message, true);
   }
+}
+
+function playBattleScene(report, done) {
+  const sent = report.sent || {};
+  const total = Object.values(sent).reduce((a, b) => a + b, 0) || 1;
+  const rows = (count) => {
+    const blocks = Math.max(1, Math.min(6, Math.round((count / total) * 6)));
+    return `<div class="unit-row">${'<span class="unit-block"></span>'.repeat(blocks)}</div>`;
+  };
+  const overlay = document.createElement('div');
+  overlay.className = 'battle-overlay';
+  overlay.innerHTML = `
+    <div class="battle-stage">
+      <div class="battle-title">${report.targetName}</div>
+      <div class="battle-side mine">
+        <span class="battle-side-label">جيشك</span>
+        ${rows(sent.infantry || 0)}${rows(sent.archer || 0)}${rows(sent.cavalry || 0)}
+      </div>
+      <div class="battle-clash">⚔</div>
+      <div class="battle-side theirs">
+        <span class="battle-side-label">العدو</span>
+        ${'<div class="unit-row"><span class="unit-block"></span><span class="unit-block"></span><span class="unit-block"></span></div>'.repeat(3)}
+      </div>
+      <div class="battle-damage" dir="ltr">-${nf(report.lostTotal || 0)}</div>
+      <div class="battle-ground"></div>
+    </div>`;
+  document.body.appendChild(overlay);
+  requestAnimationFrame(() => overlay.classList.add('show'));
+  setTimeout(() => {
+    overlay.remove();
+    done();
+  }, 1700);
 }
 
 function showBattleModal(report) {
@@ -1086,7 +1195,7 @@ function tick() {
 // ---------- events ----------
 
 document.addEventListener('click', (event) => {
-  const target = event.target.closest('[data-build],[data-train],[data-attack],[data-speedup],[data-qty],[data-quest],[data-tile],[data-occupy],[data-release],[data-scout],[data-pvp],[data-hero],[data-help],[data-research],[data-traps],[data-support],[data-recall],[data-screen-jump],.tab');
+  const target = event.target.closest('[data-build],[data-train],[data-attack],[data-speedup],[data-qty],[data-quest],[data-tile],[data-occupy],[data-release],[data-scout],[data-pvp],[data-hero],[data-help],[data-research],[data-traps],[data-support],[data-recall],[data-screen-jump],[data-open],[data-open-hero],.tab');
   if (!target) return;
 
   if (target.dataset.tile) return openTile(target.dataset.tile);
@@ -1094,6 +1203,8 @@ document.addEventListener('click', (event) => {
   if (target.dataset.release) return doRelease(target.dataset.release);
   if (target.dataset.scout) return doScout(target.dataset.scout);
   if (target.dataset.pvp) return doPvpAttack(target.dataset.pvp);
+  if (target.dataset.open) return openBuildingSheet(target.dataset.open);
+  if (target.dataset.openHero) return openHeroSheet(target.dataset.openHero);
   if (target.dataset.hero) return doHeroUpgrade(target.dataset.hero);
   if (target.dataset.research) return doResearch(target.dataset.research);
   if (target.dataset.traps) return doTraps(target.dataset.traps);
