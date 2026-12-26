@@ -101,7 +101,58 @@ CREATE TABLE IF NOT EXISTS heroes (
   account_id TEXT NOT NULL,
   key        TEXT NOT NULL,
   obtained_at INTEGER NOT NULL,
+  level      INTEGER NOT NULL DEFAULT 1,
+  xp         INTEGER NOT NULL DEFAULT 0,
   PRIMARY KEY (account_id, key)
+);
+
+CREATE TABLE IF NOT EXISTS alliances (
+  id         INTEGER PRIMARY KEY AUTOINCREMENT,
+  tag        TEXT NOT NULL UNIQUE,
+  name       TEXT NOT NULL,
+  owner_id   TEXT NOT NULL,
+  created_at INTEGER NOT NULL
+);
+
+CREATE TABLE IF NOT EXISTS alliance_members (
+  account_id  TEXT PRIMARY KEY,
+  alliance_id INTEGER NOT NULL,
+  role        TEXT NOT NULL DEFAULT 'member',
+  joined_at   INTEGER NOT NULL
+);
+
+CREATE TABLE IF NOT EXISTS alliance_messages (
+  id          INTEGER PRIMARY KEY AUTOINCREMENT,
+  alliance_id INTEGER NOT NULL,
+  account_id  TEXT NOT NULL,
+  text        TEXT NOT NULL,
+  ts          INTEGER NOT NULL
+);
+
+CREATE TABLE IF NOT EXISTS occupations (
+  tile_id    TEXT PRIMARY KEY,
+  account_id TEXT NOT NULL,
+  since      INTEGER NOT NULL
+);
+
+CREATE TABLE IF NOT EXISTS marches (
+  id          INTEGER PRIMARY KEY AUTOINCREMENT,
+  kind        TEXT NOT NULL,
+  attacker_id TEXT NOT NULL,
+  defender_id TEXT,
+  tile_id     TEXT,
+  troops      TEXT,
+  depart_at   INTEGER NOT NULL,
+  arrive_at   INTEGER NOT NULL,
+  status      TEXT NOT NULL DEFAULT 'marching',
+  resolved_at INTEGER
+);
+
+CREATE TABLE IF NOT EXISTS job_helps (
+  job_id    INTEGER NOT NULL,
+  helper_id TEXT NOT NULL,
+  ts        INTEGER NOT NULL,
+  PRIMARY KEY (job_id, helper_id)
 );
 
 CREATE TABLE IF NOT EXISTS event_claims (
@@ -146,6 +197,10 @@ function migrate(db) {
   ensureColumn(db, 'accounts', 'starter_claimed', 'INTEGER NOT NULL DEFAULT 0');
   ensureColumn(db, 'cities', 'iron', 'REAL NOT NULL DEFAULT 0');
   ensureColumn(db, 'cities', 'silver', 'REAL NOT NULL DEFAULT 0');
+  ensureColumn(db, 'accounts', 'shield_until', 'INTEGER NOT NULL DEFAULT 0');
+  ensureColumn(db, 'accounts', 'tile_id', "TEXT NOT NULL DEFAULT ''");
+  ensureColumn(db, 'heroes', 'level', 'INTEGER NOT NULL DEFAULT 1');
+  ensureColumn(db, 'heroes', 'xp', 'INTEGER NOT NULL DEFAULT 0');
 }
 
 function open(dbPath = DB_PATH) {

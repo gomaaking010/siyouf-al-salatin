@@ -7,6 +7,7 @@ const { URL } = require('url');
 
 const dbModule = require('./db');
 const game = require('./game');
+const world = require('./world');
 
 const PORT = Number(process.env.PORT || 4173);
 const HOST = process.env.HOST || '0.0.0.0';
@@ -24,6 +25,13 @@ const MIME = {
 };
 
 const db = dbModule.open();
+game.setFieldRateProvider(world.fieldRates);
+
+// حالة كاملة: اللعبة + العالم، وبتحل المسيرات اللي وصلت الأول
+function stateFor(accountId) {
+  world.resolveMarches(db);
+  return { ...game.getState(db, accountId), world: world.worldState(db, accountId) };
+}
 
 function sendJson(res, status, body) {
   const data = JSON.stringify(body);
@@ -105,55 +113,124 @@ const server = http.createServer(async (req, res) => {
 
     if (pathname === '/api/state' && req.method === 'GET') {
       const account = requireAccount(req, url);
-      return sendJson(res, 200, { ok: true, state: game.getState(db, account.id) });
+      return sendJson(res, 200, { ok: true, state: stateFor(account.id) });
     }
 
     if (pathname === '/api/build' && req.method === 'POST') {
       const account = requireAccount(req, url);
       const body = await readBody(req);
       const result = game.upgradeBuilding(db, account.id, String(body.key || ''));
-      return sendJson(res, 200, { ...result, state: game.getState(db, account.id) });
+      return sendJson(res, 200, { ...result, state: stateFor(account.id) });
     }
 
     if (pathname === '/api/train' && req.method === 'POST') {
       const account = requireAccount(req, url);
       const body = await readBody(req);
       const result = game.trainTroops(db, account.id, String(body.key || ''), body.count);
-      return sendJson(res, 200, { ...result, state: game.getState(db, account.id) });
+      return sendJson(res, 200, { ...result, state: stateFor(account.id) });
     }
 
     if (pathname === '/api/speedup' && req.method === 'POST') {
       const account = requireAccount(req, url);
       const body = await readBody(req);
       const result = game.speedUp(db, account.id, Number(body.jobId));
-      return sendJson(res, 200, { ...result, state: game.getState(db, account.id) });
+      return sendJson(res, 200, { ...result, state: stateFor(account.id) });
     }
 
     if (pathname === '/api/quest/claim' && req.method === 'POST') {
       const account = requireAccount(req, url);
       const body = await readBody(req);
       const result = game.claimQuest(db, account.id, String(body.key || ''));
-      return sendJson(res, 200, { ...result, state: game.getState(db, account.id) });
+      return sendJson(res, 200, { ...result, state: stateFor(account.id) });
     }
 
     if (pathname === '/api/gift/claim' && req.method === 'POST') {
       const account = requireAccount(req, url);
       const result = game.claimStarterGift(db, account.id);
-      return sendJson(res, 200, { ...result, state: game.getState(db, account.id) });
+      return sendJson(res, 200, { ...result, state: stateFor(account.id) });
     }
 
     if (pathname === '/api/topup/request' && req.method === 'POST') {
       const account = requireAccount(req, url);
       const body = await readBody(req);
       const result = game.requestTopup(db, account.id, body.note, body.amount);
-      return sendJson(res, 200, { ...result, state: game.getState(db, account.id) });
+      return sendJson(res, 200, { ...result, state: stateFor(account.id) });
+    }
+
+    if (pathname === '/api/map/occupy' && req.method === 'POST') {
+      const account = requireAccount(req, url);
+      const body = await readBody(req);
+      const result = world.occupyField(db, account.id, String(body.tileId || ''));
+      return sendJson(res, 200, { ...result, state: stateFor(account.id) });
+    }
+
+    if (pathname === '/api/map/release' && req.method === 'POST') {
+      const account = requireAccount(req, url);
+      const body = await readBody(req);
+      const result = world.releaseField(db, account.id, String(body.tileId || ''));
+      return sendJson(res, 200, { ...result, state: stateFor(account.id) });
+    }
+
+    if (pathname === '/api/pvp/scout' && req.method === 'POST') {
+      const account = requireAccount(req, url);
+      const body = await readBody(req);
+      const result = world.scoutCity(db, account.id, String(body.tileId || ''));
+      return sendJson(res, 200, { ...result, state: stateFor(account.id) });
+    }
+
+    if (pathname === '/api/pvp/attack' && req.method === 'POST') {
+      const account = requireAccount(req, url);
+      const body = await readBody(req);
+      const result = world.attackCity(db, account.id, String(body.tileId || ''), body.troops);
+      return sendJson(res, 200, { ...result, state: stateFor(account.id) });
+    }
+
+    if (pathname === '/api/alliance/create' && req.method === 'POST') {
+      const account = requireAccount(req, url);
+      const body = await readBody(req);
+      const result = world.createAlliance(db, account.id, body.name, body.tag);
+      return sendJson(res, 200, { ...result, state: stateFor(account.id) });
+    }
+
+    if (pathname === '/api/alliance/join' && req.method === 'POST') {
+      const account = requireAccount(req, url);
+      const body = await readBody(req);
+      const result = world.joinAlliance(db, account.id, body.tag);
+      return sendJson(res, 200, { ...result, state: stateFor(account.id) });
+    }
+
+    if (pathname === '/api/alliance/leave' && req.method === 'POST') {
+      const account = requireAccount(req, url);
+      const result = world.leaveAlliance(db, account.id);
+      return sendJson(res, 200, { ...result, state: stateFor(account.id) });
+    }
+
+    if (pathname === '/api/alliance/chat' && req.method === 'POST') {
+      const account = requireAccount(req, url);
+      const body = await readBody(req);
+      const result = world.allianceChat(db, account.id, body.text);
+      return sendJson(res, 200, { ...result, state: stateFor(account.id) });
+    }
+
+    if (pathname === '/api/alliance/help' && req.method === 'POST') {
+      const account = requireAccount(req, url);
+      const body = await readBody(req);
+      const result = world.helpJob(db, account.id, body.jobId);
+      return sendJson(res, 200, { ...result, state: stateFor(account.id) });
+    }
+
+    if (pathname === '/api/hero/upgrade' && req.method === 'POST') {
+      const account = requireAccount(req, url);
+      const body = await readBody(req);
+      const result = game.upgradeHero(db, account.id, String(body.key || ''));
+      return sendJson(res, 200, { ...result, state: stateFor(account.id) });
     }
 
     if (pathname === '/api/battle' && req.method === 'POST') {
       const account = requireAccount(req, url);
       const body = await readBody(req);
       const result = game.attack(db, account.id, String(body.targetId || ''));
-      return sendJson(res, 200, { ...result, state: game.getState(db, account.id) });
+      return sendJson(res, 200, { ...result, state: stateFor(account.id) });
     }
 
     // إدارة: منح دولار/موارد لحساب. محتاج هيدر x-admin-token

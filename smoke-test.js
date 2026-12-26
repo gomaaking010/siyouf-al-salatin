@@ -50,7 +50,11 @@ async function waitForServer() {
   throw new Error('السيرفر مقامش');
 }
 
-const state = async (token) => (await call('/api/state', { token })).data.state;
+const state = async (token) => {
+  const res = await call('/api/state', { token });
+  if (!res.data || !res.data.state) throw new Error('state failed: ' + JSON.stringify(res));
+  return res.data.state;
+};
 const findJob = (s, kind) => s.jobs.find((j) => j.kind === kind);
 
 (async () => {
@@ -206,6 +210,76 @@ const findJob = (s, kind) => s.jobs.find((j) => j.kind === kind);
 
   const milestoneCfg = s.config.castleMilestones;
   check('محطات القلعة موجودة', !!(milestoneCfg['3'] && milestoneCfg['3'].dollars === 100), milestoneCfg);
+
+  // ===== المرحلة التانية: العالم والتحالفات و PvP =====
+
+  // حساب تاني (لاعب منافس)
+  const reg2 = await call('/api/register', { method: 'POST', body: { name: 'إمارة الخصم' } });
+  const token2 = reg2.data.token;
+  const id2 = reg2.data.accountId;
+  check('حساب لاعب تاني', reg2.status === 200 && !!token2);
+
+  s = await state(token);
+  const w = s.world;
+  check('الخريطة اتبنت', w && w.map.tiles.length === 100, w && w.map.tiles.length);
+  check('مدينتي على الخريطة', !!w.map.myTileId, w.map.myTileId);
+  check('فيه حقول موارد', w.map.tiles.filter((t) => t.field).length > 10);
+  const s2 = await state(token2);
+  check('اللاعب التاني ليه خانة تانية', s2.world.map.myTileId !== w.map.myTileId);
+
+  const fieldTile = w.map.tiles.find((t) => t.field && !t.city && !t.occupiedByMe);
+  const occupy = await call('/api/map/occupy', { method: 'POST', token, body: { tileId: fieldTile.id } });
+  check('احتلال حقل موارد', occupy.status === 200 && occupy.data.state.world.map.fieldsUsed === 1, occupy.data.message);
+  const ratesBefore = (await state(token)).city.rates;
+  check('الحقل زوّد الإنتاج', ratesBefore[fieldTile.field] > 0, { res: fieldTile.field, rate: ratesBefore[fieldTile.field] });
+  const release = await call('/api/map/release', { method: 'POST', token, body: { tileId: fieldTile.id } });
+  check('سحب الحقل', release.status === 200 && release.data.state.world.map.fieldsUsed === 0);
+  await call('/api/map/occupy', { method: 'POST', token, body: { tileId: fieldTile.id } });
+
+  const rawWorld = new DatabaseSync(TEST_DB);
+
+  // التحالف
+  const allyCreate = await call('/api/alliance/create', { method: 'POST', token, body: { name: 'فرسان النخيل', tag: 'NKH' } });
+  check('إنشاء تحالف', allyCreate.status === 200 && allyCreate.data.state.world.alliance.tag === 'NKH', allyCreate.data.message);
+  const allyJoin = await call('/api/alliance/join', { method: 'POST', token: token2, body: { tag: 'NKH' } });
+  check('لاعب تاني انضم للتحالف', allyJoin.status === 200 && allyJoin.data.state.world.alliance.members.length === 2);
+  const chat = await call('/api/alliance/chat', { method: 'POST', token, body: { text: 'السلام عليكم يا فرسان' } });
+  check('رسالة في شات التحالف', chat.status === 200 && chat.data.state.world.alliance.messages.length === 1);
+  const chat2 = await call('/api/alliance/chat', { method: 'POST', token: token2, body: { text: 'وعليكم السلام' } });
+  check('الرسالة وصلت للعضو التاني', chat2.data.state.world.alliance.messages.length === 2);
+  const help = await call('/api/alliance/help', { method: 'POST', token: token2, body: { jobId: 999999 } });
+  check('مساعدة على شغلانة مش موجودة بترجع خطأ', help.status === 400, help.data);
+
+  // حماية اللاعب الجديد
+  const shieldAttack = await call('/api/pvp/attack', { method: 'POST', token: token2, body: { tileId: w.map.myTileId } });
+  check('مينفعش تهجم على لاعب جديد محمي', shieldAttack.status === 400 && /محمي/.test(shieldAttack.data.error), shieldAttack.data.error);
+
+  // التجسس
+  const scout = await call('/api/pvp/scout', { method: 'POST', token: token2, body: { tileId: w.map.myTileId } });
+  check('إرسال جاسوس', scout.status === 200, scout.data.message);
+  rawWorld.prepare("UPDATE marches SET arrive_at = ? WHERE status = 'marching'").run(Date.now() - 1000);
+  const afterScout = await state(token2);
+  check('تقرير الجاسوس وصل', afterScout.reports.some((r) => r.kind === 'scout'), afterScout.reports.map((r) => r.kind));
+
+  // هجوم حقيقي بعد ما نشيل الحماية
+  rawWorld.prepare('UPDATE accounts SET shield_until = 0 WHERE id = ?').run(reg.data.accountId);
+  const pvp = await call('/api/pvp/attack', { method: 'POST', token: token2, body: { tileId: w.map.myTileId } });
+  check('هجوم على مدينة لاعب', pvp.status === 200, pvp.data.message);
+  rawWorld.prepare("UPDATE marches SET arrive_at = ? WHERE status = 'marching'").run(Date.now() - 1000);
+  const defenderState = await state(token);
+  check('المدافع وصله تقرير دفاع', defenderState.reports.some((r) => r.kind === 'defense'), defenderState.reports.map((r) => r.kind));
+  const attackerState = await state(token2);
+  const pvpReport = attackerState.reports.find((r) => r.kind === 'pvp');
+  check('المهاجم وصله تقرير هجوم', !!pvpReport, attackerState.reports.map((r) => r.kind));
+  check('تقرير الهجوم فيه أرقام قوة', !!pvpReport && pvpReport.attackPower > 0 && pvpReport.defensePower > 0, pvpReport && { a: pvpReport.attackPower, d: pvpReport.defensePower });
+
+  // ترقية بطل بالفضة
+  const heroBefore = (await state(token)).heroes[0];
+  const heroUp = await call('/api/hero/upgrade', { method: 'POST', token, body: { key: heroBefore.key } });
+  check('ترقية بطل بالفضة', heroUp.status === 200, heroUp.data.message);
+  const heroAfter = (await state(token)).heroes.find((h) => h.key === heroBefore.key);
+  check('البطل طلع مستوى', heroAfter.level === heroBefore.level + 1, { before: heroBefore.level, after: heroAfter.level });
+  check('مكافأة البطل زادت', heroAfter.bonusPercent > heroBefore.bonusPercent, { before: heroBefore.bonusPercent, after: heroAfter.bonusPercent });
 
   const health = await call('/api/health');
   check('فحص الصحة شغال', health.status === 200 && health.data.ok === true);

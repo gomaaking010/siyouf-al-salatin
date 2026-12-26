@@ -175,7 +175,7 @@ function upgradeSeconds(key, level) {
   return Math.round(BUILDINGS[key].baseTime * Math.pow(1.3, level - 1));
 }
 
-function productionRates(levels) {
+function productionRates(levels, multipliers = {}) {
   const castle = levels.castle || 1;
   const bonus = 1 + 0.06 * (castle - 1);
   const rates = {};
@@ -184,10 +184,15 @@ function productionRates(levels) {
     if (!b.produces) continue;
     const level = levels[key] || 0;
     for (const [res, perLevel] of Object.entries(b.produces)) {
-      rates[res] += perLevel * level * bonus;
+      rates[res] += perLevel * level * bonus * (multipliers[res] || 1);
     }
   }
   return rates;
+}
+
+function eventProductionMultipliers(now = Date.now()) {
+  const event = eventForDay(now);
+  return event && event.productionMultipliers ? event.productionMultipliers : {};
 }
 
 function capacityFor(levels) {
@@ -213,12 +218,19 @@ function heroXpForNext(heroLevel) {
   return 100 + (heroLevel - 1) * 60;
 }
 
-function heroUnitBonus(heroKeys) {
+function heroBonusAtLevel(key, level) {
+  const def = HERO_DEFS[key];
+  if (!def) return 0;
+  const perLevel = CONFIG.economy.heroes.bonusPerLevel;
+  return def.bonus + perLevel * (Math.max(1, level || 1) - 1);
+}
+
+function heroUnitBonus(heroRows) {
   const bonus = {};
-  for (const key of heroKeys) {
-    const hero = HERO_DEFS[key];
-    if (!hero) continue;
-    bonus[hero.unit] = (bonus[hero.unit] || 0) + hero.bonus;
+  for (const row of heroRows) {
+    const def = HERO_DEFS[row.key];
+    if (!def) continue;
+    bonus[def.unit] = (bonus[def.unit] || 0) + heroBonusAtLevel(row.key, row.level);
   }
   return bonus;
 }
@@ -266,12 +278,32 @@ function getCity(db, accountId) {
   return db.prepare('SELECT * FROM cities WHERE account_id = ?').get(accountId);
 }
 
+function heroRowsFor(db, accountId) {
+  return db.prepare('SELECT key, level, xp FROM heroes WHERE account_id = ? ORDER BY obtained_at').all(accountId);
+}
+
 function heroKeysFor(db, accountId) {
-  return db.prepare('SELECT key FROM heroes WHERE account_id = ? ORDER BY obtained_at').all(accountId).map((r) => r.key);
+  return heroRowsFor(db, accountId).map((row) => row.key);
 }
 
 function getAccount(db, accountId) {
   return db.prepare('SELECT * FROM accounts WHERE id = ?').get(accountId);
+}
+
+// مزوّد إنتاج الحقول المحتلة — بيتظبط من server.js عشان مفيش اعتماد دائري
+let fieldRateProvider = null;
+
+function setFieldRateProvider(fn) {
+  fieldRateProvider = fn;
+}
+
+function occupiedFieldRates(db, accountId) {
+  if (!fieldRateProvider) return {};
+  try {
+    return fieldRateProvider(db, accountId) || {};
+  } catch (err) {
+    return {};
+  }
 }
 
 // ---------- الإعدادات ----------
@@ -476,6 +508,8 @@ function createAccount(db, name) {
   const cityName = (name && String(name).trim().slice(0, 24)) || 'مدينتي';
   db.prepare('INSERT INTO accounts (id, token, name, dollars, created_at, hero_level, hero_xp, last_daily_day) VALUES (?, ?, ?, ?, ?, 1, 0, ?)')
     .run(id, token, cityName, CONFIG.economy.startDollars, now, todayKey());
+  db.prepare('UPDATE accounts SET shield_until = ? WHERE id = ?')
+    .run(now + CONFIG.economy.pvp.newPlayerShieldHours * 3600 * 1000, id);
   db.prepare('INSERT INTO cities (account_id, name, gold, food, wood, iron, silver, last_tick) VALUES (?, ?, ?, ?, ?, ?, ?, ?)')
     .run(id, cityName, START_RESOURCES.gold, START_RESOURCES.food, START_RESOURCES.wood, 0, 0, now);
   for (const key of Object.keys(BUILDINGS)) {
@@ -504,7 +538,9 @@ function settle(db, accountId, now = Date.now()) {
   if (!city) return;
 
   const levels = buildingLevels(db, accountId);
-  const rates = productionRates(levels);
+  const rates = productionRates(levels, eventProductionMultipliers(now));
+  const fieldRates = occupiedFieldRates(db, accountId);
+  for (const res of RESOURCES) rates[res] = (rates[res] || 0) + (fieldRates[res] || 0);
   const cap = capacityFor(levels);
   const hours = Math.max(0, (now - city.last_tick) / 3600000);
 
@@ -570,12 +606,15 @@ function getState(db, accountId) {
 
   const city = getCity(db, accountId);
   const levels = buildingLevels(db, accountId);
-  const rates = productionRates(levels);
+  const rates = productionRates(levels, eventProductionMultipliers(now));
+  const fieldRates = occupiedFieldRates(db, accountId);
+  for (const res of RESOURCES) rates[res] = (rates[res] || 0) + (fieldRates[res] || 0);
   const cap = capacityFor(levels);
   const army = troopCounts(db, accountId);
   const heroLevel = account.hero_level || 1;
   const heroXp = account.hero_xp || 0;
-  const heroKeys = heroKeysFor(db, accountId);
+  const heroRows = heroRowsFor(db, accountId);
+  const heroKeys = heroRows.map((row) => row.key);
 
   const jobs = db.prepare('SELECT * FROM jobs WHERE account_id = ? ORDER BY finish_at').all(accountId);
   const busyBuildings = new Set(jobs.filter((j) => j.kind === 'building').map((j) => j.key));
@@ -657,7 +696,7 @@ function getState(db, accountId) {
     loot: t.loot,
     profile: t.profile,
     profileName: TROOPS[t.profile].name,
-    yourPower: effectivePower(army, levels, heroLevel, t.profile, heroKeys),
+    yourPower: effectivePower(army, levels, heroLevel, t.profile, heroRows),
     advantage: TROOPS[Object.keys(COUNTERS).find((k) => COUNTERS[k] === t.profile)].name,
     beaten: reports.some((r) => r.targetId === t.id && r.win),
   }));
@@ -698,11 +737,29 @@ function getState(db, accountId) {
     },
     army: {
       total: Object.values(army).reduce((a, b) => a + b, 0),
-      power: effectivePower(army, levels, heroLevel, null, heroKeys),
+      power: effectivePower(army, levels, heroLevel, null, heroRows),
       counts: army,
       trainingBusy: jobs.some((j) => j.kind === 'troops'),
     },
-    heroes: heroKeys.map((key) => ({ key, ...HERO_DEFS[key] })),
+    heroes: heroRows.map((row) => {
+      const def = HERO_DEFS[row.key] || {};
+      const level = row.level || 1;
+      return {
+        key: row.key,
+        name: def.name,
+        rarity: def.rarity,
+        unit: def.unit,
+        desc: def.desc,
+        level,
+        xp: row.xp || 0,
+        xpForNext: 100 * level,
+        bonusPercent: Math.round(heroBonusAtLevel(row.key, level) * 100),
+        maxLevel: CONFIG.economy.heroes.maxLevel,
+        upgradeCost: Math.round(
+          CONFIG.economy.heroes.upgradeSilverBase * Math.pow(CONFIG.economy.heroes.upgradeSilverFactor, level - 1)
+        ),
+      };
+    }),
     starter: {
       claimed: !!account.starter_claimed,
       gift: CONFIG.economy.starterGift,
@@ -855,8 +912,8 @@ function attack(db, accountId, targetId) {
   if (total <= 0) throw new GameError('مفيش جنود عندك. جنّد من الثكنة الأول.');
 
   const heroLevel = account.hero_level || 1;
-  const heroKeys = heroKeysFor(db, accountId);
-  const basePower = effectivePower(army, levels, heroLevel, target.profile, heroKeys);
+  const heroRows = heroRowsFor(db, accountId);
+  const basePower = effectivePower(army, levels, heroLevel, target.profile, heroRows);
   const roll = 0.92 + Math.random() * 0.16;
   const attackPower = Math.round(basePower * roll);
   const defensePower = target.power;
@@ -908,6 +965,18 @@ function attack(db, accountId, targetId) {
   db.prepare('UPDATE accounts SET hero_level = ?, hero_xp = ? WHERE id = ?')
     .run(newLevel, heroXp, accountId);
 
+  // خبرة الأبطال
+  const heroXpGain = win ? CONFIG.economy.heroes.xpPerBattle : Math.round(CONFIG.economy.heroes.xpPerBattle / 2);
+  for (const row of heroRows) {
+    let level = row.level || 1;
+    let xp = (row.xp || 0) + heroXpGain;
+    while (level < CONFIG.economy.heroes.maxLevel && xp >= 100 * level) {
+      xp -= 100 * level;
+      level++;
+    }
+    db.prepare('UPDATE heroes SET level = ?, xp = ? WHERE account_id = ? AND key = ?').run(level, xp, accountId, row.key);
+  }
+
   if (win) questProgress(db, accountId, 'battle', 1);
   const eventReward = win ? grantEventReward(db, accountId, 'battle', now) : 0;
 
@@ -942,6 +1011,22 @@ function attack(db, accountId, targetId) {
     .run(accountId, now, JSON.stringify(payload));
 
   return { ok: true, report: { id: now, ts: now, ...payload } };
+}
+
+function upgradeHero(db, accountId, key) {
+  settle(db, accountId);
+  const hero = db.prepare('SELECT * FROM heroes WHERE account_id = ? AND key = ?').get(accountId, key);
+  if (!hero) throw new GameError('مش عندك البطل ده.');
+  const level = hero.level || 1;
+  if (level >= CONFIG.economy.heroes.maxLevel) throw new GameError('البطل وصل أقصى مستوى.');
+  const cost = Math.round(
+    CONFIG.economy.heroes.upgradeSilverBase * Math.pow(CONFIG.economy.heroes.upgradeSilverFactor, level - 1)
+  );
+  const city = getCity(db, accountId);
+  if ((city.silver || 0) < cost) throw new GameError(`محتاج ${cost} فضة وعندك ${Math.floor(city.silver || 0)}.`);
+  db.prepare('UPDATE cities SET silver = silver - ? WHERE account_id = ?').run(cost, accountId);
+  db.prepare('UPDATE heroes SET level = level + 1 WHERE account_id = ? AND key = ?').run(accountId, key);
+  return { ok: true, message: `${HERO_DEFS[key].name} بقى مستوى ${level + 1}.` };
 }
 
 function grantCurrency(db, accountId, dollars, resources, note) {
@@ -996,6 +1081,11 @@ module.exports = {
   attack,
   claimQuest,
   claimStarterGift,
+  upgradeHero,
+  heroRowsFor,
+  heroBonusAtLevel,
+  setFieldRateProvider,
+  eventProductionMultipliers,
   HERO_DEFS,
   grantCurrency,
   requestTopup,
@@ -1015,5 +1105,7 @@ module.exports = {
   effectivePower,
   buildingLevels,
   troopCounts,
+  getCity,
+  getAccount,
   todayKey,
 };

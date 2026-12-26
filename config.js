@@ -43,6 +43,41 @@ const ECONOMY = {
     },
   },
 
+  // خريطة العالم
+  map: {
+    width: 10,
+    height: 10,
+    travelSecondsPerTile: 12,
+    fieldOutputPerHour: 250,
+  },
+
+  // القتال بين اللاعبين
+  pvp: {
+    newPlayerShieldHours: 24,
+    lootPercent: 0.25,
+    carryPerTroop: 40,
+    scoutSeconds: 18,
+    defenseBonusPerCastleLevel: 0.08,
+  },
+
+  // التحالفات
+  alliance: {
+    createCostDollars: 500,
+    maxMembers: 30,
+    helpPercent: 0.06,
+    minHelpSeconds: 5,
+    chatLimit: 50,
+  },
+
+  // ترقية الأبطال
+  heroes: {
+    upgradeSilverBase: 2000,
+    upgradeSilverFactor: 1.6,
+    maxLevel: 30,
+    bonusPerLevel: 0.02,
+    xpPerBattle: 40,
+  },
+
   // مكافآت محطات القلعة: لما القلعة توصل المستوى ده، اللاعب بياخد الحزمة دي
   castleMilestones: {
     3: { dollars: 100, gold: 2500 },
@@ -69,6 +104,24 @@ const EVENTS = [
     desc: 'وقت ترقية المباني -٣٥٪ النهارده.',
     effect: 'build',
     buildTimeMultiplier: 0.65,
+    action: 'build',
+    actionLabel: 'رقّي أي مبنى',
+  },
+  {
+    key: 'harvest',
+    title: 'يوم الحصاد',
+    desc: 'إنتاج الطعام +٥٠٪ النهارده.',
+    effect: 'harvest',
+    productionMultipliers: { food: 1.5 },
+    action: 'train',
+    actionLabel: 'درّب أي دفعة جنود',
+  },
+  {
+    key: 'defense',
+    title: 'يوم التحصين',
+    desc: 'دفاع مدينتك +٢٥٪ النهارده ضد هجمات اللاعبين.',
+    effect: 'defense',
+    defenseMultiplier: 1.25,
     action: 'build',
     actionLabel: 'رقّي أي مبنى',
   },
