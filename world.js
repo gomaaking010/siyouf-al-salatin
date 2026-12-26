@@ -63,14 +63,19 @@ function ensureCityTile(db, accountId) {
   );
   const occupied = new Set(db.prepare('SELECT tile_id FROM occupations').all().map((row) => row.tile_id));
 
-  for (let y = 0; y < MAP.height; y++) {
-    for (let x = 0; x < MAP.width; x++) {
-      const id = tileId(x, y);
-      if (taken.has(id) || occupied.has(id)) continue;
-      if (tileType(x, y) !== 'plain') continue;
-      db.prepare('UPDATE accounts SET tile_id = ? WHERE id = ?').run(id, accountId);
-      return { x, y };
-    }
+  // نبدأ من مكان مختلف لكل حساب عشان المدن تتوزع على الخريطة
+  let seed = 0;
+  for (const ch of String(accountId)) seed = (seed * 31 + ch.charCodeAt(0)) % 100000;
+  const total = MAP.width * MAP.height;
+  for (let step = 0; step < total; step++) {
+    const index = (seed + step * 7) % total;
+    const x = index % MAP.width;
+    const y = Math.floor(index / MAP.width);
+    const id = tileId(x, y);
+    if (taken.has(id) || occupied.has(id)) continue;
+    if (tileType(x, y) !== 'plain') continue;
+    db.prepare('UPDATE accounts SET tile_id = ? WHERE id = ?').run(id, accountId);
+    return { x, y };
   }
   throw new GameError('الخريطة مليانة.');
 }

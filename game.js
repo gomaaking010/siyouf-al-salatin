@@ -953,6 +953,8 @@ function getState(db, accountId) {
         rarity: def.rarity,
         unit: def.unit,
         desc: def.desc,
+        story: def.story || '',
+        skills: def.skills || [],
         level,
         xp: row.xp || 0,
         xpForNext: 100 * level,
