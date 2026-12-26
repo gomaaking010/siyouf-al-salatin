@@ -148,6 +148,33 @@ CREATE TABLE IF NOT EXISTS marches (
   resolved_at INTEGER
 );
 
+CREATE TABLE IF NOT EXISTS research (
+  account_id TEXT NOT NULL,
+  key        TEXT NOT NULL,
+  level      INTEGER NOT NULL DEFAULT 0,
+  PRIMARY KEY (account_id, key)
+);
+
+CREATE TABLE IF NOT EXISTS alliance_wars (
+  id          INTEGER PRIMARY KEY AUTOINCREMENT,
+  attacker_id INTEGER NOT NULL,
+  defender_id INTEGER NOT NULL,
+  start_at    INTEGER NOT NULL,
+  end_at      INTEGER NOT NULL,
+  score_a     INTEGER NOT NULL DEFAULT 0,
+  score_b     INTEGER NOT NULL DEFAULT 0,
+  status      TEXT NOT NULL DEFAULT 'active',
+  rewarded    INTEGER NOT NULL DEFAULT 0
+);
+
+CREATE TABLE IF NOT EXISTS supports (
+  id         INTEGER PRIMARY KEY AUTOINCREMENT,
+  from_id    TEXT NOT NULL,
+  to_id      TEXT NOT NULL,
+  troops     TEXT NOT NULL,
+  ts         INTEGER NOT NULL
+);
+
 CREATE TABLE IF NOT EXISTS job_helps (
   job_id    INTEGER NOT NULL,
   helper_id TEXT NOT NULL,
@@ -201,6 +228,8 @@ function migrate(db) {
   ensureColumn(db, 'accounts', 'tile_id', "TEXT NOT NULL DEFAULT ''");
   ensureColumn(db, 'heroes', 'level', 'INTEGER NOT NULL DEFAULT 1');
   ensureColumn(db, 'heroes', 'xp', 'INTEGER NOT NULL DEFAULT 0');
+  ensureColumn(db, 'cities', 'traps', 'INTEGER NOT NULL DEFAULT 0');
+  ensureColumn(db, 'accounts', 'vip_points', 'INTEGER NOT NULL DEFAULT 0');
 }
 
 function open(dbPath = DB_PATH) {

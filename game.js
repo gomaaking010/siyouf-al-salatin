@@ -65,6 +65,30 @@ const BUILDINGS = {
     baseTime: 35,
     produces: null,
   },
+  wall: {
+    name: 'السور',
+    desc: 'دفاع مدينتك ضد هجمات اللاعبين +٨٪ لكل مستوى.',
+    maxLevel: 12,
+    baseCost: { gold: 400, wood: 300 },
+    baseTime: 40,
+    produces: null,
+  },
+  tower: {
+    name: 'الأبراج',
+    desc: 'أبراج مراقبة بتضرب المهاجمين: +٦٠ دفاع لكل مستوى.',
+    maxLevel: 12,
+    baseCost: { gold: 450, wood: 350 },
+    baseTime: 45,
+    produces: null,
+  },
+  hospital: {
+    name: 'المستشفى',
+    desc: 'بيعالج نسبة من خسائرك بعد كل معركة (٦٪ لكل مستوى).',
+    maxLevel: 12,
+    baseCost: { gold: 350, food: 300 },
+    baseTime: 35,
+    produces: null,
+  },
   warehouse: {
     name: 'المخزن',
     desc: 'يرفع سعة تخزين كل الموارد.',
@@ -104,6 +128,36 @@ const TROOPS = {
 
 // أبطال بندرتهم SSS — كل بطل بيقوّي نوع جنود
 const HERO_DEFS = {
+  hero_cavalry_sss: {
+    name: 'خيّال العاصفة',
+    rarity: 'SSS',
+    unit: 'cavalry',
+    bonus: 0.25,
+    desc: 'بطل فرسان أسطوري: +٢٥٪ هجوم للفرسان.',
+    story: 'ابن قبيلة من البادية، ربط خيله الأول وهو عنده سبع سنين. بيقولوا إنه بيسبق الريح في الوادي.',
+    skills: [
+      { level: 3, name: 'اندفاع', desc: '+٥٪ هجوم للفرسان' },
+      { level: 6, name: 'حصان طليق', desc: 'خسائر الفرسان -١٠٪' },
+    ],
+  },
+  hero_scout_a: {
+    name: 'عين الصحراء',
+    rarity: 'A',
+    unit: 'archer',
+    bonus: 0.1,
+    desc: 'كشّاف سريع: +١٠٪ هجوم للرماة.',
+    story: 'دليل قوافل عرف دروب الرمل واحد واحد، ومحدش شاف وشه مرتين.',
+    skills: [{ level: 4, name: 'رصد', desc: 'تقارير التجسس أدق' }],
+  },
+  hero_guard_a: {
+    name: 'حارس البوابة',
+    rarity: 'A',
+    unit: 'infantry',
+    bonus: 0.1,
+    desc: 'حامي المدينة: +١٠٪ هجوم للمشاة.',
+    story: 'وقف على بوابة المدينة عشرين سنة، ومحدش عدّاها وهو صاحي.',
+    skills: [{ level: 4, name: 'صمود', desc: 'دفاع المدينة +٥٪' }],
+  },
   hero_archer_sss: {
     name: 'قوس الفجر',
     rarity: 'SSS',
@@ -175,9 +229,9 @@ function upgradeSeconds(key, level) {
   return Math.round(BUILDINGS[key].baseTime * Math.pow(1.3, level - 1));
 }
 
-function productionRates(levels, multipliers = {}) {
+function productionRates(levels, multipliers = {}, extraBonus = 0) {
   const castle = levels.castle || 1;
-  const bonus = 1 + 0.06 * (castle - 1);
+  const bonus = (1 + 0.06 * (castle - 1)) * (1 + extraBonus);
   const rates = {};
   for (const res of RESOURCES) rates[res] = 0;
   for (const [key, b] of Object.entries(BUILDINGS)) {
@@ -195,12 +249,12 @@ function eventProductionMultipliers(now = Date.now()) {
   return event && event.productionMultipliers ? event.productionMultipliers : {};
 }
 
-function capacityFor(levels) {
-  return 3000 + 2500 * (levels.warehouse || 1);
+function capacityFor(levels, capacityBonus = 0) {
+  return Math.round((3000 + 2500 * (levels.warehouse || 1)) * (1 + capacityBonus));
 }
 
-function barracksSpeed(levels) {
-  return 1 + 0.08 * ((levels.barracks || 1) - 1);
+function barracksSpeed(levels, trainBonus = 0) {
+  return (1 + 0.08 * ((levels.barracks || 1) - 1)) * (1 + trainBonus);
 }
 
 function counterMultiplier(unitKey, targetProfile) {
@@ -235,7 +289,7 @@ function heroUnitBonus(heroRows) {
   return bonus;
 }
 
-function effectivePower(army, levels, heroLevel, targetProfile, heroKeys = []) {
+function effectivePower(army, levels, heroLevel, targetProfile, heroKeys = [], attackBonus = 0) {
   const unitBonus = heroUnitBonus(heroKeys);
   let atk = 0;
   for (const [key, t] of Object.entries(TROOPS)) {
@@ -243,7 +297,7 @@ function effectivePower(army, levels, heroLevel, targetProfile, heroKeys = []) {
     atk += (army[key] || 0) * t.atk * bonus * counterMultiplier(key, targetProfile);
   }
   const castleBonus = 1 + 0.05 * ((levels.castle || 1) - 1);
-  return Math.round(atk * castleBonus * heroMultiplier(heroLevel || 1));
+  return Math.round(atk * castleBonus * heroMultiplier(heroLevel || 1) * (1 + attackBonus));
 }
 
 function trainSeconds(key, count, levels) {
@@ -288,6 +342,61 @@ function heroKeysFor(db, accountId) {
 
 function getAccount(db, accountId) {
   return db.prepare('SELECT * FROM accounts WHERE id = ?').get(accountId);
+}
+
+// ---------- البحث العلمي ----------
+
+const RESEARCH_TREES = CONFIG.economy.research.trees;
+
+function researchRows(db, accountId) {
+  const rows = db.prepare('SELECT key, level FROM research WHERE account_id = ?').all(accountId);
+  const map = {};
+  for (const key of Object.keys(RESEARCH_TREES)) map[key] = 0;
+  for (const row of rows) map[row.key] = row.level;
+  return map;
+}
+
+function researchCost(key, level) {
+  const base = { gold: 600, food: 400, wood: 400 };
+  const factor = Math.pow(CONFIG.economy.research.costFactor, level);
+  const out = {};
+  for (const [res, amount] of Object.entries(base)) out[res] = Math.round(amount * factor);
+  return out;
+}
+
+function researchSeconds(key, level) {
+  return Math.round(CONFIG.economy.research.secondsBase * Math.pow(CONFIG.economy.research.secondsFactor, level));
+}
+
+function researchBonuses(db, accountId) {
+  const levels = researchRows(db, accountId);
+  const bonus = { production: 0, attack: 0, defense: 0, trainSpeed: 0, capacity: 0 };
+  for (const [key, level] of Object.entries(levels)) {
+    const tree = RESEARCH_TREES[key];
+    if (!tree || !level) continue;
+    if (tree.effect === 'production') bonus.production += tree.perLevel * level;
+    if (tree.effect === 'attack') bonus.attack += tree.perLevel * level;
+    if (tree.effect === 'defense') bonus.defense += tree.perLevel * level;
+    if (tree.effect === 'logistics') {
+      bonus.trainSpeed += tree.perLevel * level;
+      bonus.capacity += 0.08 * level;
+    }
+  }
+  return bonus;
+}
+
+// ---------- VIP ----------
+
+function vipLevelFor(points) {
+  const levels = CONFIG.economy.vip.levels;
+  let level = 0;
+  for (let i = 0; i < levels.length; i++) if (points >= levels[i]) level = i;
+  return level;
+}
+
+function addVipPoints(db, accountId, amount) {
+  if (!amount) return;
+  db.prepare('UPDATE accounts SET vip_points = vip_points + ? WHERE id = ?').run(amount, accountId);
 }
 
 // مزوّد إنتاج الحقول المحتلة — بيتظبط من server.js عشان مفيش اعتماد دائري
@@ -538,10 +647,14 @@ function settle(db, accountId, now = Date.now()) {
   if (!city) return;
 
   const levels = buildingLevels(db, accountId);
-  const rates = productionRates(levels, eventProductionMultipliers(now));
+  const research = researchBonuses(db, accountId);
+  const accountRow = db.prepare('SELECT vip_points FROM accounts WHERE id = ?').get(accountId);
+  const vipLevel = vipLevelFor(accountRow ? accountRow.vip_points || 0 : 0);
+  const extraBonus = research.production + CONFIG.economy.vip.productionPerLevel * vipLevel;
+  const rates = productionRates(levels, eventProductionMultipliers(now), extraBonus);
   const fieldRates = occupiedFieldRates(db, accountId);
   for (const res of RESOURCES) rates[res] = (rates[res] || 0) + (fieldRates[res] || 0);
-  const cap = capacityFor(levels);
+  const cap = capacityFor(levels, research.capacity);
   const hours = Math.max(0, (now - city.last_tick) / 3600000);
 
   const next = {};
@@ -580,6 +693,10 @@ function settle(db, accountId, now = Date.now()) {
           }
         }
       }
+    } else if (job.kind === 'research') {
+      db.prepare(
+        'INSERT INTO research (account_id, key, level) VALUES (?, ?, 1) ON CONFLICT(account_id, key) DO UPDATE SET level = level + 1'
+      ).run(accountId, job.key);
     } else if (job.kind === 'troops') {
       db.prepare(
         'INSERT INTO troops (account_id, key, count) VALUES (?, ?, ?) ' +
@@ -591,6 +708,73 @@ function settle(db, accountId, now = Date.now()) {
 }
 
 // ---------- الحالة الكاملة ----------
+
+function powerScore(db, accountId) {
+  const levels = buildingLevels(db, accountId);
+  const army = troopCounts(db, accountId);
+  const account = getAccount(db, accountId);
+  const heroRows = heroRowsFor(db, accountId);
+  const bonus = researchBonuses(db, accountId);
+  const vip = vipLevelFor(account ? account.vip_points || 0 : 0);
+  const attackBonus = bonus.attack + CONFIG.economy.vip.attackPerLevel * vip;
+  const city = getCity(db, accountId);
+  const base = effectivePower(army, levels, account ? account.hero_level : 1, null, heroRows, attackBonus);
+  const buildingPoints = Object.values(levels).reduce((sum, level) => sum + level * CONFIG.economy.rank.pointsPerBuildingLevel, 0);
+  const researchPoints = Object.values(researchRows(db, accountId)).reduce(
+    (sum, level) => sum + level * CONFIG.economy.rank.pointsPerResearchLevel, 0
+  );
+  return Math.round(
+    base + buildingPoints + researchPoints + ((city && city.traps) || 0) * CONFIG.economy.rank.pointsPerTrap +
+      (levels.castle || 1) * 100
+  );
+}
+
+function healSharePercent(levels) {
+  return Math.min(
+    CONFIG.economy.defense.hospitalHealMax,
+    CONFIG.economy.defense.hospitalHealPercentPerLevel * (levels.hospital || 1)
+  );
+}
+
+function startResearch(db, accountId, key) {
+  const now = Date.now();
+  settle(db, accountId, now);
+  const tree = RESEARCH_TREES[key];
+  if (!tree) throw new GameError('فرع بحث غير معروف.');
+  const levels = researchRows(db, accountId);
+  const level = levels[key] || 0;
+  if (level >= CONFIG.economy.research.maxLevel) throw new GameError('الفرع ده وصل أقصى مستوى.');
+  const busy = db.prepare("SELECT id FROM jobs WHERE account_id = ? AND kind = 'research'").get(accountId);
+  if (busy) throw new GameError('فيه بحث شغّال. استنى يخلص.');
+  payFor(db, accountId, researchCost(key, level));
+  const event = eventForDay(now);
+  const speed = event && event.researchTimeMultiplier ? event.researchTimeMultiplier : 1;
+  const seconds = Math.max(1, Math.round(researchSeconds(key, level) * speed));
+  db.prepare('INSERT INTO jobs (account_id, kind, key, count, start_at, finish_at) VALUES (?, ?, ?, 1, ?, ?)')
+    .run(accountId, 'research', key, now, now + seconds * 1000);
+  const eventReward = grantEventReward(db, accountId, 'research', now);
+  return {
+    ok: true,
+    eventReward,
+    message: `بدأ بحث ${tree.name} للمستوى ${level + 1} — ${seconds} ثانية.` +
+      (eventReward ? ` ومكافأة حدث اليوم ${eventReward} دولار.` : ''),
+  };
+}
+
+function craftTraps(db, accountId, count) {
+  const now = Date.now();
+  settle(db, accountId, now);
+  const n = Math.max(1, Math.min(50, Math.floor(Number(count) || 1)));
+  const city = getCity(db, accountId);
+  const current = city.traps || 0;
+  if (current >= CONFIG.economy.defense.trapMax) throw new GameError('وصلت أقصى عدد فخاخ.');
+  const make = Math.min(n, CONFIG.economy.defense.trapMax - current);
+  const cost = {};
+  for (const [res, amount] of Object.entries(CONFIG.economy.defense.trapCost)) cost[res] = amount * make;
+  payFor(db, accountId, cost);
+  db.prepare('UPDATE cities SET traps = traps + ? WHERE account_id = ?').run(make, accountId);
+  return { ok: true, message: `صنعت ${make} فخ.` };
+}
 
 function dollarCostFor(remainingSeconds) {
   return Math.max(1, Math.min(300, Math.ceil(remainingSeconds / 20)));
@@ -606,10 +790,15 @@ function getState(db, accountId) {
 
   const city = getCity(db, accountId);
   const levels = buildingLevels(db, accountId);
-  const rates = productionRates(levels, eventProductionMultipliers(now));
+  const researchBonus = researchBonuses(db, accountId);
+  const vipPoints = account.vip_points || 0;
+  const vipLevel = vipLevelFor(vipPoints);
+  const extraBonus = researchBonus.production + CONFIG.economy.vip.productionPerLevel * vipLevel;
+  const attackBonus = researchBonus.attack + CONFIG.economy.vip.attackPerLevel * vipLevel;
+  const rates = productionRates(levels, eventProductionMultipliers(now), extraBonus);
   const fieldRates = occupiedFieldRates(db, accountId);
   for (const res of RESOURCES) rates[res] = (rates[res] || 0) + (fieldRates[res] || 0);
-  const cap = capacityFor(levels);
+  const cap = capacityFor(levels, researchBonus.capacity);
   const army = troopCounts(db, accountId);
   const heroLevel = account.hero_level || 1;
   const heroXp = account.hero_xp || 0;
@@ -657,7 +846,7 @@ function getState(db, accountId) {
     atk: t.atk,
     def: t.def,
     cost: t.cost,
-    secondsPerUnit: Math.max(1, Math.round(t.seconds / barracksSpeed(levels))),
+    secondsPerUnit: Math.max(1, Math.round(t.seconds / barracksSpeed(levels, researchBonus.trainSpeed))),
     count: army[key] || 0,
     beats: COUNTERS[key],
     beatsName: TROOPS[COUNTERS[key]].name,
@@ -669,7 +858,9 @@ function getState(db, accountId) {
     const isBuilding = j.kind === 'building';
     const label = isBuilding
       ? `ترقية ${BUILDINGS[j.key].name}`
-      : `تدريب ${j.count} ${TROOPS[j.key].name}`;
+      : j.kind === 'research'
+        ? `بحث ${RESEARCH_TREES[j.key] ? RESEARCH_TREES[j.key].name : j.key}`
+        : `تدريب ${j.count} ${TROOPS[j.key].name}`;
     return {
       id: j.id,
       kind: j.kind,
@@ -696,7 +887,7 @@ function getState(db, accountId) {
     loot: t.loot,
     profile: t.profile,
     profileName: TROOPS[t.profile].name,
-    yourPower: effectivePower(army, levels, heroLevel, t.profile, heroRows),
+    yourPower: effectivePower(army, levels, heroLevel, t.profile, heroRows, attackBonus),
     advantage: TROOPS[Object.keys(COUNTERS).find((k) => COUNTERS[k] === t.profile)].name,
     beaten: reports.some((r) => r.targetId === t.id && r.win),
   }));
@@ -719,6 +910,18 @@ function getState(db, accountId) {
     };
   });
 
+  const buildingPoints = Object.values(levels).reduce((sum, level) => sum + level * CONFIG.economy.rank.pointsPerBuildingLevel, 0);
+  const researchPoints = Object.values(researchRows(db, accountId)).reduce(
+    (sum, level) => sum + level * CONFIG.economy.rank.pointsPerResearchLevel, 0
+  );
+  const rankScore = Math.round(
+    effectivePower(army, levels, heroLevel, null, heroRows, attackBonus) +
+      buildingPoints +
+      researchPoints +
+      (city.traps || 0) * CONFIG.economy.rank.pointsPerTrap +
+      (levels.castle || 1) * 100
+  );
+
   return {
     now,
     account: { id: account.id, name: account.name, dollars: account.dollars },
@@ -737,7 +940,7 @@ function getState(db, accountId) {
     },
     army: {
       total: Object.values(army).reduce((a, b) => a + b, 0),
-      power: effectivePower(army, levels, heroLevel, null, heroRows),
+      power: effectivePower(army, levels, heroLevel, null, heroRows, attackBonus),
       counts: army,
       trainingBusy: jobs.some((j) => j.kind === 'troops'),
     },
@@ -767,6 +970,44 @@ function getState(db, accountId) {
         .filter((key) => HERO_DEFS[key])
         .map((key) => ({ key, ...HERO_DEFS[key] })),
     },
+    research: Object.entries(RESEARCH_TREES).map(([key, tree]) => {
+      const level = researchRows(db, accountId)[key] || 0;
+      return {
+        key,
+        name: tree.name,
+        desc: tree.desc,
+        level,
+        maxLevel: CONFIG.economy.research.maxLevel,
+        nextCost: level >= CONFIG.economy.research.maxLevel ? null : researchCost(key, level),
+        nextSeconds: level >= CONFIG.economy.research.maxLevel ? null : researchSeconds(key, level),
+        bonusPercent: Math.round(tree.perLevel * level * 100),
+      };
+    }),
+    researchBonuses: {
+      production: Math.round(researchBonus.production * 100),
+      attack: Math.round(researchBonus.attack * 100),
+      defense: Math.round(researchBonus.defense * 100),
+      trainSpeed: Math.round(researchBonus.trainSpeed * 100),
+    },
+    vip: {
+      level: vipLevel,
+      points: vipPoints,
+      nextLevelPoints: CONFIG.economy.vip.levels[Math.min(vipLevel + 1, CONFIG.economy.vip.levels.length - 1)],
+      productionPercent: Math.round(CONFIG.economy.vip.productionPerLevel * vipLevel * 100),
+      attackPercent: Math.round(CONFIG.economy.vip.attackPerLevel * vipLevel * 100),
+    },
+    defense: {
+      wallLevel: levels.wall || 1,
+      towerLevel: levels.tower || 1,
+      hospitalLevel: levels.hospital || 1,
+      traps: city.traps || 0,
+      trapPower: CONFIG.economy.defense.trapPower,
+      hospitalHealPercent: Math.round(healSharePercent(levels) * 100),
+      wallBonusPercent: Math.round(CONFIG.economy.defense.wallBonusPerLevel * ((levels.wall || 1) - 1) * 100),
+      towerPower: CONFIG.economy.defense.towerPowerPerLevel * ((levels.tower || 1) - 1),
+    },
+    topupPacks: CONFIG.economy.topupPacks,
+    rank: { score: rankScore },
     counters: COUNTERS,
     config: getConfig(db),
     event: eventState(db, accountId, now),
@@ -843,6 +1084,7 @@ function upgradeBuilding(db, accountId, key) {
   db.prepare('INSERT INTO jobs (account_id, kind, key, count, start_at, finish_at) VALUES (?, ?, ?, ?, ?, ?)')
     .run(accountId, 'building', key, 1, now, now + seconds * 1000);
   questProgress(db, accountId, 'build', 1);
+  addVipPoints(db, accountId, CONFIG.economy.vip.pointsPerBuild);
   const eventReward = grantEventReward(db, accountId, 'build', now);
   return {
     ok: true,
@@ -875,6 +1117,7 @@ function trainTroops(db, accountId, key, count) {
   db.prepare('INSERT INTO jobs (account_id, kind, key, count, start_at, finish_at) VALUES (?, ?, ?, ?, ?, ?)')
     .run(accountId, 'troops', key, n, now, now + seconds * 1000);
   questProgress(db, accountId, 'train', n);
+  addVipPoints(db, accountId, CONFIG.economy.vip.pointsPerTraining);
   const eventReward = grantEventReward(db, accountId, 'train', now);
   return {
     ok: true,
@@ -913,7 +1156,10 @@ function attack(db, accountId, targetId) {
 
   const heroLevel = account.hero_level || 1;
   const heroRows = heroRowsFor(db, accountId);
-  const basePower = effectivePower(army, levels, heroLevel, target.profile, heroRows);
+  const bonuses = researchBonuses(db, accountId);
+  const accountVip = vipLevelFor(account.vip_points || 0);
+  const attackBonus = bonuses.attack + CONFIG.economy.vip.attackPerLevel * accountVip;
+  const basePower = effectivePower(army, levels, heroLevel, target.profile, heroRows, attackBonus);
   const roll = 0.92 + Math.random() * 0.16;
   const attackPower = Math.round(basePower * roll);
   const defensePower = target.power;
@@ -937,6 +1183,26 @@ function attack(db, accountId, targetId) {
       db.prepare('UPDATE troops SET count = MAX(0, count - ?) WHERE account_id = ? AND key = ?')
         .run(lost, accountId, key);
     }
+  }
+
+  let healed = 0;
+  const hospitalLevel = levels.hospital || 1;
+  const healShare = Math.min(
+    CONFIG.economy.defense.hospitalHealMax,
+    CONFIG.economy.defense.hospitalHealPercentPerLevel * hospitalLevel
+  );
+  if (lostTotal > 0 && healShare > 0) {
+    for (const key of Object.keys(TROOPS)) {
+      const back = Math.floor(losses[key] * healShare);
+      if (back > 0) {
+        healed += back;
+        losses[key] -= back;
+        db.prepare(
+          'INSERT INTO troops (account_id, key, count) VALUES (?, ?, ?) ON CONFLICT(account_id, key) DO UPDATE SET count = count + excluded.count'
+        ).run(accountId, key, back);
+      }
+    }
+    lostTotal -= healed;
   }
 
   let loot = null;
@@ -977,7 +1243,10 @@ function attack(db, accountId, targetId) {
     db.prepare('UPDATE heroes SET level = ?, xp = ? WHERE account_id = ? AND key = ?').run(level, xp, accountId, row.key);
   }
 
-  if (win) questProgress(db, accountId, 'battle', 1);
+  if (win) {
+    questProgress(db, accountId, 'battle', 1);
+    addVipPoints(db, accountId, CONFIG.economy.vip.pointsPerBattleWin);
+  }
   const eventReward = win ? grantEventReward(db, accountId, 'battle', now) : 0;
 
   const survivors = {};
@@ -987,6 +1256,7 @@ function attack(db, accountId, targetId) {
     `قوة هجومك: ${attackPower} مقابل دفاع الهدف: ${defensePower}`,
     win ? 'الجيش اخترق الدفاعات وانتصر.' : 'الدفاعات صمدت والجيش انسحب.',
     lostTotal > 0 ? `خسرت ${lostTotal} جندي.` : 'مخسرتش ولا جندي.',
+    healed > 0 ? `المستشفى عالج ${healed} جندي ورجعوا الخدمة.` : '',
     `القائد خد ${xpGain} خبرة.` + (leveled ? ` وطلع مستوى ${newLevel}!` : ''),
   ];
 
@@ -1002,6 +1272,7 @@ function attack(db, accountId, targetId) {
     survivors,
     loot,
     xpGain,
+    healed,
     heroLevel: newLevel,
     eventReward,
     lines,
@@ -1082,6 +1353,17 @@ module.exports = {
   claimQuest,
   claimStarterGift,
   upgradeHero,
+  startResearch,
+  craftTraps,
+  researchRows,
+  researchCost,
+  researchSeconds,
+  researchBonuses,
+  vipLevelFor,
+  addVipPoints,
+  healSharePercent,
+  powerScore,
+  RESEARCH_TREES,
   heroRowsFor,
   heroBonusAtLevel,
   setFieldRateProvider,

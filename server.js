@@ -219,6 +219,40 @@ const server = http.createServer(async (req, res) => {
       return sendJson(res, 200, { ...result, state: stateFor(account.id) });
     }
 
+    if (pathname === '/api/research' && req.method === 'POST') {
+      const account = requireAccount(req, url);
+      const body = await readBody(req);
+      const result = game.startResearch(db, account.id, String(body.key || ''));
+      return sendJson(res, 200, { ...result, state: stateFor(account.id) });
+    }
+
+    if (pathname === '/api/traps' && req.method === 'POST') {
+      const account = requireAccount(req, url);
+      const body = await readBody(req);
+      const result = game.craftTraps(db, account.id, body.count);
+      return sendJson(res, 200, { ...result, state: stateFor(account.id) });
+    }
+
+    if (pathname === '/api/alliance/war' && req.method === 'POST') {
+      const account = requireAccount(req, url);
+      const body = await readBody(req);
+      const result = world.declareWar(db, account.id, body.tag);
+      return sendJson(res, 200, { ...result, state: stateFor(account.id) });
+    }
+
+    if (pathname === '/api/alliance/support' && req.method === 'POST') {
+      const account = requireAccount(req, url);
+      const body = await readBody(req);
+      const result = world.sendSupport(db, account.id, String(body.accountId || ''), body.troops);
+      return sendJson(res, 200, { ...result, state: stateFor(account.id) });
+    }
+
+    if (pathname === '/api/alliance/recall' && req.method === 'POST') {
+      const account = requireAccount(req, url);
+      const result = world.recallSupport(db, account.id);
+      return sendJson(res, 200, { ...result, state: stateFor(account.id) });
+    }
+
     if (pathname === '/api/hero/upgrade' && req.method === 'POST') {
       const account = requireAccount(req, url);
       const body = await readBody(req);

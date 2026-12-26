@@ -149,11 +149,27 @@ function defenderPower(db, accountId, now = Date.now()) {
   const army = game.troopCounts(db, accountId);
   const account = db.prepare('SELECT hero_level FROM accounts WHERE id = ?').get(accountId);
   const heroRows = game.heroRowsFor(db, accountId);
-  const base = game.effectivePower(army, levels, account ? account.hero_level : 1, null, heroRows);
+  const researchBonus = game.researchBonuses(db, accountId);
+  const vipLevel = game.vipLevelFor(account ? account.vip_points || 0 : 0);
+  const attackBonus = researchBonus.attack + CONFIG.economy.vip.attackPerLevel * vipLevel;
+  const base = game.effectivePower(army, levels, account ? account.hero_level : 1, null, heroRows, attackBonus);
   const castleBonus = 1 + CONFIG.economy.pvp.defenseBonusPerCastleLevel * ((levels.castle || 1) - 1);
   const event = game.eventForDay(now);
   const eventBonus = event && event.defenseMultiplier ? event.defenseMultiplier : 1;
-  return { power: Math.round(base * castleBonus * eventBonus), army, levels };
+  const wallBonus = 1 + CONFIG.economy.defense.wallBonusPerLevel * ((levels.wall || 1) - 1) + researchBonus.defense;
+  const city = game.getCity(db, accountId);
+  const flatDefense =
+    CONFIG.economy.defense.towerPowerPerLevel * ((levels.tower || 1) - 1) +
+    ((city && city.traps) || 0) * CONFIG.economy.defense.trapPower;
+  const garrison = supportArmy(db, accountId);
+  const garrisonPower = game.effectivePower(garrison, levels, 1, null, []);
+  return {
+    power: Math.round(base * castleBonus * eventBonus * wallBonus + flatDefense + garrisonPower),
+    army,
+    levels,
+    wallBonus,
+    flatDefense,
+  };
 }
 
 function scoutCity(db, attackerId, targetTile) {
@@ -349,6 +365,8 @@ function resolveMarch(db, march, now) {
   db.prepare('INSERT INTO reports (account_id, ts, payload) VALUES (?, ?, ?)')
     .run(city.id, now, JSON.stringify(defenderPayload));
 
+  addWarPoints(db, win ? march.attacker_id : city.id, win ? city.id : march.attacker_id);
+
   db.prepare("UPDATE marches SET status = 'done', resolved_at = ? WHERE id = ?").run(now, march.id);
 }
 
@@ -382,6 +400,182 @@ function releaseField(db, accountId, tileIdValue) {
   if (!row || row.account_id !== accountId) throw new GameError('الحقل ده مش بتاعك.');
   db.prepare('DELETE FROM occupations WHERE tile_id = ?').run(tileIdValue);
   return { ok: true, message: 'سِبت الحقل.' };
+}
+
+// ---------- دعم القوات بين أعضاء التحالف ----------
+
+function supportArmy(db, accountId) {
+  const rows = db.prepare('SELECT troops FROM supports WHERE to_id = ?').all(accountId);
+  const army = {};
+  for (const key of Object.keys(TROOPS)) army[key] = 0;
+  for (const row of rows) {
+    const troops = JSON.parse(row.troops || '{}');
+    for (const [key, count] of Object.entries(troops)) army[key] = (army[key] || 0) + count;
+  }
+  return army;
+}
+
+function sendSupport(db, accountId, targetId, troops) {
+  const mine = myAlliance(db, accountId);
+  if (!mine) throw new GameError('انت مش في تحالف.');
+  const theirs = db
+    .prepare('SELECT account_id FROM alliance_members WHERE account_id = ? AND alliance_id = ?')
+    .get(targetId, mine.id);
+  if (!theirs) throw new GameError('اللاعب ده مش في تحالفك.');
+  if (targetId === accountId) throw new GameError('مينفعش تدعم نفسك.');
+  const army = game.troopCounts(db, accountId);
+  const sent = {};
+  let total = 0;
+  for (const key of Object.keys(TROOPS)) {
+    const wanted = troops && troops[key] !== undefined ? Math.max(0, Math.floor(Number(troops[key]))) : 0;
+    sent[key] = Math.min(army[key], wanted);
+    total += sent[key];
+  }
+  if (total <= 0) throw new GameError('اختار جنود تدعم بيهم.');
+  const already = Object.values(supportArmy(db, accountId)).reduce((a, b) => a + b, 0);
+  if (already + total > CONFIG.economy.allianceWar.supportLimitTroops) {
+    throw new GameError(`أقصى دعم ${CONFIG.economy.allianceWar.supportLimitTroops} جندي.`);
+  }
+  for (const [key, count] of Object.entries(sent)) {
+    if (count > 0) {
+      db.prepare('UPDATE troops SET count = MAX(0, count - ?) WHERE account_id = ? AND key = ?').run(count, accountId, key);
+    }
+  }
+  db.prepare('INSERT INTO supports (from_id, to_id, troops, ts) VALUES (?, ?, ?, ?)')
+    .run(accountId, targetId, JSON.stringify(sent), Date.now());
+  return { ok: true, message: `بعت ${total} جندي دعم.` };
+}
+
+function recallSupport(db, accountId) {
+  const rows = db.prepare('SELECT * FROM supports WHERE from_id = ?').all(accountId);
+  if (!rows.length) throw new GameError('مفيش دعم بعته.');
+  let total = 0;
+  for (const row of rows) {
+    const troops = JSON.parse(row.troops || '{}');
+    for (const [key, count] of Object.entries(troops)) {
+      if (!count) continue;
+      total += count;
+      db.prepare(
+        'INSERT INTO troops (account_id, key, count) VALUES (?, ?, ?) ON CONFLICT(account_id, key) DO UPDATE SET count = count + excluded.count'
+      ).run(accountId, key, count);
+    }
+    db.prepare('DELETE FROM supports WHERE id = ?').run(row.id);
+  }
+  return { ok: true, message: `رجّعت ${total} جندي من الدعم.` };
+}
+
+// ---------- حروب التحالفات ----------
+
+function activeWarFor(db, allianceId) {
+  return db
+    .prepare("SELECT * FROM alliance_wars WHERE status = 'active' AND (attacker_id = ? OR defender_id = ?) ORDER BY start_at DESC")
+    .get(allianceId, allianceId);
+}
+
+function declareWar(db, accountId, tag) {
+  const mine = myAlliance(db, accountId);
+  if (!mine) throw new GameError('انت مش في تحالف.');
+  if (mine.role !== 'owner') throw new GameError('قائد التحالف بس اللي يعلن الحرب.');
+  const target = db.prepare('SELECT * FROM alliances WHERE tag = ?').get(String(tag || '').trim().toUpperCase());
+  if (!target) throw new GameError('مفيش تحالف بالتاج ده.');
+  if (target.id === mine.id) throw new GameError('مينفعش تحارب نفسك.');
+  if (activeWarFor(db, mine.id)) throw new GameError('عندك حرب شغالة خلاص.');
+  const cost = CONFIG.economy.allianceWar.declareCostDollars;
+  const account = db.prepare('SELECT dollars FROM accounts WHERE id = ?').get(accountId);
+  if (account.dollars < cost) throw new GameError(`إعلان الحرب بيكلف ${cost} دولار.`);
+  const now = Date.now();
+  db.prepare('UPDATE accounts SET dollars = dollars - ? WHERE id = ?').run(cost, accountId);
+  db.prepare('INSERT INTO alliance_wars (attacker_id, defender_id, start_at, end_at, status) VALUES (?, ?, ?, ?, ?)')
+    .run(mine.id, target.id, now, now + CONFIG.economy.allianceWar.durationHours * 3600 * 1000, 'active');
+  return { ok: true, message: `أعلنت الحرب على تحالف ${target.name}.` };
+}
+
+function addWarPoints(db, winnerAccountId, loserAccountId) {
+  const winnerAlliance = myAlliance(db, winnerAccountId);
+  const loserAlliance = myAlliance(db, loserAccountId);
+  if (!winnerAlliance || !loserAlliance) return;
+  const war = activeWarFor(db, winnerAlliance.id);
+  if (!war) return;
+  const pair = [war.attacker_id, war.defender_id];
+  if (!pair.includes(winnerAlliance.id) || !pair.includes(loserAlliance.id)) return;
+  if (winnerAlliance.id === war.attacker_id) {
+    db.prepare('UPDATE alliance_wars SET score_a = score_a + ? WHERE id = ?').run(CONFIG.economy.allianceWar.pointsPerWin, war.id);
+    db.prepare('UPDATE alliance_wars SET score_b = score_b + ? WHERE id = ?').run(CONFIG.economy.allianceWar.pointsPerLoss, war.id);
+  } else {
+    db.prepare('UPDATE alliance_wars SET score_b = score_b + ? WHERE id = ?').run(CONFIG.economy.allianceWar.pointsPerWin, war.id);
+    db.prepare('UPDATE alliance_wars SET score_a = score_a + ? WHERE id = ?').run(CONFIG.economy.allianceWar.pointsPerLoss, war.id);
+  }
+}
+
+function settleWars(db, now = Date.now()) {
+  const due = db.prepare("SELECT * FROM alliance_wars WHERE status = 'active' AND end_at <= ?").all(now);
+  for (const war of due) {
+    db.prepare("UPDATE alliance_wars SET status = 'done' WHERE id = ?").run(war.id);
+    if (war.rewarded) continue;
+    const winnerId = war.score_a >= war.score_b ? war.attacker_id : war.defender_id;
+    const reward = CONFIG.economy.allianceWar.winnerRewardDollars;
+    const members = db.prepare('SELECT account_id FROM alliance_members WHERE alliance_id = ?').all(winnerId);
+    for (const member of members) {
+      db.prepare('UPDATE accounts SET dollars = dollars + ? WHERE id = ?').run(reward, member.account_id);
+      db.prepare('INSERT INTO wallet_log (account_id, ts, amount, source, note) VALUES (?, ?, ?, ?, ?)')
+        .run(member.account_id, now, reward, 'war', 'مكافأة حرب التحالفات');
+    }
+    db.prepare('UPDATE alliance_wars SET rewarded = 1 WHERE id = ?').run(war.id);
+  }
+}
+
+function warState(db, allianceId) {
+  const war = activeWarFor(db, allianceId);
+  if (!war) {
+    const last = db
+      .prepare("SELECT * FROM alliance_wars WHERE (attacker_id = ? OR defender_id = ?) ORDER BY start_at DESC LIMIT 1")
+      .get(allianceId, allianceId);
+    if (!last) return null;
+    const opponentId = last.attacker_id === allianceId ? last.defender_id : last.attacker_id;
+    const opponent = db.prepare('SELECT name, tag FROM alliances WHERE id = ?').get(opponentId);
+    return {
+      active: false,
+      opponent: opponent ? { name: opponent.name, tag: opponent.tag } : null,
+      myScore: last.attacker_id === allianceId ? last.score_a : last.score_b,
+      theirScore: last.attacker_id === allianceId ? last.score_b : last.score_a,
+      won: last.status === 'done' ? (last.attacker_id === allianceId ? last.score_a >= last.score_b : last.score_b >= last.score_a) : null,
+    };
+  }
+  const opponentId = war.attacker_id === allianceId ? war.defender_id : war.attacker_id;
+  const opponent = db.prepare('SELECT name, tag FROM alliances WHERE id = ?').get(opponentId);
+  return {
+    active: true,
+    opponent: opponent ? { name: opponent.name, tag: opponent.tag } : null,
+    myScore: war.attacker_id === allianceId ? war.score_a : war.score_b,
+    theirScore: war.attacker_id === allianceId ? war.score_b : war.score_a,
+    endsAt: war.end_at,
+    remaining: Math.max(0, Math.ceil((war.end_at - Date.now()) / 1000)),
+  };
+}
+
+// ---------- الترتيب ----------
+
+function leaderboard(db, accountId) {
+  const accounts = db
+    .prepare("SELECT id, name, tile_id FROM accounts ORDER BY created_at DESC LIMIT 200")
+    .all();
+  const rows = accounts.map((account) => {
+    const alliance = myAlliance(db, account.id);
+    return {
+      id: account.id,
+      name: account.name,
+      tag: alliance ? alliance.tag : null,
+      score: game.powerScore(db, account.id),
+      mine: account.id === accountId,
+    };
+  });
+  rows.sort((a, b) => b.score - a.score);
+  const myIndex = rows.findIndex((row) => row.mine);
+  return {
+    top: rows.slice(0, CONFIG.economy.rank.leaderboardSize),
+    myRank: myIndex >= 0 ? myIndex + 1 : null,
+    total: rows.length,
+  };
 }
 
 // ---------- التحالفات ----------
@@ -596,7 +790,27 @@ function worldState(db, accountId) {
     };
   }
 
+  settleWars(db, now);
+  const leaderboardState = leaderboard(db, accountId);
+  const allianceWar = alliance ? warState(db, alliance.id) : null;
+  const mySupport = db
+    .prepare('SELECT troops FROM supports WHERE from_id = ?')
+    .all(accountId)
+    .reduce((sum, row) => sum + Object.values(JSON.parse(row.troops || '{}')).reduce((a, b) => a + b, 0), 0);
+  const garrison = supportArmy(db, accountId);
+  const garrisonTotal = Object.values(garrison).reduce((a, b) => a + b, 0);
+  const city = game.getCity(db, accountId);
+
   return {
+    rank: { ...leaderboardState, score: game.powerScore(db, accountId) },
+    war: allianceWar,
+    support: {
+      sent: mySupport,
+      received: garrisonTotal,
+      receivedTroops: garrison,
+      limit: CONFIG.economy.allianceWar.supportLimitTroops,
+    },
+    traps: (city && city.traps) || 0,
     map: {
       width: MAP.width,
       height: MAP.height,
@@ -638,6 +852,14 @@ module.exports = {
   allianceChat,
   helpJob,
   myAlliance,
+  declareWar,
+  warState,
+  leaderboard,
+  supportArmy,
+  sendSupport,
+  recallSupport,
+  settleWars,
+  addWarPoints,
   worldState,
   defenderPower,
   maxFieldsFor,

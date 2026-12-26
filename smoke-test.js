@@ -68,7 +68,7 @@ const findJob = (s, kind) => s.jobs.find((j) => j.kind === kind);
 
   let s = await state(token);
   check('الموارد الابتدائية', s.city.gold === 1500 && s.city.food === 1200 && s.city.wood === 900 && s.city.iron === 0, s.city);
-  check('٨ مباني بمستوى ١', s.buildings.length === 8 && s.buildings.every((b) => b.level === 1), s.buildings.length);
+  check('١١ مبنى بمستوى ١', s.buildings.length === 11 && s.buildings.every((b) => b.level === 1), s.buildings.length);
   check('٥ موارد', ['gold', 'food', 'wood', 'iron', 'silver'].every((r) => typeof s.city[r] === 'number'), s.city);
   check('هدية البداية لسه ما اتاخدتش', s.starter.claimed === false, s.starter.claimed);
   check('بطلين SSS في الهدية', s.starter.heroesAvailable.length === 2 && s.starter.heroesAvailable.every((h) => h.rarity === 'SSS'), s.starter.heroesAvailable);
@@ -280,6 +280,54 @@ const findJob = (s, kind) => s.jobs.find((j) => j.kind === kind);
   const heroAfter = (await state(token)).heroes.find((h) => h.key === heroBefore.key);
   check('البطل طلع مستوى', heroAfter.level === heroBefore.level + 1, { before: heroBefore.level, after: heroAfter.level });
   check('مكافأة البطل زادت', heroAfter.bonusPercent > heroBefore.bonusPercent, { before: heroBefore.bonusPercent, after: heroAfter.bonusPercent });
+
+  // ===== المرحلة التالتة =====
+  s = await state(token);
+  check('١١ مبنى (سور/أبراج/مستشفى)', s.buildings.length === 11, s.buildings.length);
+  check('٤ فروع بحث', s.research.length === 4, s.research.length);
+  check('باقات الشحن ٣', s.topupPacks.length === 3, s.topupPacks.length);
+  check('الدفاعات في الحالة', typeof s.defense.hospitalHealPercent === 'number' && typeof s.defense.traps === 'number', s.defense);
+
+  const res1 = await call('/api/research', { method: 'POST', token, body: { key: 'economy' } });
+  check('بدء بحث الاقتصاد', res1.status === 200 && res1.data.state.jobs.some((j) => j.kind === 'research'), res1.data.message);
+  const rJob = res1.data.state.jobs.find((j) => j.kind === 'research');
+  const resDone = await call('/api/speedup', { method: 'POST', token, body: { jobId: rJob.id } });
+  const economy = resDone.data.state.research.find((r) => r.key === 'economy');
+  check('البحث خلص ومستواه ١', economy.level === 1, economy);
+  check('بونص البحث اتطبق', resDone.data.state.researchBonuses.production > 0, resDone.data.state.researchBonuses);
+
+  const traps = await call('/api/traps', { method: 'POST', token, body: { count: 10 } });
+  check('صناعة ١٠ فخاخ', traps.status === 200 && traps.data.state.defense.traps === 10, traps.data.state && traps.data.state.defense);
+  check('الترتيب شغال', traps.data.state.world.rank.top.length >= 2 && traps.data.state.world.rank.myRank >= 1, traps.data.state.world.rank);
+
+  await call('/api/admin/grant', { method: 'POST', headers: { 'x-admin-token': 'smoke-admin' }, body: { accountId: reg.data.accountId, dollars: 500, note: 'اختبار' } });
+  const trainMore = await call('/api/train', { method: 'POST', token, body: { key: 'infantry', count: 20 } });
+  if (trainMore.status === 200) {
+    const j = trainMore.data.state.jobs.find((job) => job.kind === 'troops');
+    if (j) await call('/api/speedup', { method: 'POST', token, body: { jobId: j.id } });
+  }
+  const battleAgain = await call('/api/battle', { method: 'POST', token, body: { targetId: 'camp-1' } });
+  check('المستشفى بيرجّع جزء من الخسائر', !!battleAgain.data.report && typeof battleAgain.data.report.healed === 'number',
+    { train: trainMore.status, trainErr: trainMore.data.error, army: (await state(token)).army });
+
+  // تحالف تاني وحرب
+  const reg3 = await call('/api/register', { method: 'POST', body: { name: 'إمارة العدو' } });
+  const token3 = reg3.data.token;
+  await call('/api/admin/grant', { method: 'POST', headers: { 'x-admin-token': 'smoke-admin' }, body: { accountId: reg3.data.accountId, dollars: 600, note: 'حرب' } });
+  const ally3 = await call('/api/alliance/create', { method: 'POST', token: token3, body: { name: 'تحالف العدو', tag: 'ENM' } });
+  check('تحالف تاني اتعمل', ally3.status === 200, ally3.data.message);
+  await call('/api/admin/grant', { method: 'POST', headers: { 'x-admin-token': 'smoke-admin' }, body: { accountId: reg.data.accountId, dollars: 1000, note: 'حرب' } });
+  const war = await call('/api/alliance/war', { method: 'POST', token, body: { tag: 'ENM' } });
+  check('إعلان حرب تحالفات', war.status === 200 && war.data.state.world.war.active === true, war.data.message || war.data.error);
+  check('الحرب فيها خصم', war.data.state.world.war.opponent.tag === 'ENM', war.data.state.world.war);
+
+  // دعم عسكري من B لـ A
+  const support = await call('/api/alliance/support', { method: 'POST', token: token2, body: { accountId: reg.data.accountId, troops: { infantry: 10 } } });
+  check('دعم عسكري بين الأعضاء', support.status === 200 && support.data.state.world.support.sent >= 10, support.data.message || support.data.error);
+  const aState = await state(token);
+  check('الدعم وصل للحامية', aState.world.support.received >= 10, aState.world.support);
+  const recall = await call('/api/alliance/recall', { method: 'POST', token: token2, body: {} });
+  check('رجوع الدعم', recall.status === 200, recall.data.message);
 
   const health = await call('/api/health');
   check('فحص الصحة شغال', health.status === 200 && health.data.ok === true);

@@ -31,6 +31,13 @@ const ECONOMY = {
     battle: { dollars: 30, wood: 900 },
   },
 
+  // باقات الشحن (الأسعار نص للعرض — الشحن يدوي من صاحب اللعبة)
+  topupPacks: [
+    { key: 'small', label: 'باقة صغيرة', priceLabel: '١٠ ريال', dollars: 500, bonus: { gold: 20000, food: 2000000 } },
+    { key: 'medium', label: 'باقة وسط', priceLabel: '٣٠ ريال', dollars: 1800, bonus: { gold: 60000, food: 6000000, wood: 6000000 } },
+    { key: 'large', label: 'باقة كبيرة', priceLabel: '٧٠ ريال', dollars: 5000, bonus: { gold: 200000, food: 20000000, wood: 20000000, iron: 8000000, silver: 4000000 } },
+  ],
+
   // هدية البداية: بتتاخد مرة واحدة لكل حساب أول ما اللاعب يدخل
   starterGift: {
     heroes: ['hero_archer_sss', 'hero_infantry_sss'],
@@ -78,6 +85,57 @@ const ECONOMY = {
     xpPerBattle: 40,
   },
 
+  // الدفاعات
+  defense: {
+    wallBonusPerLevel: 0.08,
+    towerPowerPerLevel: 60,
+    trapPower: 8,
+    trapCost: { wood: 40, iron: 15 },
+    trapMax: 200,
+    hospitalHealPercentPerLevel: 0.06,
+    hospitalHealMax: 0.5,
+  },
+
+  // البحث العلمي
+  research: {
+    secondsBase: 60,
+    secondsFactor: 1.35,
+    costFactor: 1.55,
+    maxLevel: 10,
+    trees: {
+      economy: { name: 'الاقتصاد', desc: 'إنتاج الموارد +٥٪ لكل مستوى.', perLevel: 0.05, effect: 'production' },
+      military: { name: 'التسليح', desc: 'قوة الهجوم +٥٪ لكل مستوى.', perLevel: 0.05, effect: 'attack' },
+      defense: { name: 'التحصين', desc: 'دفاع المدينة +٦٪ لكل مستوى.', perLevel: 0.06, effect: 'defense' },
+      logistics: { name: 'اللوجستيات', desc: 'سرعة التدريب +٤٪ وسعة المخزن +٨٪ لكل مستوى.', perLevel: 0.04, effect: 'logistics' },
+    },
+  },
+
+  // الرتبة وVIP
+  rank: {
+    pointsPerBuildingLevel: 40,
+    pointsPerResearchLevel: 120,
+    pointsPerTrap: 5,
+    leaderboardSize: 20,
+  },
+  vip: {
+    pointsPerBattleWin: 12,
+    pointsPerBuild: 6,
+    pointsPerTraining: 4,
+    levels: [0, 100, 260, 520, 900, 1400, 2000, 2800, 3800, 5000],
+    productionPerLevel: 0.03,
+    attackPerLevel: 0.02,
+  },
+
+  // حروب التحالفات
+  allianceWar: {
+    declareCostDollars: 800,
+    durationHours: 48,
+    pointsPerWin: 10,
+    pointsPerLoss: 2,
+    winnerRewardDollars: 300,
+    supportLimitTroops: 300,
+  },
+
   // مكافآت محطات القلعة: لما القلعة توصل المستوى ده، اللاعب بياخد الحزمة دي
   castleMilestones: {
     3: { dollars: 100, gold: 2500 },
@@ -115,6 +173,15 @@ const EVENTS = [
     productionMultipliers: { food: 1.5 },
     action: 'train',
     actionLabel: 'درّب أي دفعة جنود',
+  },
+  {
+    key: 'research',
+    title: 'يوم البحث',
+    desc: 'وقت البحث -٣٥٪ النهارده.',
+    effect: 'research',
+    researchTimeMultiplier: 0.65,
+    action: 'research',
+    actionLabel: 'ابدأ بحث',
   },
   {
     key: 'defense',
