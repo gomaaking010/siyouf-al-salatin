@@ -147,6 +147,7 @@ function render() {
   if (screen === 'map') renderMap();
   if (screen === 'battle') renderBattle();
   if (screen === 'alliance') renderAlliance();
+  if (screen === 'more') renderMore();
   if (screen === 'reports') renderReports();
   document.querySelectorAll('.tab').forEach((tab) => {
     tab.classList.toggle('active', tab.dataset.screen === screen);
@@ -178,7 +179,7 @@ function jobBlock(job) {
       </div>
       <div class="bar"><span data-progress></span></div>
       <div class="job-row">
-        <span class="hint" style="font-size:11px;color:var(--muted)">${job.kind === 'building' ? 'بناء' : 'تدريب'}</span>
+        <span class="hint" style="font-size:11px;color:var(--muted)">${job.kind === 'building' ? 'بناء' : job.kind === 'research' ? 'بحث' : 'تدريب'}</span>
         <button class="btn ghost small" data-speedup="${job.id}" data-cost="${job.dollarCost}">
           خلّصها · ${job.dollarCost} <svg class="ic" style="width:13px;height:13px"><use href="#icon-gem"/></svg>
         </button>
@@ -539,18 +540,51 @@ function renderAlliance() {
         ${m.role === 'owner' ? '<span class="role-badge">قائد</span>' : ''}
         ${m.mine ? '<span class="role-badge">انت</span>' : ''}
       </div>
-      ${
-        m.job && !m.mine
-          ? `<button class="btn ghost small" data-help="${m.job.id}" ${m.job.helped ? 'disabled' : ''}>
-               ${m.job.helped ? 'اتساعد' : `ساعد · ${fmtTime(m.job.remaining)}`}
-             </button>`
-          : m.job
-            ? `<span class="build-lvl">${m.job.label} · ${fmtTime(m.job.remaining)}</span>`
+      <span style="display:flex;gap:6px;align-items:center">
+        ${
+          m.job && !m.mine
+            ? `<button class="btn ghost small" data-help="${m.job.id}" ${m.job.helped ? 'disabled' : ''}>
+                 ${m.job.helped ? 'اتساعد' : `ساعد · ${fmtTime(m.job.remaining)}`}
+               </button>`
             : ''
-      }
+        }
+        ${!m.mine ? `<button class="btn ghost small" data-support="${m.id}">ادعم</button>` : ''}
+      </span>
     </div>`
     )
     .join('');
+
+  const war = state.world && state.world.war;
+  const support = (state.world && state.world.support) || { sent: 0, received: 0, limit: 300 };
+  let warHtml = '';
+  if (war && war.active) {
+    warHtml = `
+      <div class="card war-card" style="margin-bottom:12px">
+        <div class="section-head" style="margin:0 0 8px">
+          <h2>حرب تحالفات</h2>
+          <span class="hint" data-countdown="${war.endsAt}">${fmtTime(war.remaining)}</span>
+        </div>
+        <div class="stats" style="margin-bottom:0">
+          <span>ضد ${war.opponent ? war.opponent.name : '—'}</span>
+          <span>${war.myScore} - ${war.theirScore}</span>
+        </div>
+      </div>`;
+  } else if (war && war.opponent) {
+    warHtml = `
+      <div class="card" style="margin-bottom:12px">
+        <div class="section-head" style="margin:0"><h2>آخر حرب</h2>
+          <span class="hint">${war.opponent.name} · ${war.myScore} - ${war.theirScore}</span></div>
+      </div>`;
+  } else if (ally.role === 'owner') {
+    warHtml = `
+      <div class="card" style="margin-bottom:12px">
+        <div class="section-head" style="margin:0 0 8px"><h2>أعلن حرب</h2><span class="hint">٨٠٠ دولار · ٤٨ ساعة</span></div>
+        <div class="chat-input">
+          <input id="war-tag" type="text" maxlength="5" placeholder="تاج التحالف الخصم">
+          <button class="btn ghost" id="war-declare">أعلن</button>
+        </div>
+      </div>`;
+  }
 
   const messages = ally.messages.length
     ? ally.messages
@@ -570,6 +604,7 @@ function renderAlliance() {
       </div>
       <span class="ally-tag">${ally.tag}</span>
     </div>
+    ${warHtml}
     <div class="card" style="margin-bottom:12px">${members}</div>
     <div class="card">
       <div class="section-head" style="margin:0 0 10px"><h2>شات التحالف</h2></div>
@@ -579,7 +614,20 @@ function renderAlliance() {
         <button class="btn primary" id="chat-send">ابعت</button>
       </div>
     </div>
+    <div class="card" style="margin-top:12px">
+      <div class="section-head" style="margin:0 0 8px"><h2>الدعم العسكري</h2><span class="hint">${support.received}/${support.limit}</span></div>
+      <div class="stats" style="margin-bottom:8px"><span>عندك ${nf(support.received)} جندي دعم · بعت ${nf(support.sent)}</span></div>
+      <button class="btn ghost small" data-recall="1">رجّع الدعم اللي بعته</button>
+    </div>
     <button class="btn ghost wide" id="ally-leave" style="margin-top:12px">اخرج من التحالف</button>`;
+
+  const warBtn = $('#war-declare');
+  if (warBtn) {
+    warBtn.onclick = () => {
+      const tag = $('#war-tag').value.trim();
+      return post('/api/alliance/war', { tag });
+    };
+  }
   const box = $('#chat-box');
   if (box) box.scrollTop = box.scrollHeight;
   const send = $('#chat-send');
@@ -590,6 +638,88 @@ function renderAlliance() {
   if (create) create.onclick = doAllianceCreate;
   const join = $('#ally-join');
   if (join) join.onclick = doAllianceJoin;
+}
+
+function renderMore() {
+  const research = state.research || [];
+  const researchHtml = research
+    .map(
+      (tree) => `
+    <article class="card research-card">
+      <div class="research-head">
+        <div>
+          <p class="build-name">${tree.name}</p>
+          <span class="build-lvl">${tree.desc}</span>
+        </div>
+        <span class="tree-level">مستوى ${tree.level}</span>
+      </div>
+      <div class="cost-line" style="margin-top:8px">
+        ${tree.nextCost ? costHtml(tree.nextCost) : '<span>أقصى مستوى</span>'}
+      </div>
+      <button class="btn ${tree.nextCost && canAfford(tree.nextCost) ? 'primary' : 'ghost'} wide" style="margin-top:8px"
+        data-research="${tree.key}" ${tree.nextCost && canAfford(tree.nextCost) ? '' : 'disabled'}>
+        ${tree.nextCost ? `ابدأ بحث · ${fmtTime(tree.nextSeconds)}` : 'خلص'}
+      </button>
+    </article>`
+    )
+    .join('');
+
+  const vip = state.vip || { level: 0, points: 0, nextLevelPoints: 100 };
+  const vipPct = Math.min(100, Math.round((vip.points / Math.max(1, vip.nextLevelPoints)) * 100));
+  const rank = state.world && state.world.rank;
+  const rankRows = rank
+    ? rank.top
+        .map(
+          (row, index) => `
+      <div class="rank-row ${row.mine ? 'mine' : ''}">
+        <span class="rank-pos">${index + 1}</span>
+        <span style="flex:1">${row.name}${row.tag ? ` [${row.tag}]` : ''}</span>
+        <span class="rank-score">${nf(row.score)}</span>
+      </div>`
+        )
+        .join('')
+    : '';
+
+  const defense = state.defense || {};
+
+  $('#screen').innerHTML = `
+    <div class="section-head"><h2>المزيد</h2><span class="hint">قوتك ${nf((state.rank && state.rank.score) || 0)}</span></div>
+
+    <div class="card" style="margin-bottom:12px">
+      <div class="card-top">
+        <div class="build-icon"><svg class="ic big"><use href="#icon-gem"/></svg></div>
+        <div style="flex:1">
+          <p class="build-name">VIP مستوى ${vip.level}</p>
+          <span class="build-lvl">+${vip.productionPercent}% إنتاج · +${vip.attackPercent}% هجوم</span>
+        </div>
+        <span class="tree-level">${nf(vip.points)} نقطة</span>
+      </div>
+      <div class="vip-bar"><span style="width:${vipPct}%"></span></div>
+      <span class="build-lvl" style="display:block;margin-top:5px">للمستوى الجاي: ${nf(vip.nextLevelPoints)} نقطة</span>
+    </div>
+
+    <div class="card" style="margin-bottom:12px">
+      <div class="section-head" style="margin:0 0 8px"><h2>الدفاعات</h2><span class="hint">السور مستوى ${defense.wallLevel} · الأبراج ${defense.towerLevel}</span></div>
+      <div class="stats" style="margin-bottom:8px">
+        <span>دفاع السور +${defense.wallBonusPercent}%</span>
+        <span>قوة الأبراج +${nf(defense.towerPower)}</span>
+        <span>فخاخ ${nf(defense.traps)}</span>
+      </div>
+      <div class="stats" style="margin-bottom:10px">
+        <span>المستشفى مستوى ${defense.hospitalLevel} · بيعالج ${defense.hospitalHealPercent}% من الخسائر</span>
+      </div>
+      <div class="train-row">
+        <button class="btn ghost small" data-traps="10">اصنع ١٠ فخاخ</button>
+        <button class="btn ghost small" data-screen-jump="city">رقّي السور والأبراج</button>
+      </div>
+    </div>
+
+    <div class="section-head" style="margin-top:14px"><h2>البحث</h2><span class="hint">مكافآت دائمة</span></div>
+    ${researchHtml}
+
+    <div class="section-head" style="margin-top:14px"><h2>الترتيب</h2><span class="hint">${rank ? `مركزك ${rank.myRank || '-'} من ${rank.total}` : ''}</span></div>
+    <div class="card">${rankRows || '<div class="empty" style="padding:14px">لسه مفيش لاعبين.</div>'}</div>
+  `;
 }
 
 function renderBattle() {
@@ -706,11 +836,29 @@ function openTopup() {
   const config = state.config || {};
   const pretty = config.supportWhatsapp || '';
   const digits = String(pretty).replace(/[^0-9]/g, '');
+  const chosenPack = (state.topupPacks || []).find((pack) => pack.key === selectedPack) || null;
   const message = encodeURIComponent(
-    'السلام عليكم، عايز أشحن حسابي في سيوف السلاطين. رقم حسابي: ' + state.account.id
+    'السلام عليكم، عايز أشحن حسابي في سيوف السلاطين. رقم حسابي: ' + state.account.id +
+      (chosenPack ? ' — ' + chosenPack.label + ' (' + chosenPack.priceLabel + ')' : '')
   );
   const waLink = 'https://wa.me/' + digits + '?text=' + message;
   const pending = state.topup && state.topup.pending;
+  const packs = state.topupPacks || [];
+  const selected = chosenPack;
+  const packsHtml = packs.length
+    ? packs
+        .map(
+          (pack) => `
+      <div class="pack-card ${selected && selected.key === pack.key ? 'selected' : ''}" data-pack="${pack.key}">
+        <div>
+          <div class="pack-name">${pack.label}</div>
+          <div class="pack-price">${pack.priceLabel}</div>
+        </div>
+        <div class="pack-dollars">${nf(pack.dollars)} دولار</div>
+      </div>`
+        )
+        .join('')
+    : '';
 
   const modal = $('#modal');
   modal.className = 'modal sheet';
@@ -720,6 +868,8 @@ function openTopup() {
       <h2 class="modal-title">شحن الرصيد</h2>
       <p class="modal-sub">الشحن بيتم عن طريق صاحب اللعبة. كلّمه على واتساب وهو هيضيف الرصيد لحسابك من لوحة الإدارة.</p>
       <div class="account-line">رقم حسابك <b dir="ltr">${state.account.id}</b></div>
+      ${packsHtml}
+      ${selected ? `<p class="fine" style="margin:0 0 10px">الباقة فيها ${nf(selected.dollars)} دولار + هدية: ${Object.entries(selected.bonus).map(([res, amount]) => `${nf(amount)} ${RES_LABELS[res] || res}`).join('، ')}</p>` : ''}
       <a class="btn primary wide" href="${waLink}" target="_blank" rel="noopener">
         <svg class="ic"><use href="#icon-scroll"/></svg> افتح واتساب على <bdi dir="ltr">${pretty}</bdi>
       </a>
@@ -735,10 +885,17 @@ function openTopup() {
   modal.onclick = (event) => {
     if (event.target === modal) closeModal();
   };
+  modal.querySelectorAll('[data-pack]').forEach((el) => {
+    el.onclick = () => {
+      selectedPack = el.dataset.pack;
+      openTopup();
+    };
+  });
   const send = $('#topup-send');
   if (send && !pending) {
     send.onclick = async () => {
-      const note = $('#topup-note').value.trim();
+      const chosen = (state.topupPacks || []).find((pack) => pack.key === selectedPack);
+      const note = chosen ? `${chosen.label} (${chosen.priceLabel})` : $('#topup-note').value.trim();
       try {
         const data = await api('/api/topup/request', 'POST', { note, amount: note });
         applyState(data.state);
@@ -752,6 +909,7 @@ function openTopup() {
 }
 
 let giftShown = false;
+let selectedPack = null;
 
 function showGift() {
   const gift = state.starter.gift;
@@ -812,6 +970,10 @@ const doRelease = (tileId) => post('/api/map/release', { tileId }).then((d) => d
 const doScout = (tileId) => post('/api/pvp/scout', { tileId }).then((d) => d && closeModal());
 const doPvpAttack = (tileId) => post('/api/pvp/attack', { tileId, troops: null }).then((d) => d && closeModal());
 const doHeroUpgrade = (key) => post('/api/hero/upgrade', { key });
+const doResearch = (key) => post('/api/research', { key });
+const doTraps = (count) => post('/api/traps', { count: Number(count) });
+const doSupport = (accountId) => post('/api/alliance/support', { accountId, troops: { infantry: 30, archer: 15, cavalry: 5 } });
+const doRecall = () => post('/api/alliance/recall', {});
 const doHelp = (jobId) => post('/api/alliance/help', { jobId });
 
 function doAllianceCreate() {
@@ -924,7 +1086,7 @@ function tick() {
 // ---------- events ----------
 
 document.addEventListener('click', (event) => {
-  const target = event.target.closest('[data-build],[data-train],[data-attack],[data-speedup],[data-qty],[data-quest],[data-tile],[data-occupy],[data-release],[data-scout],[data-pvp],[data-hero],[data-help],.tab');
+  const target = event.target.closest('[data-build],[data-train],[data-attack],[data-speedup],[data-qty],[data-quest],[data-tile],[data-occupy],[data-release],[data-scout],[data-pvp],[data-hero],[data-help],[data-research],[data-traps],[data-support],[data-recall],[data-screen-jump],.tab');
   if (!target) return;
 
   if (target.dataset.tile) return openTile(target.dataset.tile);
@@ -933,6 +1095,11 @@ document.addEventListener('click', (event) => {
   if (target.dataset.scout) return doScout(target.dataset.scout);
   if (target.dataset.pvp) return doPvpAttack(target.dataset.pvp);
   if (target.dataset.hero) return doHeroUpgrade(target.dataset.hero);
+  if (target.dataset.research) return doResearch(target.dataset.research);
+  if (target.dataset.traps) return doTraps(target.dataset.traps);
+  if (target.dataset.support) return doSupport(target.dataset.support);
+  if (target.dataset.recall) return doRecall();
+  if (target.dataset.screenJump) { screen = target.dataset.screenJump; render(); return; }
   if (target.dataset.help) return doHelp(Number(target.dataset.help));
   if (target.dataset.quest) return doQuest(target.dataset.quest);
   if (target.dataset.build) return doBuild(target.dataset.build);
