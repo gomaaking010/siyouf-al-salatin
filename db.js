@@ -217,29 +217,178 @@ function migrate(db) {
     db.exec('ALTER TABLE accounts ADD COLUMN dollars INTEGER NOT NULL DEFAULT 0');
     db.exec('UPDATE accounts SET dollars = gems');
   }
-  ensureColumn(db, 'accounts', 'dollars', 'INTEGER NOT NULL DEFAULT 0');
-  ensureColumn(db, 'accounts', 'hero_level', 'INTEGER NOT NULL DEFAULT 1');
-  ensureColumn(db, 'accounts', 'hero_xp', 'INTEGER NOT NULL DEFAULT 0');
+  ensureColumn(db, 'accounts', 'dollars', 'BIGINT NOT NULL DEFAULT 0');
+  ensureColumn(db, 'accounts', 'hero_level', 'BIGINT NOT NULL DEFAULT 1');
+  ensureColumn(db, 'accounts', 'hero_xp', 'BIGINT NOT NULL DEFAULT 0');
   ensureColumn(db, 'accounts', 'last_daily_day', "TEXT NOT NULL DEFAULT ''");
-  ensureColumn(db, 'accounts', 'starter_claimed', 'INTEGER NOT NULL DEFAULT 0');
+  ensureColumn(db, 'accounts', 'starter_claimed', 'BIGINT NOT NULL DEFAULT 0');
   ensureColumn(db, 'cities', 'iron', 'REAL NOT NULL DEFAULT 0');
   ensureColumn(db, 'cities', 'silver', 'REAL NOT NULL DEFAULT 0');
-  ensureColumn(db, 'accounts', 'shield_until', 'INTEGER NOT NULL DEFAULT 0');
+  ensureColumn(db, 'accounts', 'shield_until', 'BIGINT NOT NULL DEFAULT 0');
   ensureColumn(db, 'accounts', 'tile_id', "TEXT NOT NULL DEFAULT ''");
-  ensureColumn(db, 'heroes', 'level', 'INTEGER NOT NULL DEFAULT 1');
-  ensureColumn(db, 'heroes', 'xp', 'INTEGER NOT NULL DEFAULT 0');
-  ensureColumn(db, 'cities', 'traps', 'INTEGER NOT NULL DEFAULT 0');
-  ensureColumn(db, 'accounts', 'vip_points', 'INTEGER NOT NULL DEFAULT 0');
+  ensureColumn(db, 'heroes', 'level', 'BIGINT NOT NULL DEFAULT 1');
+  ensureColumn(db, 'heroes', 'xp', 'BIGINT NOT NULL DEFAULT 0');
+  ensureColumn(db, 'cities', 'traps', 'BIGINT NOT NULL DEFAULT 0');
+  ensureColumn(db, 'accounts', 'vip_points', 'BIGINT NOT NULL DEFAULT 0');
+}
+
+// ===== Postgres =====
+// لو فيه DATABASE_URL بنشتغل على Postgres مستضاف (Neon/Supabase/Render)،
+// ولو مفيش بنفضل على SQLite محليًا (نفس السلوك القديم بالظبط).
+
+const ID_TABLES = new Set([
+  'jobs',
+  'reports',
+  'topup_requests',
+  'wallet_log',
+  'alliances',
+  'alliance_messages',
+  'marches',
+  'alliance_wars',
+  'supports',
+]);
+
+function splitStatements(sqlText) {
+  return sqlText
+    .split(';')
+    .map((s) => s.trim())
+    .filter((s) => s.length > 0);
+}
+
+function pgSchema() {
+  return SCHEMA.replace(/INTEGER PRIMARY KEY AUTOINCREMENT/g, 'SERIAL PRIMARY KEY')
+    .replace(/\bINTEGER\b/g, 'BIGINT')
+    .replace(/\bREAL\b/g, 'DOUBLE PRECISION');
+}
+
+const PG_MIGRATIONS = [
+  ['accounts', 'dollars', 'BIGINT NOT NULL DEFAULT 0'],
+  ['accounts', 'hero_level', 'BIGINT NOT NULL DEFAULT 1'],
+  ['accounts', 'hero_xp', 'BIGINT NOT NULL DEFAULT 0'],
+  ['accounts', 'last_daily_day', "TEXT NOT NULL DEFAULT ''"],
+  ['accounts', 'starter_claimed', 'BIGINT NOT NULL DEFAULT 0'],
+  ['cities', 'iron', 'DOUBLE PRECISION NOT NULL DEFAULT 0'],
+  ['cities', 'silver', 'DOUBLE PRECISION NOT NULL DEFAULT 0'],
+  ['accounts', 'shield_until', 'BIGINT NOT NULL DEFAULT 0'],
+  ['accounts', 'tile_id', "TEXT NOT NULL DEFAULT ''"],
+  ['heroes', 'level', 'BIGINT NOT NULL DEFAULT 1'],
+  ['heroes', 'xp', 'BIGINT NOT NULL DEFAULT 0'],
+  ['cities', 'traps', 'BIGINT NOT NULL DEFAULT 0'],
+  ['accounts', 'vip_points', 'BIGINT NOT NULL DEFAULT 0'],
+];
+
+// بنحوّل الاستعلام من صيغة SQLite (?) لصيغة Postgres ($1, $2 ...)
+function toPgSql(sql) {
+  let n = 0;
+  let text = sql.replace(/\?/g, () => '$' + ++n);
+  // SQLite بيدعم min(a,b) و max(a,b) كدالة عادية، Postgres بيسيمها LEAST/GREATEST
+  text = text
+    .replace(/\bmin\s*\(([^()]*,[^()]*)\)/gi, 'LEAST($1)')
+    .replace(/\bmax\s*\(([^()]*,[^()]*)\)/gi, 'GREATEST($1)');
+  const insertMatch = text.match(/^\s*insert\s+into\s+([a-z_]+)/i);
+  if (insertMatch && /do\s+update\s+set/i.test(text)) {
+    const table = insertMatch[1];
+    // في Postgres لازم نأهّل العمود باسم الجدول: SET count = troops.count + excluded.count
+    text = text.replace(/\bset\s+([a-z_]+)\s*=\s*\1\b/gi, (m, col) => `SET ${col} = ${table}.${col}`);
+  }
+  if (/^\s*insert\s+into/i.test(text) && !/\breturning\b/i.test(text)) {
+    const m = text.match(/^\s*insert\s+into\s+([a-z_]+)/i);
+    const table = m ? m[1].toLowerCase() : '';
+    if (ID_TABLES.has(table)) return text + ' RETURNING id';
+  }
+  return text;
+}
+
+let sharedPg = null;
+
+function openPostgres(url) {
+  if (sharedPg && sharedPg.__url === url) return sharedPg;
+  const { Worker } = require('node:worker_threads');
+  const reqSab = new SharedArrayBuffer(8 * 1024 * 1024);
+  const resSab = new SharedArrayBuffer(32 * 1024 * 1024);
+  const reqBuf = new Uint8Array(reqSab);
+  const resBuf = new Uint8Array(resSab);
+
+  const worker = new Worker(path.join(__dirname, 'pg-worker.js'), {
+    workerData: { reqBuf: reqSab, resBuf: resSab, databaseUrl: url },
+  });
+  worker.on('error', (err) => console.error('[db] worker error:', err.message));
+  worker.on('exit', (code) => console.error('[db] worker exited with code', code));
+
+  function call(sql, params) {
+    const payload = Buffer.from(JSON.stringify({ sql, params: params || [] }), 'utf8');
+    if (payload.length > reqBuf.byteLength) throw new Error('db: request too large');
+    reqBuf.set(payload);
+    const ctrlSab = new SharedArrayBuffer(4 * 4);
+    const ctrl = new Int32Array(ctrlSab);
+    worker.postMessage({ ctrl: ctrlSab, len: payload.length });
+    const waited = Atomics.wait(ctrl, 0, 0, 30000);
+    if (waited === 'timed-out' || Atomics.load(ctrl, 0) !== 1) {
+      throw new Error('db: query timed out');
+    }
+    const len = Atomics.load(ctrl, 1);
+    const isError = Atomics.load(ctrl, 2) === 1;
+    const body = JSON.parse(Buffer.from(resBuf.buffer, 0, len).toString('utf8'));
+    if (isError) {
+      const err = new Error(body.error || 'db: query failed');
+      if (body.code) err.code = body.code;
+      throw err;
+    }
+    return body;
+  }
+
+  const handle = {
+    driver: 'postgres',
+    prepare(sql) {
+      const text = toPgSql(sql);
+      return {
+        get(...params) {
+          const res = call(text, params);
+          return res.rows && res.rows.length ? res.rows[0] : undefined;
+        },
+        all(...params) {
+          const res = call(text, params);
+          return res.rows || [];
+        },
+        run(...params) {
+          const res = call(text, params);
+          const row = res.rows && res.rows.length ? res.rows[0] : null;
+          return {
+            changes: res.rowCount || 0,
+            lastInsertRowid: row && row.id !== undefined ? row.id : undefined,
+          };
+        },
+      };
+    },
+    exec(sqlText) {
+      for (const stmt of splitStatements(sqlText)) call(toPgSql(stmt), []);
+    },
+    // المقبض مشترك بين كل الكود، فإغلاقه من مكان واحد مايصطدمش بالباقي
+    close() {
+      /* no-op: worker stays alive for the life of the process */
+    },
+  };
+
+  for (const stmt of splitStatements(pgSchema())) call(stmt, []);
+  for (const [table, column, definition] of PG_MIGRATIONS) {
+    call(`ALTER TABLE ${table} ADD COLUMN IF NOT EXISTS ${column} ${definition}`, []);
+  }
+  handle.__url = url;
+  sharedPg = handle;
+  console.log('[db] postgres backend ready');
+  return handle;
 }
 
 function open(dbPath = DB_PATH) {
+  if (process.env.DATABASE_URL) return openPostgres(process.env.DATABASE_URL);
   if (dbPath !== ':memory:') fs.mkdirSync(path.dirname(dbPath), { recursive: true });
   const db = new DatabaseSync(dbPath);
   db.exec('PRAGMA journal_mode = WAL;');
   db.exec('PRAGMA foreign_keys = ON;');
   db.exec(SCHEMA);
   migrate(db);
+  db.driver = 'sqlite';
   return db;
 }
 
-module.exports = { open, DB_PATH, SCHEMA };
+module.exports = { open, openPostgres, DB_PATH, SCHEMA };

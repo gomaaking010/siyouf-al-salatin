@@ -197,3 +197,18 @@ game/
 - واجهة ويب للوحة الإدارة (دلوقتي CLI + API).
 - تغليف اللعبة كتطبيق تليجرام مصغّر (Mini App).
 - ترحيل التخزين لقاعدة بيانات مُدارة عشان النشر على استضافة مجانية.
+
+## قاعدة البيانات: SQLite محليًا / Postgres في الإنتاج
+
+- من غير أي إعدادات، اللعبة بتشتغل على SQLite في `data/game.db` (ده الوضع للتطوير المحلي).
+- لو فيه متغير بيئة `DATABASE_URL` (Neon أو Supabase أو أي Postgres)، اللعبة بتشتغل عليه تلقائيًا.
+
+```
+DATABASE_URL=postgresql://user:pass@host/db?sslmode=require npm start
+```
+
+إزاي بيشتغل: `db.js` بيفتح اتصال Postgres جوه worker thread، والكود القديم بيكتب نفس الاستعلامات
+بصيغة SQLite (`?` بدل `$1`، و`min(a,b)` بتتحول لـ `LEAST`) فمفيش أي تغيير في `game.js` أو `world.js`.
+الجداول بتتعمل أوتوماتيك أول ما السيرفر يقوم (`CREATE TABLE IF NOT EXISTS` + `ADD COLUMN IF NOT EXISTS`).
+
+على Render: حط `DATABASE_URL` في Environment، والسيرفر هيلتقطها لوحده.

@@ -161,8 +161,7 @@ const findJob = (s, kind) => s.jobs.find((j) => j.kind === kind);
   check('حساب جديد استلم رصيد النهارده', s.daily.claimedToday === true, s.daily);
 
   const beforeDaily = (await state(token)).account.dollars;
-  const { DatabaseSync } = require('node:sqlite');
-  const raw = new DatabaseSync(TEST_DB);
+  const raw = require('./db').open(TEST_DB);
   raw.prepare("UPDATE accounts SET last_daily_day = '2000-01-01' WHERE id = ?").run(reg.data.accountId);
   s = await state(token);
   check('الرصيد اليومي بيتضاف لوحده مع يوم جديد', s.account.dollars === beforeDaily + 40, { before: beforeDaily, after: s.account.dollars });
@@ -236,7 +235,7 @@ const findJob = (s, kind) => s.jobs.find((j) => j.kind === kind);
   check('سحب الحقل', release.status === 200 && release.data.state.world.map.fieldsUsed === 0);
   await call('/api/map/occupy', { method: 'POST', token, body: { tileId: fieldTile.id } });
 
-  const rawWorld = new DatabaseSync(TEST_DB);
+  const rawWorld = require('./db').open(TEST_DB);
 
   // التحالف
   const allyCreate = await call('/api/alliance/create', { method: 'POST', token, body: { name: 'فرسان النخيل', tag: 'NKH' } });
