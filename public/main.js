@@ -1685,9 +1685,56 @@ function renderBattle() {
     })
     .join('');
 
+  const raidIn = state.nextRaidIn;
+  const raidInText = raidIn == null
+    ? 'مفيش تهديد دلوقتي'
+    : raidIn > 3600
+      ? `هجوم متوقع خلال ${Math.round(raidIn / 3600)} ساعة`
+      : raidIn > 60
+        ? `هجوم متوقع خلال ${Math.round(raidIn / 60)} دقيقة`
+        : 'هجوم متوقع دلوقتي';
+  const raidLog = state.raidLog || [];
+  const raidRows = raidLog
+    .map((r) => {
+      const mins = Math.max(0, Math.round((Date.now() - r.ts) / 60000));
+      const when = mins < 1 ? 'الآن' : mins < 60 ? `قبل ${mins} دقيقة` : mins < 1440 ? `قبل ${Math.round(mins / 60)} ساعة` : `قبل ${Math.round(mins / 1440)} يوم`;
+      const label = r.kind === 'defense' ? (r.win ? 'صديت هجوم' : 'انهبنا') : r.win ? 'انتصار' : 'هزيمة';
+      const cls = r.win ? 'win' : 'hard';
+      const detail = r.kind === 'defense'
+        ? `هجوم ${nf(r.attackPower)} على دفاعك ${nf(r.defensePower)}`
+        : `هجومك ${nf(r.attackPower)} على دفاعهم ${nf(r.defensePower)}`;
+      const extra = r.lostTotal > 0 ? ` · خسائر ${nf(r.lostTotal)}` : '';
+      return `
+        <div class="raid-row">
+          <div class="raid-main">
+            <span class="raid-name"><i class="raid-dot ${r.kind === 'defense' ? 'def' : 'atk'}"></i>${r.name}</span>
+            <span class="raid-detail">${detail}${extra}</span>
+          </div>
+          <div class="raid-side">
+            <span class="pill ${cls}">${label}</span>
+            <span class="raid-when">${when}</span>
+          </div>
+        </div>`;
+    })
+    .join('');
+
   $('#screen').innerHTML = `
     <div class="section-head"><h2>المعارك</h2><span class="hint">قوة جيشك ${nf(state.army.power)}</span></div>
-    <div class="card" style="margin-bottom:12px;font-size:12px;color:var(--muted)">
+    <div class="card defense-card">
+      <div class="def-top">
+        <div>
+          <p class="build-name">دفاع مدينتك</p>
+          <span class="build-lvl">قوة الدفاع ${nf(state.defensePower || 0)} · أسوار وأبراج وفخاخ</span>
+        </div>
+        <span class="pill ${raidIn != null && raidIn < 1800 ? 'hard' : 'win'}">${raidInText}</span>
+      </div>
+      <p class="target-note" style="margin:6px 0 0">الدفاع بيشتغل لوحدك وانت مش موجود: الأسوار والأبراج والفخاخ بتزود قوته، والجيش اللي في المدينة بيصد الهجوم.</p>
+    </div>
+    <div class="section-head" style="margin-top:14px"><h2>سجل الغزوات</h2><span class="hint">${raidLog.length ? `آخر ${raidLog.length}` : 'لسه فاضي'}</span></div>
+    <div class="card raidlog">
+      ${raidRows || '<div class="empty" style="padding:14px">لسه مفيش غزوات. أول ما تهجم أو حد يهجم عليك هتلاقيها هنا.</div>'}
+    </div>
+    <div class="card" style="margin:12px 0;font-size:12px;color:var(--muted)">
       الهجوم بيشارك فيه كل جنودك. الغنيمة بتتحط في المخزن، ولو المخزن مليان الباقي بيروح.
     </div>
     ${cards}
@@ -1893,6 +1940,9 @@ const HERO_ART = {
   hero_cavalry_sss: 'cavalry',
   hero_scout_a: 'scout',
   hero_guard_a: 'guard',
+  hero_spear_s: 'spear',
+  hero_rider_ss: 'rider',
+  hero_watcher_ss: 'watcher',
 };
 
 let currentHeroKey = null;
