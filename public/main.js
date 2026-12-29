@@ -1886,8 +1886,32 @@ function renderMore() {
     </div>`
     : '';
 
+  const GUIDE_ROWS = [
+    { ic: 'icon-castle', title: 'ابنِ وطوّر', text: 'كل مبنى بيرفع إنتاجك أو دفاعك، والقلعة بتفتح اللي بعدها.', screen: 'city', cta: 'المدينة' },
+    { ic: 'icon-sword', title: 'جنّد جيشك', text: 'الثكنة بتدرّب مشاة ورماة وفرسان. الجيش الكبير بياخد غنيمة أكبر.', screen: 'army', cta: 'الثكنة' },
+    { ic: 'icon-flag', title: 'اهجم واكسب', text: 'المعارك ← ابحث عن هدف، وشوف فرصتك وخسائرك قبل ما الجيش يمشي.', screen: 'battle', cta: 'المعارك' },
+    { ic: 'icon-map', title: 'احتل حقل', text: 'الحقول على الخريطة بتزود إنتاجك كل ساعة طول ما هي محتلة.', screen: 'map', cta: 'الخريطة' },
+    { ic: 'icon-alliance', title: 'التحالف', text: 'دعم من زمايلك وحروب جماعية ونقاط بترفع ترتيبك.', screen: 'alliance', cta: 'التحالف' },
+  ];
+  const guideHtml = `
+    <div class="section-head" style="margin-top:2px"><h2>دليل سريع</h2><span class="hint">٥ حاجات بتكوّن اللعبة</span></div>
+    <div class="card guide-card">
+      ${GUIDE_ROWS.map(
+        (row) => `
+        <div class="guide-row">
+          <span class="guide-ic"><svg class="ic"><use href="#${row.ic}"/></svg></span>
+          <div class="guide-main">
+            <span class="guide-title">${row.title}</span>
+            <span class="guide-text">${row.text}</span>
+          </div>
+          <button class="btn ghost small" data-screen-jump="${row.screen}">${row.cta}</button>
+        </div>`
+      ).join('')}
+    </div>`;
+
   $('#screen').innerHTML = `
     <div class="section-head"><h2>المزيد</h2><span class="hint">قوتك ${nf((state.rank && state.rank.score) || 0)}</span></div>
+    ${guideHtml}
 
     <div class="card" style="margin-bottom:12px">
       <div class="card-top">

@@ -2145,3 +2145,18 @@ main { padding: 0 16px 24px; }
 /* الخريطة: إرشاد أول حقل وحد الحقول */
 .field-hint-card { margin-bottom: 12px; border-color: rgba(212, 175, 55, .3); }
 .field-hint-card .section-head h2 { font-size: 14px; }
+
+/* دليل سريع في شاشة المزيد */
+.guide-card { margin-bottom: 12px; display: flex; flex-direction: column; gap: 8px; }
+.guide-row { display: flex; align-items: center; gap: 10px; }
+.guide-ic {
+  width: 30px; height: 30px; flex: 0 0 30px;
+  display: grid; place-items: center;
+  border-radius: 9px;
+  background: rgba(212, 175, 55, .12);
+  border: 1px solid rgba(212, 175, 55, .22);
+}
+.guide-ic .ic { width: 16px; height: 16px; }
+.guide-main { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 2px; }
+.guide-title { font-size: 12.5px; font-weight: 700; }
+.guide-text { font-size: 11px; color: var(--muted); line-height: 1.55; }
