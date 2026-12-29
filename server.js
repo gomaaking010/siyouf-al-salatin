@@ -154,6 +154,12 @@ const server = http.createServer(async (req, res) => {
       return sendJson(res, 200, { ...result, state: stateFor(account.id) });
     }
 
+    if (pathname === '/api/hero/recruit' && req.method === 'POST') {
+      const account = requireAccount(req, url);
+      const result = game.recruitHero(db, account.id);
+      return sendJson(res, 200, { ...result, state: stateFor(account.id) });
+    }
+
     if (pathname === '/api/hero/skill' && req.method === 'POST') {
       const account = requireAccount(req, url);
       const body = await readBody(req);

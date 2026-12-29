@@ -149,6 +149,42 @@ const HERO_DEFS = {
     story: 'دليل قوافل عرف دروب الرمل واحد واحد، ومحدش شاف وشه مرتين.',
     skills: [{ level: 4, name: 'رصد', desc: '+١٪ هجوم لكل مستوى (عين على الهدف)', effect: 'attack', perLevel: 0.01 }],
   },
+  hero_spear_s: {
+    name: 'رمح الواحة',
+    rarity: 'S',
+    unit: 'infantry',
+    bonus: 0.15,
+    desc: 'حارس واحة: +١٥٪ هجوم للمشاة.',
+    story: 'شبّ في واحة صغيرة واتعلّم يحمي البئر قبل ما يتعلّم يكتب. رمحه أطول من أي حد في القافلة.',
+    skills: [
+      { level: 3, name: 'سور الرماح', desc: '+٢٪ دفاع المدينة لكل مستوى', effect: 'defense', perLevel: 0.02 },
+      { level: 6, name: 'طعنة للأمام', desc: '+٢٪ هجوم لكل مستوى', effect: 'attack', perLevel: 0.02 },
+    ],
+  },
+  hero_rider_ss: {
+    name: 'فارس السهل',
+    rarity: 'SS',
+    unit: 'cavalry',
+    bonus: 0.2,
+    desc: 'فارس سهول: +٢٠٪ هجوم للفرسان.',
+    story: 'بيربي خيول الحرب من وهو صغير، وبيقولوا إنه بينام واقف زي حصانه.',
+    skills: [
+      { level: 3, name: 'هجوم خاطف', desc: '+٣٪ هجوم لكل مستوى', effect: 'attack', perLevel: 0.03 },
+      { level: 6, name: 'خفة', desc: '-٢٪ خسائر لكل مستوى', effect: 'loss', perLevel: 0.02 },
+    ],
+  },
+  hero_watcher_ss: {
+    name: 'ساهر الأسوار',
+    rarity: 'SS',
+    unit: 'archer',
+    bonus: 0.2,
+    desc: 'رامي الأسوار: +٢٠٪ هجوم للرماة.',
+    story: 'قعد على سور المدينة سبع سنين، عينه ما نامتش ليلة واحدة.',
+    skills: [
+      { level: 3, name: 'عين السور', desc: '+٢٪ هجوم للرماة لكل مستوى', effect: 'attack', perLevel: 0.02 },
+      { level: 6, name: 'حصن حجري', desc: '+٢٪ دفاع المدينة لكل مستوى', effect: 'defense', perLevel: 0.02 },
+    ],
+  },
   hero_guard_a: {
     name: 'حارس البوابة',
     rarity: 'A',
@@ -1454,6 +1490,7 @@ function getState(db, accountId) {
     quests,
     starterChain: starter,
     achievements,
+    recruit: recruitState(db, accountId),
     spin: spinState(db, accountId),
     battlesWon,
     questDay: day,
@@ -1715,6 +1752,93 @@ function attack(db, accountId, targetId) {
   return { ok: true, report: { id: now, ts: now, ...payload } };
 }
 
+// ---------- صندوق الأبطال ----------
+
+function recruitPoolByRarity() {
+  const pool = { A: [], S: [], SS: [], SSS: [] };
+  for (const [key, def] of Object.entries(HERO_DEFS)) {
+    if (pool[def.rarity]) pool[def.rarity].push(key);
+  }
+  return pool;
+}
+
+function recruitState(db, accountId) {
+  const owned = heroKeysFor(db, accountId);
+  const pool = recruitPoolByRarity();
+  const cfg = CONFIG.economy.heroes;
+  return {
+    cost: cfg.recruitSilver,
+    duplicateSilver: cfg.recruitDuplicateSilver,
+    odds: cfg.recruitOdds,
+    owned: owned.length,
+    total: Object.keys(HERO_DEFS).length,
+    missing: Object.values(pool).flat().filter((key) => !owned.includes(key)).length,
+  };
+}
+
+function rollRarity() {
+  const odds = CONFIG.economy.heroes.recruitOdds || { A: 55, S: 30, SS: 12, SSS: 3 };
+  const total = Object.values(odds).reduce((sum, n) => sum + n, 0);
+  let roll = Math.random() * total;
+  for (const [rarity, weight] of Object.entries(odds)) {
+    roll -= weight;
+    if (roll <= 0) return rarity;
+  }
+  return 'A';
+}
+
+function recruitHero(db, accountId) {
+  const now = Date.now();
+  settle(db, accountId, now);
+  const cfg = CONFIG.economy.heroes;
+  const cost = cfg.recruitSilver;
+  const city = getCity(db, accountId);
+  if ((city.silver || 0) < cost) throw new GameError(`محتاج ${cost} فضة للسحبة وعندك ${Math.floor(city.silver || 0)}.`);
+  db.prepare('UPDATE cities SET silver = silver - ? WHERE account_id = ?').run(cost, accountId);
+
+  const owned = heroKeysFor(db, accountId);
+  const pool = recruitPoolByRarity();
+  // لو خلّص كل الأبطال، السحبة بترجّع مكرر
+  let rarity = rollRarity();
+  let candidates = (pool[rarity] || []).filter((key) => !owned.includes(key));
+  if (!candidates.length) {
+    const anyMissing = Object.entries(pool)
+      .sort((a, b) => (a[0] === 'SSS' ? -1 : 0))
+      .flatMap(([, keys]) => keys.filter((key) => !owned.includes(key)));
+    if (anyMissing.length) {
+      candidates = anyMissing;
+      rarity = HERO_DEFS[anyMissing[0]].rarity;
+    }
+  }
+  if (!candidates.length) {
+    const dupKey = pool.A[0] || Object.keys(HERO_DEFS)[0];
+    db.prepare('UPDATE cities SET silver = silver + ? WHERE account_id = ?').run(cfg.recruitDuplicateSilver, accountId);
+    return {
+      ok: true,
+      duplicate: true,
+      key: dupKey,
+      name: HERO_DEFS[dupKey].name,
+      rarity: HERO_DEFS[dupKey].rarity,
+      refund: cfg.recruitDuplicateSilver,
+      message: `مكرر: ${HERO_DEFS[dupKey].name}. رجّعنا لك ${cfg.recruitDuplicateSilver} فضة.`,
+    };
+  }
+  const key = candidates[Math.floor(Math.random() * candidates.length)];
+  const def = HERO_DEFS[key];
+  db.prepare('INSERT INTO heroes (account_id, key, obtained_at) VALUES (?, ?, ?) ON CONFLICT(account_id, key) DO NOTHING')
+    .run(accountId, key, now);
+  return {
+    ok: true,
+    duplicate: false,
+    key,
+    name: def.name,
+    rarity: def.rarity,
+    unit: def.unit,
+    desc: def.desc,
+    message: `بطل جديد: ${def.name} (${def.rarity}).`,
+  };
+}
+
 function upgradeHero(db, accountId, key) {
   settle(db, accountId);
   const hero = db.prepare('SELECT * FROM heroes WHERE account_id = ? AND key = ?').get(accountId, key);
@@ -1807,6 +1931,8 @@ module.exports = {
   heroRowsFor,
   heroBonusAtLevel,
   upgradeHeroSkill,
+  recruitHero,
+  recruitState,
   heroSkillBonuses,
   heroSkillCost,
   setFieldRateProvider,

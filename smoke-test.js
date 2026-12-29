@@ -409,6 +409,23 @@ const findJob = (s, kind) => s.jobs.find((j) => j.kind === kind);
   const skillNow = afterSkill.heroes.find((h) => h.key === 'hero_archer_sss').skills[0];
   check('مستوى المهارة زاد', skillNow.level === 1 && skillNow.percent > 0, skillNow);
 
+  // صندوق الأبطال
+  const recBefore = (await state(token)).recruit;
+  check('صندوق الأبطال ظاهر بعدد الأبطال', !!recBefore && recBefore.total >= 8 && typeof recBefore.cost === 'number', recBefore);
+  rawWorld.prepare('UPDATE cities SET silver = silver + 20000 WHERE account_id = ?').run(reg.data.accountId);
+  const silverBeforeRecruit = (await state(token)).city.silver;
+  const pull = await call('/api/hero/recruit', { method: 'POST', token, body: {} });
+  check('سحب بطل ناجح', pull.status === 200 && !!pull.data.key, pull.data.message || pull.data.error);
+  check('السحب خصم الفضة', pull.status === 200 && pull.data.state.city.silver <= silverBeforeRecruit - recBefore.cost + (pull.data.duplicate ? recBefore.duplicateSilver : 0), { before: silverBeforeRecruit, after: pull.data.state && pull.data.state.city.silver });
+  // مكرر: نمتلك كل الأبطال فالسحب بيرجّع فضة
+  const allKeys = Object.keys(require('./game.js').HERO_DEFS || {});
+  for (const key of allKeys) {
+    rawWorld.prepare('INSERT INTO heroes (account_id, key, obtained_at) VALUES (?, ?, ?) ON CONFLICT(account_id, key) DO NOTHING').run(reg.data.accountId, key, Date.now());
+  }
+  const silverBeforeDup = (await state(token)).city.silver;
+  const dup = await call('/api/hero/recruit', { method: 'POST', token, body: {} });
+  check('سحب مكرر بيرجّع فضة', dup.status === 200 && dup.data.duplicate === true && dup.data.state.city.silver === silverBeforeDup - recBefore.cost + recBefore.duplicateSilver, dup.data.message || dup.data.error);
+
   const health = await call('/api/health');
   check('فحص الصحة شغال', health.status === 200 && health.data.ok === true);
 
