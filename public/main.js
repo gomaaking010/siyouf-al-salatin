@@ -547,6 +547,12 @@ function nextBestStep() {
     const step = chain.steps.find((st) => st.done && !st.claimed) || chain.steps.find((st) => !st.done);
     if (step) return { text: `خط البداية: ${step.title}`, cta: 'كمّل', screen: 'city', sel: '.starter-card' };
   }
+  const ch = s.chapter;
+  if (ch && ch.active && !ch.finishClaimed) {
+    const ready = ch.goals.find((g) => g.done && !g.claimed);
+    if (ready) return { text: `الفصل الجاي: ${ready.title}`, cta: 'استلم', screen: 'city', sel: '.chapter-card' };
+    if (ch.finishReady) return { text: 'الفصل الجاي خلص — اقبض مكافأته', cta: 'اقبض', screen: 'city', sel: '.chapter-card' };
+  }
   if (s.spin && s.spin.available) return { text: 'لفّة العجلة النهارده لسه متاحة', cta: 'لف', screen: 'city', sel: '.spin-card' };
   if (!s.army || !s.army.total) return { text: 'جيشك فاضي — الثكنة مستنياك', cta: 'جنّد', screen: 'army' };
   const paths = s.buildPaths || [];
@@ -642,6 +648,44 @@ function renderCity() {
         <h2>خط البداية</h2>
         <span class="hint"><bdi dir="ltr">${st.doneCount}/${st.total}</bdi> خلصت</span>
       </div>
+      <div class="bar starter-bar"><span style="width:${pct}%"></span></div>
+      <div class="starter-steps">${rows}</div>
+      ${finish}
+    </div>`;
+  })();
+
+  const chapterHtml = (() => {
+    const ch = state.chapter;
+    if (!ch || !ch.active || ch.finishClaimed) return '';
+    const pct = Math.round((ch.doneCount / ch.total) * 100);
+    const rows = ch.goals
+      .map((g, i) => {
+        const ready = g.done && !g.claimed;
+        const rewards = Object.entries(g.reward || {})
+          .map(([res, v]) => `<bdi dir="ltr">${nf(v)}</bdi> ${RES_LABELS[res] || res}`)
+          .join(' · ');
+        return `
+        <div class="starter-step ${g.claimed ? 'done' : ready ? 'ready' : ''}">
+          <span class="ss-dot">${g.claimed ? '<svg class="ic"><use href="#icon-gem"/></svg>' : i + 1}</span>
+          <div class="ss-body">
+            <span class="ss-title">${g.title}</span>
+            ${g.claimed ? '<span class="ss-hint">تم ✓</span>' : ready ? `<span class="ss-hint">المكافأة: ${rewards}</span>` : `<span class="ss-hint">${g.hint}</span>`}
+            ${!g.claimed && !ready ? `<div class="bar" style="margin-top:6px"><span style="width:${Math.round((g.progress / g.target) * 100)}%"></span></div>` : ''}
+          </div>
+          ${ready ? `<button class="btn primary small" data-chapter="${g.key}">استلم</button>` : `<span class="ss-count"><bdi dir="ltr">${g.progress}/${g.target}</bdi></span>`}
+        </div>`;
+      })
+      .join('');
+    const finish = ch.finishReady
+      ? `<button class="btn primary wide starter-finish-btn" data-chapter-finish="1">اقفل الفصل الجاي · <bdi dir="ltr">${ch.finish.dollars || 0}</bdi> دولار + موارد</button>`
+      : '';
+    return `
+    <div class="card starter-card chapter-card">
+      <div class="section-head" style="margin:0 0 8px">
+        <h2>الفصل الجاي</h2>
+        <span class="hint"><bdi dir="ltr">${ch.doneCount}/${ch.total}</bdi> خلصت</span>
+      </div>
+      <p class="chapter-lead">خلصت خط البداية. دي الخطوة اللي بعدها: كبّر مملكتك، وابني جيش يخلي الجيران يحسبوا لك حساب.</p>
       <div class="bar starter-bar"><span style="width:${pct}%"></span></div>
       <div class="starter-steps">${rows}</div>
       ${finish}
@@ -795,6 +839,7 @@ function renderCity() {
     </div>
     ${defStrip}
     ${starterHtml}
+    ${chapterHtml}
     ${firstBattleHtml}
     ${spinHtml}
     ${dailyHtml}
@@ -2422,6 +2467,29 @@ async function doEventGoal() {
   }
 }
 
+async function doChapter(key) {
+  try {
+    const data = await api('/api/chapter/claim', 'POST', { key });
+    applyState(data.state);
+    toast(data.message);
+    sfx('coin');
+  } catch (err) {
+    toast(err.message, true);
+  }
+}
+
+async function doChapterFinish() {
+  try {
+    const data = await api('/api/chapter/finish', 'POST', {});
+    applyState(data.state);
+    toast(data.message);
+    sfx('win');
+    celebrate();
+  } catch (err) {
+    toast(err.message, true);
+  }
+}
+
 async function doStarterFinish() {
   try {
     const data = await api('/api/starter/finish', 'POST', {});
@@ -2675,7 +2743,7 @@ document.addEventListener('click', (event) => {
     renderReports();
     return;
   }
-  const target = event.target.closest('[data-build],[data-train],[data-attack],[data-hunt],[data-speedup],[data-qty],[data-quest],[data-starter],[data-starter-finish],[data-event-goal],[data-achv],[data-spin],[data-skill],[data-recruit],[data-tile],[data-occupy],[data-release],[data-scout],[data-pvp],[data-hero],[data-help],[data-research],[data-traps],[data-support],[data-recall],[data-screen-jump],[data-open],[data-open-hero],.tab');
+  const target = event.target.closest('[data-build],[data-train],[data-attack],[data-hunt],[data-speedup],[data-qty],[data-quest],[data-starter],[data-starter-finish],[data-chapter],[data-chapter-finish],[data-event-goal],[data-achv],[data-spin],[data-skill],[data-recruit],[data-tile],[data-occupy],[data-release],[data-scout],[data-pvp],[data-hero],[data-help],[data-research],[data-traps],[data-support],[data-recall],[data-screen-jump],[data-open],[data-open-hero],.tab');
   if (!target) return;
 
   if (target.dataset.build) sfx('build');
@@ -2706,6 +2774,8 @@ document.addEventListener('click', (event) => {
   if (target.dataset.quest) return doQuest(target.dataset.quest);
   if (target.dataset.starter) return doStarter(target.dataset.starter);
   if (target.dataset.starterFinish) return doStarterFinish();
+  if (target.dataset.chapter) return doChapter(target.dataset.chapter);
+  if (target.dataset.chapterFinish) return doChapterFinish();
   if (target.dataset.eventGoal) return doEventGoal();
   if (target.dataset.achv) return doAchievement(target.dataset.achv);
   if (target.dataset.skill) return upgradeSkill(currentHeroKey, target.dataset.skill);
