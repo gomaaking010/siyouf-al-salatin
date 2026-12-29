@@ -534,6 +534,29 @@ function cityChronicle(level) {
   return line.text;
 }
 
+
+// «خطوتك الجاية» — اللعبة بتقترح حاجة واحدة مفيدة بدل ما اللاعب يتوه
+function nextBestStep() {
+  const s = state;
+  const readyQuest = (s.quests || []).find((q) => q.done && !q.claimed);
+  if (readyQuest) return { text: `مكافأة جاهزة: ${readyQuest.title}`, cta: 'استلم', screen: 'city', sel: '.quests-card' };
+  const chain = s.starterChain;
+  if (chain && !chain.finishClaimed && chain.steps) {
+    const step = chain.steps.find((st) => st.done && !st.claimed) || chain.steps.find((st) => !st.done);
+    if (step) return { text: `خط البداية: ${step.title}`, cta: 'كمّل', screen: 'city', sel: '.starter-card' };
+  }
+  if (s.spin && s.spin.available) return { text: 'لفّة العجلة النهارده لسه متاحة', cta: 'لف', screen: 'city', sel: '.spin-card' };
+  if (!s.army || !s.army.total) return { text: 'جيشك فاضي — الثكنة مستنياك', cta: 'جنّد', screen: 'army' };
+  const paths = s.buildPaths || [];
+  if (paths.length && canAfford(paths[0].cost)) return { text: `${paths[0].name} جاهز للترقية (${paths[0].gain[0] || ''})`, cta: 'رقّي', screen: 'city' };
+  const defence = s.defensePower || 0;
+  const nextRaid = s.nextRaidIn;
+  if (nextRaid != null && nextRaid < 3600 && defence < 400) {
+    return { text: 'غارة قريبة وقوة دفاعك ضعيفة — زوّد السور أو الفخاخ', cta: 'دفاعات', screen: 'city' };
+  }
+  return { text: 'فيه أهداف مناسبة لقوتك على الخريطة', cta: 'المعارك', screen: 'battle' };
+}
+
 function renderCity() {
   const castle = state.buildings.find((b) => b.key === 'castle');
   const jobs = state.jobs;
@@ -565,6 +588,7 @@ function renderCity() {
         .join('')}
     </div>`;
 
+  const nextStep = nextBestStep();
   const paths = state.buildPaths || [];
   const pathsHtml = paths.length
     ? `<div class="card paths-card">
@@ -751,6 +775,13 @@ function renderCity() {
   $('#screen').innerHTML = `
     <div class="section-head"><h2>المدينة</h2><span class="hint">القلعة مستوى ${castle.level}</span></div>
     <p class="chronicle">${cityChronicle(castle.level)}</p>
+    <button class="next-step" data-screen-jump="${nextStep.screen}" data-jump-sel="${nextStep.sel || ''}">
+      <span class="ns-body">
+        <span class="ns-label">خطوتك الجاية</span>
+        <span class="ns-text">${nextStep.text}</span>
+      </span>
+      <span class="ns-cta">${nextStep.cta}</span>
+    </button>
     <div class="city-scene">
       <img class="scene-img" src="/art/${tierArt}" alt="مدينتك" fetchpriority="high">
       ${hotspots}
@@ -1472,7 +1503,7 @@ function renderAlliance() {
           </div>`
         )
         .join('')
-    : '<div class="empty" style="padding:14px">مفيش رسائل. ابدأ الكلام.</div>';
+    : '<div class="empty" style="padding:14px">مفيش رسائل في التحالف. أول رسالة بتفتح باب التنسيق: مين بيغطي حرب النهارده.</div>';
 
   $('#screen').innerHTML = `
     <div class="ally-head">
@@ -1786,7 +1817,7 @@ function renderReports() {
   if (!state.reports.length) {
     $('#screen').innerHTML = `
       <div class="section-head"><h2>التقارير</h2></div>
-      <div class="empty">مفيش معارك لسه. روح تبويب المعارض واهجم على معسكر.</div>`;
+      <div class="empty">مفيش معارك لسه. افتح تبويب المعارك واضغط «ابحث عن هدف» — اللعبة هتختار لك هدف على قياس جيشك.</div>`;
     return;
   }
   const cards = state.reports
@@ -2501,7 +2532,13 @@ document.addEventListener('click', (event) => {
   if (target.dataset.traps) return doTraps(target.dataset.traps);
   if (target.dataset.support) return doSupport(target.dataset.support);
   if (target.dataset.recall) return doRecall();
-  if (target.dataset.screenJump) { screen = target.dataset.screenJump; render(); return; }
+  if (target.dataset.screenJump) {
+    screen = target.dataset.screenJump;
+    render();
+    const sel = target.dataset.jumpSel;
+    if (sel) setTimeout(() => document.querySelector(sel)?.scrollIntoView({ block: 'center', behavior: 'smooth' }), 260);
+    return;
+  }
   if (target.dataset.help) return doHelp(Number(target.dataset.help));
   if (target.dataset.quest) return doQuest(target.dataset.quest);
   if (target.dataset.starter) return doStarter(target.dataset.starter);

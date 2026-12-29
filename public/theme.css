@@ -1945,3 +1945,20 @@ main { padding: 0 16px 24px; }
   margin: -4px 0 10px; font-size: 12px; line-height: 1.6; color: var(--muted);
   border-right: 2px solid rgba(226,180,92,.45); padding-right: 8px; text-align: right;
 }
+
+/* خطوتك الجاية */
+.next-step {
+  width: 100%; display: flex; align-items: center; justify-content: space-between; gap: 10px;
+  padding: 10px 12px; margin-bottom: 12px; text-align: right;
+  border-radius: 14px; border: 1px solid rgba(226,180,92,.35);
+  background: linear-gradient(150deg, rgba(226,180,92,.14), rgba(226,180,92,.04));
+  color: var(--text); cursor: pointer;
+}
+.next-step:active { transform: scale(.99); }
+.ns-body { display: flex; flex-direction: column; gap: 2px; min-width: 0; }
+.ns-label { font-size: 10px; letter-spacing: .3px; color: #e8c766; font-weight: 700; }
+.ns-text { font-size: 13px; font-weight: 600; line-height: 1.4; }
+.ns-cta {
+  flex-shrink: 0; font-size: 12px; font-weight: 700; color: #1a1208;
+  background: linear-gradient(160deg, #f2d18a, #c8912f); border-radius: 999px; padding: 6px 12px;
+}
