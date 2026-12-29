@@ -1768,8 +1768,15 @@ function renderAlliance() {
   const warBtn = $('#war-declare');
   if (warBtn) {
     warBtn.onclick = () => {
-      const tag = $('#war-tag').value.trim();
-      return post('/api/alliance/war', { tag });
+      const tag = $('#war-tag').value.trim().toUpperCase();
+      if (!tag) return toast('اكتب تاج التحالف الخصم الأول.', true);
+      const cost = (state.config && state.config.economy && state.config.economy.allianceWar && state.config.economy.allianceWar.declareCostDollars) || 800;
+      return confirmAction({
+        title: 'تعلن حرب؟',
+        text: `الحرب على <bdi dir="ltr">${tag}</bdi> هتخصم <bdi dir="ltr">${cost}</bdi> دولار من رصيدك، وبتكمل ٤٨ ساعة. مش ممكن تلغيها بعد الإعلان.`,
+        cta: `أعلن الحرب · ${cost} دولار`,
+        onYes: () => post('/api/alliance/war', { tag }),
+      });
     };
   }
   const box = $('#chat-box');
@@ -2157,6 +2164,19 @@ async function doTrain(key) {
 }
 
 async function doSpeedUp(jobId) {
+  const job = (state.jobs || []).find((j) => j.id === jobId);
+  if (job && job.dollarCost > 0) {
+    return confirmAction({
+      title: 'خلّصها دلوقتي؟',
+      text: `هتخصم <bdi dir="ltr">${job.dollarCost}</bdi> دولار من رصيدك عشان «${job.label}» تخلص فوراً. لو استنيت، هتخلص لوحدها.`,
+      cta: `ادفع ${job.dollarCost} دولار`,
+      onYes: () => runSpeedUp(jobId),
+    });
+  }
+  return runSpeedUp(jobId);
+}
+
+async function runSpeedUp(jobId) {
   try {
     const data = await api('/api/speedup', 'POST', { jobId });
     applyState(data.state);
@@ -2164,6 +2184,29 @@ async function doSpeedUp(jobId) {
   } catch (err) {
     toast(err.message, true);
   }
+}
+
+// تأكيد قبل أي خطوة بتصرف فلوس أو مالهاش رجعة
+function confirmAction(opts) {
+  const modal = $('#modal');
+  const danger = !!opts.danger;
+  modal.className = 'modal sheet';
+  modal.innerHTML = `
+    <div class="sheet-card">
+      <div class="sheet-handle"></div>
+      <div class="sheet-title"><h2 class="modal-title">${opts.title}</h2></div>
+      <p class="sheet-meta">${opts.text}</p>
+      <div class="sheet-actions">
+        <button class="btn ${danger ? 'ghost' : 'primary'} wide" id="confirm-yes">${opts.cta || 'تمام'}</button>
+        <button class="btn ghost wide" id="confirm-no">إلغاء</button>
+      </div>
+    </div>`;
+  $('#confirm-no').onclick = closeModal;
+  $('#confirm-yes').onclick = () => {
+    closeModal();
+    opts.onYes();
+  };
+  modal.onclick = (event) => { if (event.target === modal) closeModal(); };
 }
 
 function closeModal() {
@@ -2412,7 +2455,14 @@ const doHelp = (jobId) => post('/api/alliance/help', { jobId });
 function doAllianceCreate() {
   const name = $('#ally-name').value.trim();
   const tag = $('#ally-tag').value.trim();
-  return post('/api/alliance/create', { name, tag });
+  if (!name) return toast('اكتب اسم التحالف الأول.', true);
+  const cost = (state.config && state.config.economy && state.config.economy.alliance && state.config.economy.alliance.createCostDollars) || 500;
+  return confirmAction({
+    title: 'تفتح تحالف؟',
+    text: `التحالف «${name}» هيكلفك <bdi dir="ltr">${cost}</bdi> دولار من رصيدك، وانت هتبقى قائده.`,
+    cta: `افتح التحالف · ${cost} دولار`,
+    onYes: () => post('/api/alliance/create', { name, tag }),
+  });
 }
 
 function doAllianceJoin(tagArg) {
@@ -2421,7 +2471,13 @@ function doAllianceJoin(tagArg) {
 }
 
 function doAllianceLeave() {
-  return post('/api/alliance/leave', {});
+  return confirmAction({
+    title: 'تسيب التحالف؟',
+    text: 'لو سبت التحالف هتخسر الدعم والغطاء اللي فيه، والرجوع مش مضمون لو التحالف بقى مليان.',
+    cta: 'سيب التحالف',
+    danger: true,
+    onYes: () => post('/api/alliance/leave', {}),
+  });
 }
 
 function doAllianceChat() {
