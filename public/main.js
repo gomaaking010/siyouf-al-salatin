@@ -1106,6 +1106,14 @@ function bannerFor(seed) {
 
 /* ---------- دليل سريع لأول مرة ---------- */
 let tourChecked = false;
+function maybeSpotlight() {
+  if (!state || !state.starter || !state.starter.claimed) return;
+  if (localStorage.getItem(SPOT_KEY)) return;
+  if (document.querySelector('.tour-card') || document.querySelector('.spot-tip')) return;
+  if (!localStorage.getItem(TOUR_KEY)) return; // الجولة بتتفتح بعد كارت الدليل
+  setTimeout(() => startSpotlight(false), 700);
+}
+
 function maybeTour() {
   if (tourChecked) return;
   if (!state || !state.starter || !state.starter.claimed) return;
@@ -1113,10 +1121,130 @@ function maybeTour() {
   if (localStorage.getItem(TOUR_KEY)) return;
   if (document.querySelector('.tour-card')) return;
   setTimeout(() => {
-    if (!document.querySelector('.tour-card')) showTour(false);
+    if (!document.querySelector('.tour-card')) {
+      showTour(false);
+    }
   }, 900);
+  setTimeout(() => maybeSpotlight(), 2600);
 }
 
+
+/* ---------- جولة الإضاءة: بتوريك الأزرار الحقيقية واحدة واحدة ---------- */
+const SPOT_KEY = 'swords_spot_v1';
+const SPOT_STEPS = [
+  {
+    screen: 'city',
+    sel: '.city-scene',
+    title: 'دي مملكتك',
+    text: 'دوس على أي مبنى في الصورة ورقّيه. القلعة هي السقف: كل مستوى بيقفل مباني أعلى.',
+  },
+  {
+    screen: 'city',
+    sel: '.starter-card',
+    title: 'خط البداية',
+    text: 'خمس مهام بسيطة بتعلّمك اللعبة، وكل واحدة بمكافأة. خلّصها كلها وخد صندوق البداية.',
+  },
+  {
+    screen: 'city',
+    sel: '.spin-card',
+    title: 'عجلة الحظ',
+    text: 'لفّة كل يوم بموارد أو دولارات. ارجع كل يوم عشان تلف تاني.',
+  },
+  {
+    screen: 'army',
+    sel: '.tab[data-screen="army"]',
+    title: 'الثكنة',
+    text: 'من هنا درّب مشاة ورماة وفرسان. الجيش الكبير بياخد غنيمة أكبر.',
+  },
+  {
+    screen: 'map',
+    sel: '.world-map',
+    title: 'الخريطة',
+    text: 'دوس على حقل عشان تحتله، أو على مدينة لاعب عشان تتجسس أو تهجم. المعسكرات أرخص هدف في الأول.',
+  },
+  {
+    screen: 'more',
+    sel: '.tab[data-screen="more"]',
+    title: 'المزيد',
+    text: 'هنا البحث والأوسمة والدفاعات والترتيب. البحث بيديك مكافآت دائمة.',
+  },
+];
+
+let spotIndex = 0;
+let spotActive = false;
+
+function startSpotlight(force) {
+  if (!force && localStorage.getItem(SPOT_KEY)) return;
+  spotIndex = 0;
+  spotActive = true;
+  renderSpotStep();
+}
+
+function spotCleanup() {
+  document.querySelectorAll('.spot-hole, .spot-tip').forEach((el) => el.remove());
+}
+
+function endSpotlight() {
+  spotActive = false;
+  spotCleanup();
+  localStorage.setItem(SPOT_KEY, 'done');
+}
+
+function renderSpotStep() {
+  spotCleanup();
+  const step = SPOT_STEPS[spotIndex];
+  if (!step) return endSpotlight();
+  if (step.screen && screen !== step.screen) {
+    screen = step.screen;
+    render();
+  }
+  setTimeout(() => {
+    const target = document.querySelector(step.sel);
+    if (!target) {
+      spotIndex += 1;
+      return renderSpotStep();
+    }
+    target.scrollIntoView({ block: 'center' });
+    setTimeout(() => {
+      const rect = target.getBoundingClientRect();
+      const pad = 6;
+      const hole = document.createElement('div');
+      hole.className = 'spot-hole';
+      hole.style.top = `${Math.max(2, rect.top - pad)}px`;
+      hole.style.left = `${Math.max(2, rect.left - pad)}px`;
+      hole.style.width = `${Math.min(window.innerWidth - 4, rect.width + pad * 2)}px`;
+      hole.style.height = `${Math.max(28, rect.height + pad * 2)}px`;
+      document.body.appendChild(hole);
+
+      const tip = document.createElement('div');
+      tip.className = 'spot-tip';
+      const below = rect.top < window.innerHeight * 0.45;
+      const last = spotIndex === SPOT_STEPS.length - 1;
+      tip.innerHTML = `
+        <div class="spot-count">${spotIndex + 1} / ${SPOT_STEPS.length}</div>
+        <h3 class="spot-title">${step.title}</h3>
+        <p class="spot-text">${step.text}</p>
+        <div class="spot-actions">
+          <button class="btn primary small" data-spot="next">${last ? 'يلا نلعب' : 'التالي'}</button>
+          <button class="btn ghost small" data-spot="skip">تخطّي</button>
+        </div>`;
+      const tipTop = below
+        ? Math.min(window.innerHeight - 190, rect.bottom + pad + 10)
+        : Math.max(12, rect.top - pad - 168);
+      tip.style.top = `${tipTop}px`;
+      document.body.appendChild(tip);
+    }, 260);
+  }, 220);
+}
+
+document.addEventListener('click', (event) => {
+  const btn = event.target.closest('[data-spot]');
+  if (!btn) return;
+  if (btn.dataset.spot === 'skip') return endSpotlight();
+  spotIndex += 1;
+  if (spotIndex >= SPOT_STEPS.length) return endSpotlight();
+  renderSpotStep();
+});
 
 const TOUR_KEY = 'swords_tour_v1';
 function showTour(force) {
@@ -1134,14 +1262,24 @@ function showTour(force) {
       </ol>
       <p class="fine" style="margin-top:6px">الدولار بيجيلك ٤٠ كل يوم، والقلعة كل مستوى بيديك ١٠ دولار. تقدر تشحن من زر الرصيد فوق.</p>
       <button class="btn primary wide" id="tour-ok">يلا نبدأ</button>
+      <button class="btn ghost wide" id="tour-spot" style="margin-top:8px">وريني الأزرار في اللعبة</button>
     </div>`;
   modal.onclick = (event) => { if (event.target === modal) closeModal(); };
+  const spotBtn = $('#tour-spot');
+  if (spotBtn) {
+    spotBtn.onclick = () => {
+      closeModal();
+      localStorage.setItem(TOUR_KEY, 'done');
+      startSpotlight(true);
+    };
+  }
   const ok = $('#tour-ok');
   if (ok) {
     ok.onclick = () => {
       localStorage.setItem(TOUR_KEY, 'done');
       closeModal();
       sfx('coin');
+      setTimeout(() => startSpotlight(false), 400);
     };
   }
   if (!force) localStorage.setItem(TOUR_KEY, 'done');

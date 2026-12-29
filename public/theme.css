@@ -1806,3 +1806,24 @@ main { padding: 0 16px 24px; }
 @keyframes spinWheel { from { transform: rotate(-540deg); } to { transform: rotate(0deg); } }
 .prize-label { font-size: 20px; font-weight: 800; color: #ffe6a1; margin: 4px 0; }
 .prize-reward { font-size: 14px; color: var(--muted, #b8a98a); }
+
+/* ===== جولة الإضاءة ===== */
+.spot-hole {
+  position: fixed; z-index: 90; border-radius: 16px; pointer-events: none;
+  box-shadow: 0 0 0 9999px rgba(8, 6, 4, 0.78), 0 0 0 2px rgba(212, 175, 55, 0.9), 0 0 26px rgba(212, 175, 55, 0.35);
+  transition: all 0.25s ease;
+}
+.spot-tip {
+  position: fixed; z-index: 95; left: 50%; transform: translateX(-50%);
+  width: min(340px, calc(100vw - 32px));
+  background: linear-gradient(180deg, #2a2016, #1b1510);
+  border: 1px solid rgba(212, 175, 55, 0.45); border-radius: 16px;
+  padding: 12px 14px; box-shadow: 0 12px 30px rgba(0, 0, 0, 0.55);
+  animation: spotIn 0.22s ease;
+}
+@keyframes spotIn { from { opacity: 0; transform: translate(-50%, 8px); } to { opacity: 1; transform: translate(-50%, 0); } }
+.spot-count { font-size: 11px; color: #e8c766; direction: ltr; text-align: left; }
+.spot-title { font-size: 16px; margin: 2px 0 4px; color: #ffe6a1; }
+.spot-text { font-size: 13px; line-height: 1.5; color: #e6dcc6; margin: 0 0 10px; }
+.spot-actions { display: flex; gap: 8px; }
+.spot-actions .btn { flex: 1; }
