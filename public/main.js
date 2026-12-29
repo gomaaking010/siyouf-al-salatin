@@ -1552,6 +1552,34 @@ function renderMore() {
 
   const defense = state.defense || {};
 
+  const st = state.stats || null;
+  const supportDigits = String((state.config && state.config.supportWhatsapp) || '').replace(/[^0-9]/g, '');
+  const aboutHtml = st
+    ? `
+    <div class="section-head" style="margin-top:14px"><h2>إحصاءاتك</h2><span class="hint">${st.days} يوم في المملكة</span></div>
+    <div class="card">
+      <div class="stats-grid">
+        <div class="sg-item"><span>معارك</span><b dir="ltr">${nf(st.battles)}</b></div>
+        <div class="sg-item"><span>انتصارات</span><b dir="ltr" class="sg-win">${nf(st.wins)}</b></div>
+        <div class="sg-item"><span>خسائر</span><b dir="ltr">${nf(st.losses)}</b></div>
+        <div class="sg-item"><span>هجمات عليك</span><b dir="ltr">${nf(st.defenses)}</b></div>
+      </div>
+      <div class="stats" style="margin-top:10px">
+        <span>غنائمك: ${nf(st.loot.gold)} ذهب · ${nf(st.loot.food)} طعام · ${nf(st.loot.wood)} خشب</span>
+        <span>أكبر غنيمة: ${nf(st.biggestWin)}</span>
+      </div>
+    </div>
+
+    <div class="section-head" style="margin-top:14px"><h2>حول اللعبة</h2><span class="hint">نسخة 0.1</span></div>
+    <div class="card about-card">
+      <p class="about-text">سيوف السلاطين — لعبة حربية عربية من صنع خاص، مبنية من الصفر: كود وأصوات وفن أصلي، من غير أي أصول من أي لعبة تانية.</p>
+      <div class="stats" style="margin-top:8px">
+        <span>الدعم والمشاكل: واتساب <bdi dir="ltr">${supportDigits ? `+${supportDigits}` : '—'}</bdi></span>
+      </div>
+      ${supportDigits ? `<a class="btn ghost wide" href="https://wa.me/${supportDigits}" target="_blank" rel="noopener" style="margin-top:10px">كلّم الدعم على واتساب</a>` : ''}
+    </div>`
+    : '';
+
   const achv = state.achievements || { items: [], unlocked: 0, claimable: 0, total: 0 };
   const awardsHtml = achv.items.length
     ? `
@@ -1598,9 +1626,9 @@ function renderMore() {
     <div class="card" style="margin-bottom:12px">
       <div class="section-head" style="margin:0 0 8px"><h2>الدفاعات</h2><span class="hint">السور مستوى ${defense.wallLevel} · الأبراج ${defense.towerLevel}</span></div>
       <div class="def-row">
-        <div class="def-tile"><img src="/art/def-wall.jpg" alt="السور"><span>السور ${defense.wallLevel}</span></div>
-        <div class="def-tile"><img src="/art/def-tower.jpg" alt="الأبراج"><span>الأبراج ${defense.towerLevel}</span></div>
-        <div class="def-tile"><img src="/art/def-trap.jpg" alt="فخاخ"><span>${nf(defense.traps)} فخ</span></div>
+        <div class="def-tile"><img src="/art/def-wall.jpg" alt="السور" loading="lazy" decoding="async"><span>السور ${defense.wallLevel}</span></div>
+        <div class="def-tile"><img src="/art/def-tower.jpg" alt="الأبراج" loading="lazy" decoding="async"><span>الأبراج ${defense.towerLevel}</span></div>
+        <div class="def-tile"><img src="/art/def-trap.jpg" alt="فخاخ" loading="lazy" decoding="async"><span>${nf(defense.traps)} فخ</span></div>
       </div>
       <div class="stats" style="margin-bottom:8px">
         <span>دفاع السور +${defense.wallBonusPercent}%</span>
@@ -1620,6 +1648,8 @@ function renderMore() {
 
     <div class="section-head" style="margin-top:14px"><h2>البحث</h2><span class="hint">مكافآت دائمة</span></div>
     ${researchHtml}
+
+    ${aboutHtml}
 
     <div class="section-head" style="margin-top:14px"><h2>الترتيب</h2><span class="hint">${rank ? `مركزك ${rank.myRank || '-'} من ${rank.total}` : ''}</span></div>
     <div class="card">${rankRows || '<div class="empty" style="padding:14px">لسه مفيش لاعبين.</div>'}</div>
