@@ -83,6 +83,9 @@ const ECONOMY = {
     maxLevel: 30,
     bonusPerLevel: 0.02,
     xpPerBattle: 40,
+    skillMaxLevel: 5,
+    skillSilverBase: 1200,
+    skillSilverFactor: 1.75,
   },
 
   // الدفاعات

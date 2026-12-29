@@ -154,6 +154,13 @@ const server = http.createServer(async (req, res) => {
       return sendJson(res, 200, { ...result, state: stateFor(account.id) });
     }
 
+    if (pathname === '/api/hero/skill' && req.method === 'POST') {
+      const account = requireAccount(req, url);
+      const body = await readBody(req);
+      const result = game.upgradeHeroSkill(db, account.id, String(body.key || ''), Number(body.idx));
+      return sendJson(res, 200, { ...result, state: stateFor(account.id) });
+    }
+
     if (pathname === '/api/spin' && req.method === 'POST') {
       const account = requireAccount(req, url);
       const result = game.doSpin(db, account.id);

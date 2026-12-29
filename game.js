@@ -136,8 +136,8 @@ const HERO_DEFS = {
     desc: 'بطل فرسان أسطوري: +٢٥٪ هجوم للفرسان.',
     story: 'ابن قبيلة من البادية، ربط خيله الأول وهو عنده سبع سنين. بيقولوا إنه بيسبق الريح في الوادي.',
     skills: [
-      { level: 3, name: 'اندفاع', desc: '+٥٪ هجوم للفرسان' },
-      { level: 6, name: 'حصان طليق', desc: 'خسائر الفرسان -١٠٪' },
+      { level: 3, name: 'اندفاع', desc: '+٢٪ هجوم للفرسان لكل مستوى', effect: 'attack', perLevel: 0.02 },
+      { level: 6, name: 'حصان طليق', desc: '-٣٪ خسائر لكل مستوى', effect: 'loss', perLevel: 0.03 },
     ],
   },
   hero_scout_a: {
@@ -147,7 +147,7 @@ const HERO_DEFS = {
     bonus: 0.1,
     desc: 'كشّاف سريع: +١٠٪ هجوم للرماة.',
     story: 'دليل قوافل عرف دروب الرمل واحد واحد، ومحدش شاف وشه مرتين.',
-    skills: [{ level: 4, name: 'رصد', desc: 'تقارير التجسس أدق' }],
+    skills: [{ level: 4, name: 'رصد', desc: '+١٪ هجوم لكل مستوى (عين على الهدف)', effect: 'attack', perLevel: 0.01 }],
   },
   hero_guard_a: {
     name: 'حارس البوابة',
@@ -156,7 +156,7 @@ const HERO_DEFS = {
     bonus: 0.1,
     desc: 'حامي المدينة: +١٠٪ هجوم للمشاة.',
     story: 'وقف على بوابة المدينة عشرين سنة، ومحدش عدّاها وهو صاحي.',
-    skills: [{ level: 4, name: 'صمود', desc: 'دفاع المدينة +٥٪' }],
+    skills: [{ level: 4, name: 'صمود', desc: '+٢٪ دفاع المدينة لكل مستوى', effect: 'defense', perLevel: 0.02 }],
   },
   hero_archer_sss: {
     name: 'قوس الفجر',
@@ -166,9 +166,9 @@ const HERO_DEFS = {
     desc: 'بطل رماية أسطوري: +٢٥٪ هجوم للرماة.',
     story: 'رامي من واحة صغيرة، أول سهم ليه طاح في عين نسر وهو عنده عشر سنين. بيرمي قبل ما الشمس تطلع عشان عينه تفضل صاحية.',
     skills: [
-      { level: 3, name: 'عين الصقر', desc: '+٥٪ دقة للرماة' },
-      { level: 6, name: 'وابل السهام', desc: 'الرماة بيضربوا أول ضربة' },
-      { level: 9, name: 'قوس الفجر', desc: '+١٠٪ هجوم للرماة' },
+      { level: 3, name: 'عين الصقر', desc: '+٢٪ هجوم للرماة لكل مستوى', effect: 'attack', perLevel: 0.02 },
+      { level: 6, name: 'وابل السهام', desc: '+٣٪ هجوم لكل مستوى', effect: 'attack', perLevel: 0.03 },
+      { level: 9, name: 'قوس الفجر', desc: '+٣٪ هجوم إضافي لكل مستوى', effect: 'attack', perLevel: 0.03 },
     ],
   },
   hero_infantry_sss: {
@@ -179,9 +179,9 @@ const HERO_DEFS = {
     desc: 'بطل مشاة أسطوري: +٢٥٪ هجوم للمشاة.',
     story: 'حدّاد من حي الحصون، لبس أول درع عمله بنفسه وقاد السور في حصار دام سبع ليالي.',
     skills: [
-      { level: 3, name: 'سند', desc: '+٥٪ دفاع للمشاة' },
-      { level: 6, name: 'صف نحاس', desc: 'خسائر المشاة -١٠٪' },
-      { level: 9, name: 'درع الصحراء', desc: '+١٠٪ دفاع المدينة' },
+      { level: 3, name: 'سند', desc: '+٢٪ دفاع المدينة لكل مستوى', effect: 'defense', perLevel: 0.02 },
+      { level: 6, name: 'صف نحاس', desc: '-٣٪ خسائر لكل مستوى', effect: 'loss', perLevel: 0.03 },
+      { level: 9, name: 'درع الصحراء', desc: '+٣٪ دفاع إضافي لكل مستوى', effect: 'defense', perLevel: 0.03 },
     ],
   },
 };
@@ -306,6 +306,64 @@ function heroUnitBonus(heroRows) {
     bonus[def.unit] = (bonus[def.unit] || 0) + heroBonusAtLevel(row.key, row.level);
   }
   return bonus;
+}
+
+function heroSkillRows(db, accountId) {
+  const rows = db.prepare('SELECT hero_key, idx, level FROM hero_skills WHERE account_id = ?').all(accountId);
+  const map = {};
+  for (const row of rows) {
+    map[row.hero_key] = map[row.hero_key] || {};
+    map[row.hero_key][row.idx] = row.level;
+  }
+  return map;
+}
+
+// مجموع تأثيرات مهارات الأبطال المفتوحة: هجوم/دفاع/تقليل خسائر
+function heroSkillBonuses(db, accountId) {
+  const levels = heroSkillRows(db, accountId);
+  const out = { attack: 0, defense: 0, loss: 0 };
+  for (const [heroKey, byIdx] of Object.entries(levels)) {
+    const def = HERO_DEFS[heroKey];
+    if (!def) continue;
+    for (const [idxText, level] of Object.entries(byIdx)) {
+      const skill = (def.skills || [])[Number(idxText)];
+      if (!skill || !level) continue;
+      const effect = skill.effect || 'attack';
+      const amount = (skill.perLevel || 0) * level;
+      if (out[effect] !== undefined) out[effect] += amount;
+    }
+  }
+  out.attack = Math.min(0.6, out.attack);
+  out.defense = Math.min(0.6, out.defense);
+  out.loss = Math.min(0.45, out.loss);
+  return out;
+}
+
+function heroSkillCost(level) {
+  return Math.round(CONFIG.economy.heroes.skillSilverBase * Math.pow(CONFIG.economy.heroes.skillSilverFactor, level));
+}
+
+function upgradeHeroSkill(db, accountId, heroKey, idx) {
+  settle(db, accountId);
+  const def = HERO_DEFS[heroKey];
+  if (!def) throw new GameError('بطل غير معروف.');
+  const skill = (def.skills || [])[Number(idx)];
+  if (!skill) throw new GameError('مهارة غير معروفة.');
+  const hero = db.prepare('SELECT level FROM heroes WHERE account_id = ? AND key = ?').get(accountId, heroKey);
+  if (!hero) throw new GameError('مش عندك البطل ده.');
+  if ((hero.level || 1) < skill.level) throw new GameError(`المهارة بتفتح عند مستوى ${skill.level} للبطل.`);
+  const row = db.prepare('SELECT level FROM hero_skills WHERE account_id = ? AND hero_key = ? AND idx = ?')
+    .get(accountId, heroKey, Number(idx));
+  const level = row ? row.level : 0;
+  const max = CONFIG.economy.heroes.skillMaxLevel || 5;
+  if (level >= max) throw new GameError('المهارة وصلت أقصى مستوى.');
+  const cost = heroSkillCost(level);
+  const city = getCity(db, accountId);
+  if ((city.silver || 0) < cost) throw new GameError(`محتاج ${cost} فضة وعندك ${Math.floor(city.silver || 0)}.`);
+  db.prepare('UPDATE cities SET silver = silver - ? WHERE account_id = ?').run(cost, accountId);
+  db.prepare('INSERT INTO hero_skills (account_id, hero_key, idx, level) VALUES (?, ?, ?, ?) ON CONFLICT(account_id, hero_key, idx) DO UPDATE SET level = excluded.level')
+    .run(accountId, heroKey, Number(idx), level + 1);
+  return { ok: true, message: `مهارة «${skill.name}» بقت مستوى ${level + 1}.` };
 }
 
 function effectivePower(army, levels, heroLevel, targetProfile, heroKeys = [], attackBonus = 0) {
@@ -892,7 +950,8 @@ function powerScore(db, accountId) {
   const heroRows = heroRowsFor(db, accountId);
   const bonus = researchBonuses(db, accountId);
   const vip = vipLevelFor(account ? account.vip_points || 0 : 0);
-  const attackBonus = bonus.attack + CONFIG.economy.vip.attackPerLevel * vip;
+  const skillBonus = heroSkillBonuses(db, accountId);
+  const attackBonus = bonus.attack + CONFIG.economy.vip.attackPerLevel * vip + skillBonus.attack;
   const city = getCity(db, accountId);
   const base = effectivePower(army, levels, account ? account.hero_level : 1, null, heroRows, attackBonus);
 
@@ -1101,7 +1160,7 @@ function getState(db, accountId) {
   const vipPoints = account.vip_points || 0;
   const vipLevel = vipLevelFor(vipPoints);
   const extraBonus = researchBonus.production + CONFIG.economy.vip.productionPerLevel * vipLevel;
-  const attackBonus = researchBonus.attack + CONFIG.economy.vip.attackPerLevel * vipLevel;
+  const attackBonus = researchBonus.attack + CONFIG.economy.vip.attackPerLevel * vipLevel + heroSkillBonuses(db, accountId).attack;
   const rates = productionRates(levels, eventProductionMultipliers(now), extraBonus);
   const fieldRates = occupiedFieldRates(db, accountId);
   for (const res of RESOURCES) rates[res] = (rates[res] || 0) + (fieldRates[res] || 0);
@@ -1217,6 +1276,7 @@ function getState(db, accountId) {
     };
   });
 
+  const skillRows = heroSkillRows(db, accountId);
   const starter = starterState(db, accountId);
   const accountForAchv = getAccount(db, accountId);
   const achvStats = achievementStats(db, accountId, levels, army, researchRows(db, accountId), accountForAchv);
@@ -1269,7 +1329,24 @@ function getState(db, accountId) {
         unit: def.unit,
         desc: def.desc,
         story: def.story || '',
-        skills: def.skills || [],
+        skills: (def.skills || []).map((skill, idx) => {
+          const skillLevel = (skillRows[row.key] && skillRows[row.key][idx]) || 0;
+          const max = CONFIG.economy.heroes.skillMaxLevel || 5;
+          return {
+            idx,
+            name: skill.name,
+            desc: skill.desc,
+            unlockLevel: skill.level,
+            unlocked: skillLevel >= 1,
+            open: level >= skill.level,
+            level: skillLevel,
+            max,
+            percent: Math.round((skill.perLevel || 0) * skillLevel * 100),
+            effect: skill.effect || 'attack',
+            cost: heroSkillCost(skillLevel),
+            maxed: skillLevel >= max,
+          };
+        }),
         level,
         xp: row.xp || 0,
         xpForNext: 100 * level,
@@ -1507,7 +1584,8 @@ function attack(db, accountId, targetId) {
   const heroRows = heroRowsFor(db, accountId);
   const bonuses = researchBonuses(db, accountId);
   const accountVip = vipLevelFor(account.vip_points || 0);
-  const attackBonus = bonuses.attack + CONFIG.economy.vip.attackPerLevel * accountVip;
+  const heroSkills = heroSkillBonuses(db, accountId);
+  const attackBonus = bonuses.attack + CONFIG.economy.vip.attackPerLevel * accountVip + heroSkills.attack;
   const basePower = effectivePower(army, levels, heroLevel, target.profile, heroRows, attackBonus);
   const roll = 0.92 + Math.random() * 0.16;
   const attackPower = Math.round(basePower * roll);
@@ -1517,9 +1595,10 @@ function attack(db, accountId, targetId) {
   const ratio = win
     ? defensePower / Math.max(1, attackPower)
     : attackPower / Math.max(1, defensePower);
-  const lossFrac = win
+  const lossFracRaw = win
     ? Math.min(0.6, 0.03 + 0.15 * ratio)
     : Math.min(0.95, 0.5 + 0.35 * (1 - ratio));
+  const lossFrac = lossFracRaw * (1 - (heroSkills.loss || 0));
 
   const losses = {};
   let lostTotal = 0;
@@ -1727,6 +1806,9 @@ module.exports = {
   RESEARCH_TREES,
   heroRowsFor,
   heroBonusAtLevel,
+  upgradeHeroSkill,
+  heroSkillBonuses,
+  heroSkillCost,
   setFieldRateProvider,
   eventProductionMultipliers,
   HERO_DEFS,

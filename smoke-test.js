@@ -394,6 +394,21 @@ const findJob = (s, kind) => s.jobs.find((j) => j.kind === kind);
   check('الحرب بتعرض أعلى مساهمين', Array.isArray(warStateAfter.top) && warStateAfter.top.length >= 1, warStateAfter.top);
   check('مساهمتك محسوبة', typeof warStateAfter.minePoints === 'number' && warStateAfter.minePoints >= 0, warStateAfter.minePoints);
 
+  // مهارات الأبطال
+  rawWorld.prepare("UPDATE heroes SET level = 4 WHERE account_id = ? AND key = 'hero_archer_sss'").run(reg.data.accountId);
+  const heroState = await state(token);
+  const archerHero = heroState.heroes.find((h) => h.key === 'hero_archer_sss');
+  check('البطل عنده مهاراته بالتفصيل', archerHero && archerHero.skills.length >= 2 && typeof archerHero.skills[0].cost === 'number', archerHero && archerHero.skills[0]);
+  const lockedSkill = await call('/api/hero/skill', { method: 'POST', token, body: { key: 'hero_archer_sss', idx: 2 } });
+  check('مهارة مقفولة بترفض', lockedSkill.status === 400 && /مستوى/.test(lockedSkill.data.error), lockedSkill.data.error);
+  const silverBefore = (await state(token)).city.silver;
+  const upSkill = await call('/api/hero/skill', { method: 'POST', token, body: { key: 'hero_archer_sss', idx: 0 } });
+  check('ترقية مهارة مفتوحة', upSkill.status === 200, upSkill.data.message || upSkill.data.error);
+  const afterSkill = upSkill.data.state;
+  check('الفضة اتخصمت', afterSkill.city.silver < silverBefore, { before: silverBefore, after: afterSkill.city.silver });
+  const skillNow = afterSkill.heroes.find((h) => h.key === 'hero_archer_sss').skills[0];
+  check('مستوى المهارة زاد', skillNow.level === 1 && skillNow.percent > 0, skillNow);
+
   const health = await call('/api/health');
   check('فحص الصحة شغال', health.status === 200 && health.data.ok === true);
 

@@ -106,6 +106,14 @@ CREATE TABLE IF NOT EXISTS heroes (
   PRIMARY KEY (account_id, key)
 );
 
+CREATE TABLE IF NOT EXISTS hero_skills (
+  account_id TEXT NOT NULL,
+  hero_key   TEXT NOT NULL,
+  idx        INTEGER NOT NULL,
+  level      INTEGER NOT NULL DEFAULT 0,
+  PRIMARY KEY (account_id, hero_key, idx)
+);
+
 CREATE TABLE IF NOT EXISTS alliances (
   id         INTEGER PRIMARY KEY AUTOINCREMENT,
   tag        TEXT NOT NULL UNIQUE,
@@ -248,6 +256,7 @@ const ID_TABLES = new Set([
   'reports',
   'topup_requests',
   'wallet_log',
+  'hero_skills',
   'alliances',
   'alliance_messages',
   'marches',
