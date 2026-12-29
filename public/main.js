@@ -2540,7 +2540,71 @@ async function doHunt() {
   }
 }
 
+// معاينة قبل الهجوم: اللاعب يشوف فرصته وخسائره المتوقعة قبل ما يبعت الجيش
 async function doAttack(targetId) {
+  try {
+    const preview = await api('/api/battle/preview', 'POST', { targetId });
+    showAttackPreview(preview);
+  } catch (err) {
+    toast(err.message, true);
+  }
+}
+
+function showAttackPreview(p) {
+  const modal = $('#modal');
+  const chance = p.chance;
+  const chanceCls = chance >= 80 ? 'win' : chance >= 45 ? 'medium' : 'hard';
+  const chanceText = chance >= 100 ? 'مضمونة' : chance <= 0 ? 'مستحيلة دلوقتي' : `${chance}%`;
+  const loot = Object.entries(p.loot || {})
+    .map(([res, amount]) => `<span><svg class="ic"><use href="#${RES_ICONS[res]}"/></svg><bdi dir="ltr">${nf(amount)}</bdi> ${RES_LABELS[res]}</span>`)
+    .join('، ');
+  const advice = chance >= 80
+    ? 'الجيش اللي معاك أقوى من دفاعهم بشكل واضح. الخسارة المتوقعة بسيطة.'
+    : chance >= 45
+      ? 'المعركة متقاربة. ممكن تكسب، بس جهّز نفسك لخسائر.'
+      : 'دفاعهم أعلى من جيشك. الأفضل تجنّد أو ترقّي الثكنة الأول.';
+  modal.className = 'modal sheet';
+  modal.innerHTML = `
+    <div class="sheet-card">
+      <div class="sheet-handle"></div>
+      <div class="sheet-title">
+        <h2 class="modal-title">${p.target.name}</h2>
+        <span class="pill ${chanceCls}">${chanceText}</span>
+      </div>
+      <div class="vs-row">
+        <div class="vs-cell">
+          <span class="vs-label">جيشك</span>
+          <span class="vs-value"><bdi dir="ltr">${nf(p.power.low)}–${nf(p.power.high)}</bdi></span>
+          <span class="vs-sub"><bdi dir="ltr">${nf(p.army)}</bdi> جندي</span>
+        </div>
+        <div class="vs-sep">ضد</div>
+        <div class="vs-cell">
+          <span class="vs-label">دفاعهم</span>
+          <span class="vs-value"><bdi dir="ltr">${nf(p.target.power)}</bdi></span>
+          <span class="vs-sub">${p.target.profile || ''}</span>
+        </div>
+      </div>
+      <p class="sheet-meta">${advice}</p>
+      <div class="forecast-row">
+        <span class="forecast-label">لو كسبت</span>
+        <span class="forecast-value">خسائر ~<bdi dir="ltr">${nf(p.losses.win)}</bdi> جندي</span>
+      </div>
+      <div class="forecast-row">
+        <span class="forecast-label">لو خسرت</span>
+        <span class="forecast-value">خسائر ~<bdi dir="ltr">${nf(p.losses.lose)}</bdi> جندي</span>
+      </div>
+      ${loot ? `<div class="loot-row" style="margin-top:10px">${loot}</div>` : ''}
+      <div class="sheet-actions">
+        <button class="btn primary wide" data-confirm-attack="${p.target.id}">ابدأ الهجوم</button>
+        <button class="btn ghost wide" id="close-sheet">بعدين</button>
+      </div>
+    </div>`;
+  $('#close-sheet').onclick = closeModal;
+  modal.onclick = (event) => { if (event.target === modal) closeModal(); };
+}
+
+async function runAttack(targetId) {
+  closeModal();
   try {
     const data = await api('/api/battle', 'POST', { targetId });
     applyState(data.state);
@@ -2743,7 +2807,7 @@ document.addEventListener('click', (event) => {
     renderReports();
     return;
   }
-  const target = event.target.closest('[data-build],[data-train],[data-attack],[data-hunt],[data-speedup],[data-qty],[data-quest],[data-starter],[data-starter-finish],[data-chapter],[data-chapter-finish],[data-event-goal],[data-achv],[data-spin],[data-skill],[data-recruit],[data-tile],[data-occupy],[data-release],[data-scout],[data-pvp],[data-hero],[data-help],[data-research],[data-traps],[data-support],[data-recall],[data-screen-jump],[data-open],[data-open-hero],.tab');
+  const target = event.target.closest('[data-build],[data-train],[data-attack],[data-hunt],[data-speedup],[data-qty],[data-quest],[data-starter],[data-starter-finish],[data-chapter],[data-chapter-finish],[data-confirm-attack],[data-event-goal],[data-achv],[data-spin],[data-skill],[data-recruit],[data-tile],[data-occupy],[data-release],[data-scout],[data-pvp],[data-hero],[data-help],[data-research],[data-traps],[data-support],[data-recall],[data-screen-jump],[data-open],[data-open-hero],.tab');
   if (!target) return;
 
   if (target.dataset.build) sfx('build');
@@ -2776,6 +2840,7 @@ document.addEventListener('click', (event) => {
   if (target.dataset.starterFinish) return doStarterFinish();
   if (target.dataset.chapter) return doChapter(target.dataset.chapter);
   if (target.dataset.chapterFinish) return doChapterFinish();
+  if (target.dataset.confirmAttack) return runAttack(target.dataset.confirmAttack);
   if (target.dataset.eventGoal) return doEventGoal();
   if (target.dataset.achv) return doAchievement(target.dataset.achv);
   if (target.dataset.skill) return upgradeSkill(currentHeroKey, target.dataset.skill);

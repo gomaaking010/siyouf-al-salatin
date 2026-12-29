@@ -2105,3 +2105,19 @@ main { padding: 0 16px 24px; }
   line-height: 1.7;
   color: var(--muted);
 }
+
+/* معاينة الهجوم: فرصة الفوز والخسائر المتوقعة قبل ما الجيش يمشي */
+.vs-sub { display: block; font-size: 10.5px; color: var(--muted); margin-top: 2px; }
+.forecast-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 8px 10px;
+  border-radius: 10px;
+  background: rgba(255, 255, 255, 0.03);
+  border: 1px solid var(--line-soft);
+  margin-bottom: 6px;
+  font-size: 12px;
+}
+.forecast-label { color: var(--muted); }
+.forecast-value { font-weight: 700; font-variant-numeric: tabular-nums; }
