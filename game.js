@@ -1400,6 +1400,7 @@ function getState(db, accountId) {
             level: skillLevel,
             max,
             percent: Math.round((skill.perLevel || 0) * skillLevel * 100),
+            nextPercent: Math.round((skill.perLevel || 0) * Math.min(max, skillLevel + 1) * 100),
             effect: skill.effect || 'attack',
             cost: heroSkillCost(skillLevel),
             maxed: skillLevel >= max,
