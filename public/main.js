@@ -1494,7 +1494,7 @@ const finishedJobs = new Set();
 function celebrate() {
   const wrap = document.createElement('div');
   wrap.className = 'confetti';
-  for (let i = 0; i < 18; i++) {
+  for (let i = 0; i < 26; i++) {
     const piece = document.createElement('span');
     piece.style.setProperty('--x', (Math.random() * 2 - 1).toFixed(2));
     piece.style.setProperty('--delay', (Math.random() * 0.35).toFixed(2) + 's');

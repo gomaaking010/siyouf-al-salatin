@@ -1412,12 +1412,12 @@ main { padding: 0 16px 24px; }
 .confetti span {
   position: absolute;
   left: 50%;
-  top: 42%;
-  width: 7px;
-  height: 7px;
+  top: 38%;
+  width: 11px;
+  height: 11px;
   border-radius: 2px;
   background: linear-gradient(180deg, #f7e2a6, #c8912f);
-  animation: confetti-fly 1.5s ease-out var(--delay, 0s) forwards;
+  animation: confetti-fly 1.7s cubic-bezier(0.25, 0.7, 0.4, 1) var(--delay, 0s) forwards;
 }
 .confetti span:nth-child(3n) { background: linear-gradient(180deg, #b7e0a8, #4f8a3a); }
 .confetti span:nth-child(3n+1) { background: linear-gradient(180deg, #f6c7a8, #b5562c); }
@@ -1425,6 +1425,6 @@ main { padding: 0 16px 24px; }
   0% { opacity: 1; transform: translate(-50%, 0) scale(1) rotate(0); }
   100% {
     opacity: 0;
-    transform: translate(calc(-50% + var(--x, 0) * 160px), 260px) scale(0.6) rotate(var(--spin, 180deg));
+    transform: translate(calc(-50% + var(--x, 0) * 240px), 320px) scale(0.55) rotate(var(--spin, 180deg));
   }
 }
