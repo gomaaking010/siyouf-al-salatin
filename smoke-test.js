@@ -365,6 +365,18 @@ const findJob = (s, kind) => s.jobs.find((j) => j.kind === kind);
   const inAlly = await state(token);
   check('قائمة التحالفات مش ظاهرة للمنضم', inAlly.world.alliances === null, inAlly.world.alliances);
 
+  // كاش الملفات الثابتة: ETag و ٣٠٤
+  {
+    const first = await fetch(BASE + '/main.js');
+    const etag = first.headers.get('etag');
+    check('الملفات الثابتة ليها ETag', !!etag, etag);
+    check('كاش الأصول بيسمح بالتحميل من الكاش', /max-age=\d+/.test(first.headers.get('cache-control') || ''), first.headers.get('cache-control'));
+    const second = await fetch(BASE + '/main.js', { headers: { 'if-none-match': etag } });
+    check('إعادة الطلب بنفس ETag بترجع ٣٠٤', second.status === 304, second.status);
+    const html = await fetch(BASE + '/');
+    check('صفحة HTML ما تتكاشش طويل', (html.headers.get('cache-control') || '').includes('no-cache'), html.headers.get('cache-control'));
+  }
+
   // معاينة الهجوم قبل ما الجيش يمشي
   const tgtState = await state(token);
   const tgt = tgtState.targets && tgtState.targets[0];

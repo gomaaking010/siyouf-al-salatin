@@ -86,16 +86,32 @@ function serveStatic(req, res, pathname) {
     res.writeHead(403).end('forbidden');
     return;
   }
-  fs.readFile(filePath, (err, data) => {
-    if (err) {
+  fs.stat(filePath, (statErr, stat) => {
+    if (statErr || !stat.isFile()) {
       res.writeHead(404, { 'content-type': 'text/plain; charset=utf-8' }).end('not found');
       return;
     }
-    res.writeHead(200, {
-      'content-type': MIME[path.extname(filePath)] || 'application/octet-stream',
-      'cache-control': 'no-cache',
+    // ETag بسيط من وقت التعديل والحجم: المتصفح بيسأل، والسيرفر بيرد ٣٠٤ من غير ما يبعت الملف تاني
+    const etag = 'W/"' + stat.mtimeMs.toString(36) + '-' + stat.size.toString(36) + '"';
+    if (req.headers['if-none-match'] === etag) {
+      res.writeHead(304, { etag, 'cache-control': 'public, max-age=300' }).end();
+      return;
+    }
+    fs.readFile(filePath, (err, data) => {
+      if (err) {
+        res.writeHead(404, { 'content-type': 'text/plain; charset=utf-8' }).end('not found');
+        return;
+      }
+      const ext = path.extname(filePath);
+      const isHtml = ext === '.html' || pathname === '/';
+      res.writeHead(200, {
+        'content-type': MIME[ext] || 'application/octet-stream',
+        etag,
+        // الصفحة نفسها بتتأكد كل مرة، والملفات الثابتة بتتكاش ٥ دقايق
+        'cache-control': isHtml ? 'no-cache' : 'public, max-age=300',
+      });
+      res.end(data);
     });
-    res.end(data);
   });
 }
 

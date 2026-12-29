@@ -969,7 +969,7 @@ function claimQuest(db, accountId, key) {
   const day = todayKey();
   const row = db.prepare('SELECT * FROM quests WHERE account_id = ? AND day = ? AND key = ?')
     .get(accountId, day, key);
-  if (!row || row.progress < def.target) throw new GameError('المهمة لسه ما اكتملتش.');
+  if (!row || row.progress < def.target) throw new GameError('المهمة لسه ما اكتملتش — كمّل المطلوب الأول.');
   if (row.claimed) throw new GameError('خدت مكافأة المهمة دي خلاص.');
 
   db.prepare('UPDATE quests SET claimed = 1 WHERE account_id = ? AND day = ? AND key = ?')

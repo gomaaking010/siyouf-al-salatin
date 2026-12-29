@@ -202,7 +202,7 @@ function attackCity(db, attackerId, targetTile, troops) {
   const city = cityAt(db, targetTile);
   if (!city) throw new GameError('مفيش مدينة هنا.');
   if (city.id === attackerId) throw new GameError('مينفعش تهجم على مدينتك.');
-  if (shieldOf(db, city.id) > now) throw new GameError('المدينة دي محمية للاعبين الجدد.');
+  if (shieldOf(db, city.id) > now) throw new GameError('المدينة دي محمية للاعبين الجدد — استنى الحماية تخلص.');
   const running = db.prepare("SELECT id FROM marches WHERE attacker_id = ? AND status = 'marching'").get(attackerId);
   if (running) throw new GameError('عندك مسيرة في الطريق. استنى ترجع.');
 
@@ -402,7 +402,7 @@ function occupyField(db, accountId, tileIdValue) {
 
 function releaseField(db, accountId, tileIdValue) {
   const row = db.prepare('SELECT account_id FROM occupations WHERE tile_id = ?').get(tileIdValue);
-  if (!row || row.account_id !== accountId) throw new GameError('الحقل ده مش بتاعك.');
+  if (!row || row.account_id !== accountId) throw new GameError('الحقل ده مش بتاعك — مينفعش تسيبه.');
   db.prepare('DELETE FROM occupations WHERE tile_id = ?').run(tileIdValue);
   return { ok: true, message: 'سِبت الحقل.' };
 }
@@ -630,7 +630,7 @@ function createAlliance(db, accountId, name, tag) {
   if (!cleanName) throw new GameError('اكتب اسم التحالف.');
   if (myAlliance(db, accountId)) throw new GameError('انت في تحالف خلاص.');
   const exists = db.prepare('SELECT id FROM alliances WHERE tag = ?').get(cleanTag);
-  if (exists) throw new GameError('التاج ده مستخدم.');
+  if (exists) throw new GameError('التاج ده مستخدم — اختار تاج تاني.');
 
   const cost = CONFIG.economy.alliance.createCostDollars;
   const account = db.prepare('SELECT dollars FROM accounts WHERE id = ?').get(accountId);
@@ -651,7 +651,7 @@ function joinAlliance(db, accountId, tag) {
   if (!alliance) throw new GameError('مفيش تحالف بالتاج ده.');
   if (myAlliance(db, accountId)) throw new GameError('انت في تحالف خلاص.');
   const count = db.prepare('SELECT COUNT(*) AS n FROM alliance_members WHERE alliance_id = ?').get(alliance.id).n;
-  if (count >= CONFIG.economy.alliance.maxMembers) throw new GameError('التحالف مليان.');
+  if (count >= CONFIG.economy.alliance.maxMembers) throw new GameError('التحالف مليان — جرّب تحالف تاني من القائمة.');
   db.prepare('INSERT INTO alliance_members (account_id, alliance_id, role, joined_at) VALUES (?, ?, ?, ?)')
     .run(accountId, alliance.id, 'member', Date.now());
   return { ok: true, message: `دخلت تحالف ${alliance.name}.` };
