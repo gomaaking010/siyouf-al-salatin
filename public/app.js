@@ -53,6 +53,90 @@ function canAfford(cost) {
   return Object.entries(cost).every(([res, amount]) => (state.city[res] || 0) >= amount);
 }
 
+/* ---------- أصوات اللعبة (WebAudio، بدون ملفات خارجية) ---------- */
+let actx = null;
+let sfxOn = localStorage.getItem('sfx') !== 'off';
+function audioCtx() {
+  if (!sfxOn) return null;
+  try {
+    if (!actx) actx = new (window.AudioContext || window.webkitAudioContext)();
+  } catch (e) {
+    return null;
+  }
+  if (actx.state === 'suspended') actx.resume();
+  return actx;
+}
+function tone(freq, dur, type, gain, delay, slideTo) {
+  const ctx = audioCtx();
+  if (!ctx) return;
+  const t0 = ctx.currentTime + (delay || 0);
+  const osc = ctx.createOscillator();
+  const g = ctx.createGain();
+  osc.type = type || 'sine';
+  osc.frequency.setValueAtTime(freq, t0);
+  if (slideTo) osc.frequency.exponentialRampToValueAtTime(slideTo, t0 + dur);
+  g.gain.setValueAtTime(0.0001, t0);
+  g.gain.exponentialRampToValueAtTime(gain || 0.05, t0 + 0.012);
+  g.gain.exponentialRampToValueAtTime(0.0001, t0 + dur);
+  osc.connect(g).connect(ctx.destination);
+  osc.start(t0);
+  osc.stop(t0 + dur + 0.03);
+}
+function noiseBurst(dur, gain, delay) {
+  const ctx = audioCtx();
+  if (!ctx) return;
+  const t0 = ctx.currentTime + (delay || 0);
+  const frames = Math.floor(ctx.sampleRate * dur);
+  const buffer = ctx.createBuffer(1, frames, ctx.sampleRate);
+  const data = buffer.getChannelData(0);
+  for (let i = 0; i < frames; i++) data[i] = (Math.random() * 2 - 1) * (1 - i / frames);
+  const src = ctx.createBufferSource();
+  src.buffer = buffer;
+  const g = ctx.createGain();
+  g.gain.setValueAtTime(gain || 0.07, t0);
+  g.gain.exponentialRampToValueAtTime(0.0001, t0 + dur);
+  src.connect(g).connect(ctx.destination);
+  src.start(t0);
+}
+const SFX = {
+  tap: () => tone(540, 0.05, 'triangle', 0.025),
+  build: () => {
+    tone(320, 0.11, 'triangle', 0.045);
+    tone(480, 0.14, 'triangle', 0.04, 0.08);
+  },
+  train: () => {
+    tone(220, 0.09, 'square', 0.03);
+    tone(330, 0.1, 'square', 0.026, 0.07);
+  },
+  clash: () => {
+    noiseBurst(0.28, 0.075, 0);
+    tone(140, 0.24, 'sawtooth', 0.05, 0, 70);
+  },
+  win: () => [523, 659, 784, 1047].forEach((f, i) => tone(f, 0.22, 'triangle', 0.05, i * 0.1)),
+  lose: () => [392, 330, 262].forEach((f, i) => tone(f, 0.26, 'sine', 0.05, i * 0.12)),
+  coin: () => {
+    tone(880, 0.06, 'square', 0.026);
+    tone(1320, 0.08, 'square', 0.022, 0.05);
+  }
+};
+function sfx(name) {
+  const fn = SFX[name];
+  if (fn) {
+    try {
+      fn();
+    } catch (e) {
+      /* الصوت مش أساسي */
+    }
+  }
+}
+function toggleSfx() {
+  sfxOn = !sfxOn;
+  localStorage.setItem('sfx', sfxOn ? 'on' : 'off');
+  if (sfxOn) sfx('coin');
+  toast(sfxOn ? 'الصوت شغال' : 'الصوت مقفول');
+  render();
+}
+
 function toast(message, isError) {
   const el = $('#toast');
   el.textContent = message;
@@ -793,7 +877,18 @@ function renderMore() {
     </div>
 
     <div class="card" style="margin-bottom:12px">
+      <div class="section-head" style="margin:0 0 8px"><h2>الصوت</h2>
+        <button class="btn ghost small" id="sfx-toggle">${localStorage.getItem('sfx') === 'off' ? 'شغّل الصوت' : 'اقفل الصوت'}</button></div>
+      <span class="build-lvl">أصوات قصيرة للأزرار والترقية والمعارك، بتتولّد في المتصفح بدون ملفات.</span>
+    </div>
+
+    <div class="card" style="margin-bottom:12px">
       <div class="section-head" style="margin:0 0 8px"><h2>الدفاعات</h2><span class="hint">السور مستوى ${defense.wallLevel} · الأبراج ${defense.towerLevel}</span></div>
+      <div class="def-row">
+        <div class="def-tile"><img src="/art/def-wall.jpg" alt="السور"><span>السور ${defense.wallLevel}</span></div>
+        <div class="def-tile"><img src="/art/def-tower.jpg" alt="الأبراج"><span>الأبراج ${defense.towerLevel}</span></div>
+        <div class="def-tile"><img src="/art/def-trap.jpg" alt="فخاخ"><span>${nf(defense.traps)} فخ</span></div>
+      </div>
       <div class="stats" style="margin-bottom:8px">
         <span>دفاع السور +${defense.wallBonusPercent}%</span>
         <span>قوة الأبراج +${nf(defense.towerPower)}</span>
@@ -1165,14 +1260,18 @@ function playBattleScene(report, done) {
   const sent = report.sent || {};
   const total = Object.values(sent).reduce((a, b) => a + b, 0) || 1;
   const rows = (type, count) => {
-    const blocks = Math.max(0, Math.min(6, Math.round((count / total) * 6)));
-    if (!blocks) return '';
-    return `<div class="unit-row">${`<img class="unit-sprite" src="/art/unit-${type}.jpg" alt="">`.repeat(blocks)}</div>`;
+    const n = Math.max(0, Math.min(6, Math.round((count / total) * 6)));
+    if (!n) return '';
+    return `<div class="unit-row">${`<img class="unit-sprite" src="/art/unit-${type}.jpg" alt="">`.repeat(n)}</div>`;
   };
+  const enemyDensity = Math.max(
+    2,
+    Math.min(4, Math.round(((report.defensePower || 1) / Math.max(1, report.attackPower || 1)) * 3) || 2)
+  );
   const overlay = document.createElement('div');
   overlay.className = 'battle-overlay';
   overlay.innerHTML = `
-    <div class="battle-stage">
+    <div class="battle-stage ${report.win ? 'is-win' : 'is-lose'}">
       <div class="battle-title">${report.targetName}</div>
       <div class="battle-side mine">
         <span class="battle-side-label">جيشك</span>
@@ -1182,18 +1281,32 @@ function playBattleScene(report, done) {
       <div class="battle-side theirs">
         <span class="battle-side-label">العدو</span>
         ${['infantry', 'archer', 'cavalry']
-          .map((type) => `<div class="unit-row">${`<img class="unit-sprite" src="/art/unit-${type}.jpg" alt="">`.repeat(3)}</div>`)
+          .map(
+            (type) =>
+              `<div class="unit-row">${`<img class="unit-sprite" src="/art/unit-${type}.jpg" alt="">`.repeat(enemyDensity)}</div>`
+          )
           .join('')}
       </div>
       <div class="battle-damage" dir="ltr">-${nf(report.lostTotal || 0)}</div>
+      <div class="battle-stamp">${report.win ? 'انتصار' : 'هزيمة'}</div>
+      <div class="battle-flash"></div>
       <div class="battle-ground"></div>
     </div>`;
   document.body.appendChild(overlay);
+  const stage = overlay.querySelector('.battle-stage');
+  const stamp = overlay.querySelector('.battle-stamp');
   requestAnimationFrame(() => overlay.classList.add('show'));
+  setTimeout(() => sfx('clash'), 680);
+  setTimeout(() => {
+    stage.classList.add('impact');
+    sfx(report.win ? 'win' : 'lose');
+  }, 900);
+  setTimeout(() => stamp.classList.add('show'), 1250);
+  setTimeout(() => overlay.classList.remove('show'), 2150);
   setTimeout(() => {
     overlay.remove();
     done();
-  }, 1700);
+  }, 2450);
 }
 
 function showBattleModal(report) {
@@ -1265,6 +1378,11 @@ document.addEventListener('click', (event) => {
   const target = event.target.closest('[data-build],[data-train],[data-attack],[data-speedup],[data-qty],[data-quest],[data-tile],[data-occupy],[data-release],[data-scout],[data-pvp],[data-hero],[data-help],[data-research],[data-traps],[data-support],[data-recall],[data-screen-jump],[data-open],[data-open-hero],.tab');
   if (!target) return;
 
+  if (target.dataset.build) sfx('build');
+  else if (target.dataset.train) sfx('train');
+  else if (target.dataset.attack || target.dataset.pvp) sfx('tap');
+  else sfx('tap');
+
   if (target.dataset.tile) return openTile(target.dataset.tile);
   if (target.dataset.occupy) return doOccupy(target.dataset.occupy);
   if (target.dataset.release) return doRelease(target.dataset.release);
@@ -1320,6 +1438,11 @@ document.addEventListener('input', (event) => {
 });
 
 $('#wallet-btn').addEventListener('click', openTopup);
+document.addEventListener('click', (event) => {
+  if (event.target.closest('#sfx-toggle')) {
+    toggleSfx();
+  }
+});
 $('#start-btn').addEventListener('click', startGame);
 $('#name-input').addEventListener('keydown', (e) => {
   if (e.key === 'Enter') startGame();
