@@ -417,6 +417,16 @@ function trainSeconds(key, count, levels) {
   return Math.max(1, Math.round((TROOPS[key].seconds * count) / barracksSpeed(levels)));
 }
 
+// نهاية يوم الرياض (مش توقيت السيرفر) — الحدث اليومي بيقفل مع منتصف ليل الرياض
+function riyadhDayEnd(now = Date.now()) {
+  const parts = new Intl.DateTimeFormat('en-GB', {
+    timeZone: 'Asia/Riyadh', hour: '2-digit', minute: '2-digit', second: '2-digit', hour12: false,
+  }).formatToParts(new Date(now));
+  const get = (type) => Number((parts.find((p) => p.type === type) || {}).value || 0);
+  const elapsed = ((get('hour') % 24) * 3600 + get('minute') * 60 + get('second')) * 1000;
+  return now + (86400000 - elapsed);
+}
+
 function todayKey() {
   return new Intl.DateTimeFormat('en-CA', {
     timeZone: 'Asia/Riyadh', year: 'numeric', month: '2-digit', day: '2-digit',
@@ -659,6 +669,7 @@ function eventState(db, accountId, now = Date.now()) {
     reward: getNumberSetting(db, 'event_reward_dollars'),
     claimed,
     goal: eventGoalState(db, accountId, now),
+    endsAt: riyadhDayEnd(now),
     upcoming,
   };
 }
