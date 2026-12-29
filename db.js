@@ -167,6 +167,13 @@ CREATE TABLE IF NOT EXISTS alliance_wars (
   rewarded    INTEGER NOT NULL DEFAULT 0
 );
 
+CREATE TABLE IF NOT EXISTS war_points (
+  war_id      INTEGER NOT NULL,
+  account_id  TEXT NOT NULL,
+  points      INTEGER NOT NULL DEFAULT 0,
+  PRIMARY KEY (war_id, account_id)
+);
+
 CREATE TABLE IF NOT EXISTS supports (
   id         INTEGER PRIMARY KEY AUTOINCREMENT,
   from_id    TEXT NOT NULL,
@@ -245,6 +252,7 @@ const ID_TABLES = new Set([
   'alliance_messages',
   'marches',
   'alliance_wars',
+  'war_points',
   'supports',
 ]);
 

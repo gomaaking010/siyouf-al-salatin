@@ -181,6 +181,8 @@ const ECONOMY = {
     pointsPerWin: 10,
     pointsPerLoss: 2,
     winnerRewardDollars: 300,
+    contributionDollarPerPoint: 2,
+    contributionCapDollars: 200,
     supportLimitTroops: 300,
   },
 

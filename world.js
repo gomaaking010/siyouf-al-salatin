@@ -503,6 +503,12 @@ function addWarPoints(db, winnerAccountId, loserAccountId) {
   if (!war) return;
   const pair = [war.attacker_id, war.defender_id];
   if (!pair.includes(winnerAlliance.id) || !pair.includes(loserAlliance.id)) return;
+  const addPoints = (accountId, amount) => {
+    db.prepare('INSERT INTO war_points (war_id, account_id, points) VALUES (?, ?, ?) ON CONFLICT(war_id, account_id) DO UPDATE SET points = points + ?')
+      .run(war.id, accountId, amount, amount);
+  };
+  addPoints(winnerAccountId, CONFIG.economy.allianceWar.pointsPerWin);
+  addPoints(loserAccountId, CONFIG.economy.allianceWar.pointsPerLoss);
   if (winnerAlliance.id === war.attacker_id) {
     db.prepare('UPDATE alliance_wars SET score_a = score_a + ? WHERE id = ?').run(CONFIG.economy.allianceWar.pointsPerWin, war.id);
     db.prepare('UPDATE alliance_wars SET score_b = score_b + ? WHERE id = ?').run(CONFIG.economy.allianceWar.pointsPerLoss, war.id);
@@ -518,18 +524,23 @@ function settleWars(db, now = Date.now()) {
     db.prepare("UPDATE alliance_wars SET status = 'done' WHERE id = ?").run(war.id);
     if (war.rewarded) continue;
     const winnerId = war.score_a >= war.score_b ? war.attacker_id : war.defender_id;
-    const reward = CONFIG.economy.allianceWar.winnerRewardDollars;
+    const base = CONFIG.economy.allianceWar.winnerRewardDollars;
+    const perPoint = CONFIG.economy.allianceWar.contributionDollarPerPoint || 0;
+    const cap = CONFIG.economy.allianceWar.contributionCapDollars || 0;
     const members = db.prepare('SELECT account_id FROM alliance_members WHERE alliance_id = ?').all(winnerId);
     for (const member of members) {
+      const row = db.prepare('SELECT points FROM war_points WHERE war_id = ? AND account_id = ?').get(war.id, member.account_id);
+      const bonus = Math.min(cap, (row ? row.points : 0) * perPoint);
+      const reward = base + bonus;
       db.prepare('UPDATE accounts SET dollars = dollars + ? WHERE id = ?').run(reward, member.account_id);
       db.prepare('INSERT INTO wallet_log (account_id, ts, amount, source, note) VALUES (?, ?, ?, ?, ?)')
-        .run(member.account_id, now, reward, 'war', 'مكافأة حرب التحالفات');
+        .run(member.account_id, now, reward, 'war', bonus > 0 ? `مكافأة حرب التحالفات + ${bonus} على مساهمتك` : 'مكافأة حرب التحالفات');
     }
     db.prepare('UPDATE alliance_wars SET rewarded = 1 WHERE id = ?').run(war.id);
   }
 }
 
-function warState(db, allianceId) {
+function warState(db, allianceId, accountId = null) {
   const war = activeWarFor(db, allianceId);
   if (!war) {
     const last = db
@@ -538,8 +549,17 @@ function warState(db, allianceId) {
     if (!last) return null;
     const opponentId = last.attacker_id === allianceId ? last.defender_id : last.attacker_id;
     const opponent = db.prepare('SELECT name, tag FROM alliances WHERE id = ?').get(opponentId);
+    const topRows = db
+      .prepare('SELECT w.account_id, w.points, a.name FROM war_points w LEFT JOIN accounts a ON a.id = w.account_id WHERE w.war_id = ? ORDER BY w.points DESC LIMIT 5')
+      .all(last.id);
+    const mineRow = accountId
+      ? db.prepare('SELECT points FROM war_points WHERE war_id = ? AND account_id = ?').get(last.id, accountId)
+      : null;
     return {
       active: false,
+      id: last.id,
+      top: topRows.map((r) => ({ name: r.name || 'عضو', points: r.points })),
+      minePoints: mineRow ? mineRow.points : 0,
       opponent: opponent ? { name: opponent.name, tag: opponent.tag } : null,
       myScore: last.attacker_id === allianceId ? last.score_a : last.score_b,
       theirScore: last.attacker_id === allianceId ? last.score_b : last.score_a,
@@ -548,8 +568,17 @@ function warState(db, allianceId) {
   }
   const opponentId = war.attacker_id === allianceId ? war.defender_id : war.attacker_id;
   const opponent = db.prepare('SELECT name, tag FROM alliances WHERE id = ?').get(opponentId);
+  const topRows = db
+    .prepare('SELECT w.account_id, w.points, a.name FROM war_points w LEFT JOIN accounts a ON a.id = w.account_id WHERE w.war_id = ? ORDER BY w.points DESC LIMIT 5')
+    .all(war.id);
+  const mineRow = accountId
+    ? db.prepare('SELECT points FROM war_points WHERE war_id = ? AND account_id = ?').get(war.id, accountId)
+    : null;
   return {
     active: true,
+    id: war.id,
+    top: topRows.map((r) => ({ name: r.name || 'عضو', points: r.points })),
+    minePoints: mineRow ? mineRow.points : 0,
     opponent: opponent ? { name: opponent.name, tag: opponent.tag } : null,
     myScore: war.attacker_id === allianceId ? war.score_a : war.score_b,
     theirScore: war.attacker_id === allianceId ? war.score_b : war.score_a,
@@ -797,7 +826,7 @@ function worldState(db, accountId) {
 
   settleWars(db, now);
   const leaderboardState = leaderboard(db, accountId);
-  const allianceWar = alliance ? warState(db, alliance.id) : null;
+  const allianceWar = alliance ? warState(db, alliance.id, accountId) : null;
   const mySupport = db
     .prepare('SELECT troops FROM supports WHERE from_id = ?')
     .all(accountId)

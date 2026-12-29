@@ -383,6 +383,17 @@ const findJob = (s, kind) => s.jobs.find((j) => j.kind === kind);
   check('لفّة تانية في نفس اليوم بترفض', spin2.status === 400, spin2.data.error);
   check('العجلة بقت مقفولة في الستيت', (await state(token)).spin.available === false, (await state(token)).spin);
 
+  // مساهمة أعضاء الحرب: هجوم من تحالف الخصم بيسجّل نقاط
+  const myTileNow = (await state(token)).world.map.myTileId;
+  const warAttack = await call('/api/pvp/attack', { method: 'POST', token: token3, body: { tileId: myTileNow } });
+  check('هجوم من تحالف الخصم', warAttack.status === 200, warAttack.data.message || warAttack.data.error);
+  rawWorld.prepare("UPDATE marches SET arrive_at = ? WHERE status = 'marching'").run(Date.now() - 1000);
+  await state(token);
+  await state(token3);
+  const warStateAfter = (await state(token)).world.war;
+  check('الحرب بتعرض أعلى مساهمين', Array.isArray(warStateAfter.top) && warStateAfter.top.length >= 1, warStateAfter.top);
+  check('مساهمتك محسوبة', typeof warStateAfter.minePoints === 'number' && warStateAfter.minePoints >= 0, warStateAfter.minePoints);
+
   const health = await call('/api/health');
   check('فحص الصحة شغال', health.status === 200 && health.data.ok === true);
 
