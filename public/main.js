@@ -741,8 +741,10 @@ function renderCity() {
         if (el) el.classList.remove('levelup');
       }, 1600);
     }
-    return `<button class="hotspot ${b.busy ? 'busy' : ''} ${levelled ? 'levelup' : ''}" style="left:${spot.x}%;top:${spot.y}%" data-open="${b.key}">
+    const ready = !b.busy && !b.maxed && !b.locked && b.nextCost && canAfford(b.nextCost);
+    return `<button class="hotspot ${b.busy ? 'busy' : ''} ${levelled ? 'levelup' : ''} ${ready ? 'ready' : ''}" style="left:${spot.x}%;top:${spot.y}%" data-open="${b.key}">
         <span class="badge">${b.level}</span>
+        ${ready ? '<span class="ready-dot"></span>' : ''}
         <span class="hlabel">${b.name}</span>
       </button>`;
   }).join('');
@@ -1086,9 +1088,10 @@ function renderMap() {
         const myTag = w.alliance && w.alliance.tag;
         const allied = myTag && t.city.tag === myTag && !t.city.mine;
         const cls = t.city.mine ? 'city mine' : allied ? 'city allied' : 'city enemy';
+        const shortName = t.city.name.length > 11 ? `${t.city.name.slice(0, 10)}…` : t.city.name;
         const label = t.city.mine
           ? 'مدينتك'
-          : `${t.city.name}${t.city.tag ? ` [${t.city.tag}]` : ''}`;
+          : `${shortName}${t.city.tag ? ` [${t.city.tag}]` : ''}`;
         const banner =
           t.city.mine && w.alliance
             ? `<img class="marker-banner" src="${bannerFor(w.alliance.tag + w.alliance.name)}" alt="">`
