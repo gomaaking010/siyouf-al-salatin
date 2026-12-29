@@ -520,6 +520,20 @@ function jobBlock(job) {
     </div>`;
 }
 
+const CITY_CHRONICLES = [
+  { min: 1, text: 'حفنة بيوت حول قلعة طينية. الجيران لسه ميعرفوكش.' },
+  { min: 3, text: 'سوق صغير بقى يقف عليه تجار من القرى.' },
+  { min: 5, text: 'إمارة بحق: أسوار وأبراج واسم بيتذكر في الطرق.' },
+  { min: 8, text: 'السلطان سمع عنك، وأعداؤك بقوا أكتر من أصدقائك.' },
+  { min: 10, text: 'على باب الإمارة الكبيرة. الأقاليم بتبعت لك رسل بدل جيوش.' },
+];
+
+function cityChronicle(level) {
+  let line = CITY_CHRONICLES[0];
+  for (const row of CITY_CHRONICLES) if (level >= row.min) line = row;
+  return line.text;
+}
+
 function renderCity() {
   const castle = state.buildings.find((b) => b.key === 'castle');
   const jobs = state.jobs;
@@ -736,6 +750,7 @@ function renderCity() {
 
   $('#screen').innerHTML = `
     <div class="section-head"><h2>المدينة</h2><span class="hint">القلعة مستوى ${castle.level}</span></div>
+    <p class="chronicle">${cityChronicle(castle.level)}</p>
     <div class="city-scene">
       <img class="scene-img" src="/art/${tierArt}" alt="مدينتك" fetchpriority="high">
       ${hotspots}
@@ -1073,7 +1088,9 @@ function renderMap() {
     <div class="section-head"><h2>الخريطة</h2><span class="hint">حقولك ${w.map.fieldsUsed}/${w.map.maxFields}</span></div>
     ${marches}
     <div class="world-map">
-      <img class="map-img" src="/art/world-map.jpg" alt="خريطة العالم" loading="lazy">
+      <img class="map-img" src="/art/worldmap-v2.jpg" alt="خريطة العالم" loading="lazy">
+      <span class="map-vignette"></span>
+      <span class="map-compass"><b>N</b></span>
       ${markers}
     </div>
     <div class="map-legend">
@@ -1940,7 +1957,7 @@ function showGift() {
   modal.innerHTML = `
     <div class="modal-card gift-card">
       <h2 class="modal-title">هدية البداية</h2>
-      <p class="modal-sub">حاجة واحدة بس، أول دخول. استلمها وابدأ.</p>
+      <p class="modal-sub">إمارتك لسه حفنة بيوت، والسلطان بعت لك أول عتاد. استلمه، وبعدها «خط البداية» هيوريك طريق الإمارة.</p>
       <div class="gift-list">${heroes}${rows}</div>
       <button class="btn primary wide" id="claim-gift" style="margin-top:14px">استلم الهدية</button>
     </div>`;
