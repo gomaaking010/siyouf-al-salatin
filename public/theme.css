@@ -2084,3 +2084,14 @@ main { padding: 0 16px 24px; }
   background: linear-gradient(160deg, #f2d18a, #c8912f); color: #1a1208;
   border-color: rgba(246, 217, 154, 0.6);
 }
+
+/* الأبطال: مقارنة القوة وعدّاد الحدث */
+.hero-best { font-size: 11px; color: #d9c398; margin: 0 0 8px; }
+.hero-best b { color: #ffe9b8; }
+.hero-best .hb-pct { color: #f2d18a; font-weight: 800; }
+.hero-bonus-bar {
+  height: 4px; border-radius: 999px; background: rgba(255, 244, 220, 0.07);
+  overflow: hidden; margin-top: 8px;
+}
+.hero-bonus-bar span { display: block; height: 100%; background: linear-gradient(90deg, #c8912f, #f2d18a); }
+.event-timer { display: block; margin-top: 4px; font-size: 10.5px; color: #f0c98a; }

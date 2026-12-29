@@ -677,6 +677,7 @@ function renderCity() {
         <div style="flex:1">
           <p class="build-name">${ev.title}</p>
           <span class="build-lvl">${ev.desc}</span>
+          ${ev.endsAt ? `<span class="event-timer">بينتهي بعد <b data-countdown="${ev.endsAt}">${fmtTime(Math.max(0, Math.round((ev.endsAt - Date.now()) / 1000)))}</b></span>` : ''}
         </div>
       </div>
       ${goalBlock}
@@ -1016,10 +1017,14 @@ function renderArmy() {
     </div>`;
 
   const heroes = state.heroes || [];
+  const heroesSorted = [...heroes].sort((a, b) => b.bonusPercent - a.bonusPercent || b.level - a.level);
+  const bestHero = heroesSorted[0] || null;
+  const bestBonus = bestHero ? Math.max(1, bestHero.bonusPercent) : 1;
   const heroesHtml = heroes.length
     ? `<div class="section-head" style="margin-top:14px"><h2>الأبطال</h2><span class="hint">${heroes.length}</span></div>
+       ${bestHero ? `<p class="hero-best">أقوى بطل عندك: <b>${bestHero.name}</b> <span class="hb-pct" dir="ltr">+${bestHero.bonusPercent}%</span> هجوم للجيش كله</p>` : ''}
        <div class="hero-list">
-         ${heroes
+         ${heroesSorted
            .map(
              (h) => `
            <div class="card hero-unit">
@@ -1033,6 +1038,7 @@ function renderArmy() {
                  <span class="build-lvl">${RES_UNIT_NAMES[h.unit] || h.unit} · مستوى ${h.level}</span>
                </div>
              </div>
+             <div class="hero-bonus-bar"><span style="width:${Math.round((h.bonusPercent / bestBonus) * 100)}%"></span></div>
              <p class="troop-desc" style="margin:6px 0 0">${h.desc}</p>
              <div class="train-row" style="margin-top:8px">
                <span class="build-lvl" style="flex:1">مستوى ${h.level} · +${h.bonusPercent}% · خبرة ${nf(h.xp)}/${nf(h.xpForNext)}</span>
