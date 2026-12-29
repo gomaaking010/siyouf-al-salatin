@@ -2048,3 +2048,23 @@ main { padding: 0 16px 24px; }
   0%, 100% { transform: scale(1); opacity: .85; }
   50% { transform: scale(1.25); opacity: 1; }
 }
+
+/* تشكيلة الجيش */
+.comp-card { margin-bottom: 12px; }
+.comp-bar {
+  display: flex; height: 10px; border-radius: 999px; overflow: hidden;
+  background: rgba(255, 244, 220, 0.06); border: 1px solid rgba(226, 180, 92, 0.16);
+}
+.comp-seg.infantry { background: linear-gradient(180deg, #f2d18a, #c8912f); }
+.comp-seg.archer { background: linear-gradient(180deg, #b9d98a, #6f9a3a); }
+.comp-seg.cavalry { background: linear-gradient(180deg, #a8c6ea, #4b7fb5); }
+.comp-legend {
+  display: flex; flex-wrap: wrap; gap: 10px; margin-top: 8px; font-size: 11px; color: #d9c398;
+}
+.comp-legend i {
+  display: inline-block; width: 8px; height: 8px; border-radius: 2px; margin-inline-end: 4px;
+}
+.comp-legend i.infantry { background: #c8912f; }
+.comp-legend i.archer { background: #6f9a3a; }
+.comp-legend i.cavalry { background: #4b7fb5; }
+.comp-legend b { color: #ffe9b8; }

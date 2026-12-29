@@ -928,6 +928,33 @@ function renderArmy() {
   const training = state.jobs.filter((j) => j.kind === 'troops');
   const queue = training.length ? `<div class="card" style="margin-bottom:12px">${training.map(jobBlock).join('')}</div>` : '';
 
+  const comp = state.troops.map((t) => ({ key: t.key, name: t.name, count: t.count || 0 }));
+  const compTotal = comp.reduce((a, b) => a + b.count, 0);
+  const compTip = (() => {
+    if (!compTotal) return 'لسه مفيش جنود. ابدأ بمشاة — هما خط الدفاع الأول وأرخص تدريب.';
+    const missing = comp.find((c) => !c.count);
+    if (missing && missing.key === 'archer') return 'معندكش رماة. الرماة بيضربوا من بعيد وبيفيدوا ضد المشاة.';
+    if (missing && missing.key === 'cavalry') return 'معندكش فرسان. الفرسان بتكسر الرماة وبتوصل بسرعة.';
+    if (missing && missing.key === 'infantry') return 'معندكش مشاة. المشاة هي خط الدفاع اللي بيحمي الباقي.';
+    return 'تشكيلة متوازنة. لو بتواجه مشاة كتير، زوّد الرماة.';
+  })();
+  const compHtml = `
+    <div class="card comp-card">
+      <div class="section-head" style="margin:0 0 8px"><h2>تشكيلتك</h2><span class="hint">قوة ${nf(state.army.power)}</span></div>
+      <div class="comp-bar">
+        ${comp
+          .map(
+            (c) =>
+              `<span class="comp-seg ${c.key}" style="width:${compTotal ? (c.count / compTotal) * 100 : 0}%"></span>`
+          )
+          .join('')}
+      </div>
+      <div class="comp-legend">
+        ${comp.map((c) => `<span><i class="${c.key}"></i>${c.name} <b dir="ltr">${nf(c.count)}</b></span>`).join('')}
+      </div>
+      <p class="fine" style="margin-top:6px">${compTip}</p>
+    </div>`;
+
   const cards = state.troops
     .map((t) => {
       const qty = trainQty[t.key] || 1;
@@ -1049,6 +1076,7 @@ function renderArmy() {
       <div class="sum-item"><span class="sum-label">قوة الهجوم</span><span class="sum-value" style="color:var(--gold-2)">${nf(state.army.power)}</span></div>
     </div>
     ${queue}
+    ${compHtml}
     ${cards}
   `;
 }
