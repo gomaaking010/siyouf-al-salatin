@@ -1378,7 +1378,13 @@ function maybeSpotlight() {
   if (localStorage.getItem(SPOT_KEY)) return;
   if (document.querySelector('.tour-card') || document.querySelector('.spot-tip')) return;
   if (!localStorage.getItem(TOUR_KEY)) return; // الجولة بتتفتح بعد كارت الدليل
-  setTimeout(() => startSpotlight(false), 700);
+  // ما نفتحهاش لو اللاعب ساب المدينة أو فتح نافذة — مش هنقاطعه في نص شغل
+  setTimeout(() => {
+    if (screen !== 'city') return;
+    const modal = document.querySelector('#modal');
+    if (modal && !modal.classList.contains('hidden')) return;
+    startSpotlight(false);
+  }, 700);
 }
 
 function maybeTour() {
@@ -1468,6 +1474,7 @@ function renderSpotStep() {
     render();
   }
   setTimeout(() => {
+    if (!spotActive) return;
     const target = document.querySelector(step.sel);
     if (!target) {
       spotIndex += 1;
@@ -1475,6 +1482,7 @@ function renderSpotStep() {
     }
     target.scrollIntoView({ block: 'center' });
     setTimeout(() => {
+      if (!spotActive) return;
       const rect = target.getBoundingClientRect();
       const pad = 6;
       const hole = document.createElement('div');
@@ -1609,13 +1617,20 @@ function renderAlliance() {
               </div>`
                 )
                 .join('')}</div>`
-            : '<div class="empty" style="padding:12px">لسه مفيش تحالفات. ابدأ انت الأول وافتح تحالف باسمك — التكلفة ٥٠٠ دولار، وأول تحالف بيبقى له اسم في الساحة.</div>'
+            : `<div class="empty" style="padding:12px">لسه مفيش تحالفات. ابدأ انت الأول وافتح تحالف باسمك — التكلفة ٥٠٠ دولار، وأول تحالف بيبقى له اسم في الساحة.</div>
+               <button class="btn ghost wide" id="ally-refresh" style="margin-top:8px">حدّث القائمة</button>`
         }
         <div class="field-form" style="margin-top:10px">
           <input id="ally-join-tag" type="text" maxlength="5" placeholder="أو اكتب تاج التحالف">
           <button class="btn ghost wide" id="ally-join">انضم بالتاج</button>
         </div>
       </div>`;
+    const joinNow = $('#ally-join');
+    if (joinNow) joinNow.onclick = () => doAllianceJoin();
+    const refreshNow = $('#ally-refresh');
+    if (refreshNow) refreshNow.onclick = () => loadState(true);
+    const createBtn = $('#ally-create');
+    if (createBtn) createBtn.onclick = doAllianceCreate;
     return;
   }
 
@@ -1767,9 +1782,8 @@ function renderAlliance() {
   if (create) create.onclick = doAllianceCreate;
   const join = $('#ally-join');
   if (join) join.onclick = () => doAllianceJoin();
-  document.querySelectorAll('[data-ally-join]').forEach((btn) => {
-    btn.onclick = () => doAllianceJoin(btn.dataset.allyJoin);
-  });
+  const refresh = $('#ally-refresh');
+  if (refresh) refresh.onclick = () => loadState(true);
 }
 
 function renderMore() {
@@ -2890,7 +2904,7 @@ document.addEventListener('click', (event) => {
     renderReports();
     return;
   }
-  const target = event.target.closest('[data-build],[data-train],[data-attack],[data-hunt],[data-speedup],[data-qty],[data-quest],[data-starter],[data-starter-finish],[data-chapter],[data-chapter-finish],[data-confirm-attack],[data-event-goal],[data-achv],[data-spin],[data-skill],[data-recruit],[data-tile],[data-occupy],[data-release],[data-scout],[data-pvp],[data-hero],[data-help],[data-research],[data-traps],[data-support],[data-recall],[data-screen-jump],[data-open],[data-open-hero],.tab');
+  const target = event.target.closest('[data-build],[data-train],[data-attack],[data-hunt],[data-speedup],[data-qty],[data-quest],[data-starter],[data-starter-finish],[data-chapter],[data-chapter-finish],[data-confirm-attack],[data-event-goal],[data-achv],[data-spin],[data-skill],[data-recruit],[data-tile],[data-occupy],[data-release],[data-scout],[data-pvp],[data-hero],[data-help],[data-research],[data-traps],[data-support],[data-recall],[data-screen-jump],[data-open],[data-open-hero],[data-ally-join],.tab');
   if (!target) return;
 
   if (target.dataset.build) sfx('build');
@@ -2924,6 +2938,7 @@ document.addEventListener('click', (event) => {
   if (target.dataset.chapter) return doChapter(target.dataset.chapter);
   if (target.dataset.chapterFinish) return doChapterFinish();
   if (target.dataset.confirmAttack) return runAttack(target.dataset.confirmAttack);
+  if (target.dataset.allyJoin) return doAllianceJoin(target.dataset.allyJoin);
   if (target.dataset.eventGoal) return doEventGoal();
   if (target.dataset.achv) return doAchievement(target.dataset.achv);
   if (target.dataset.skill) return upgradeSkill(currentHeroKey, target.dataset.skill);
@@ -2946,6 +2961,8 @@ document.addEventListener('click', (event) => {
   if (target.classList.contains('tab')) {
     screen = target.dataset.screen;
     render();
+    // تبويب التحالف بيقرأ قائمة التحالفات من السيرفر، فبنحدّثها كل ما نفتحه
+    if (screen === 'alliance') loadState(true);
   }
 });
 
