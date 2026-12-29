@@ -551,6 +551,44 @@ function renderCity() {
         .join('')}
     </div>`;
 
+  const starterHtml = (() => {
+    const st = state.starterChain;
+    if (!st || !st.steps || !st.steps.length) return '';
+    if (st.finishClaimed) return '';
+    const pct = Math.round((st.doneCount / st.total) * 100);
+    const rows = st.steps
+      .map((step, i) => {
+        const ready = step.done && !step.claimed;
+        const rewards = Object.entries(step.reward || {})
+          .map(([res, v]) => `<bdi dir="ltr">${nf(v)}</bdi> ${RES_LABELS[res] || res}`)
+          .join(' · ');
+        return `
+        <div class="starter-step ${step.claimed ? 'done' : ready ? 'ready' : ''}">
+          <span class="ss-dot">${step.claimed ? '<svg class="ic"><use href="#icon-gem"/></svg>' : i + 1}</span>
+          <div class="ss-body">
+            <span class="ss-title">${step.title}</span>
+            ${step.claimed ? '<span class="ss-hint">تم ✓</span>' : ready ? `<span class="ss-hint">المكافأة: ${rewards}</span>` : `<span class="ss-hint">${step.hint}</span>`}
+            ${!step.claimed && !ready ? `<div class="bar" style="margin-top:6px"><span style="width:${Math.round((step.progress / step.target) * 100)}%"></span></div>` : ''}
+          </div>
+          ${ready ? `<button class="btn primary small" data-starter="${step.key}">استلم</button>` : `<span class="ss-count">${step.progress}/${step.target}</span>`}
+        </div>`;
+      })
+      .join('');
+    const finish = st.finishReady
+      ? `<button class="btn primary wide starter-finish-btn" data-starter-finish="1">افتح صندوق البداية · <bdi dir="ltr">${st.finish.dollars || 0}</bdi> دولار + موارد</button>`
+      : '';
+    return `
+    <div class="card starter-card">
+      <div class="section-head" style="margin:0 0 8px">
+        <h2>خط البداية</h2>
+        <span class="hint"><bdi dir="ltr">${st.doneCount}/${st.total}</bdi> خلصت</span>
+      </div>
+      <div class="bar starter-bar"><span style="width:${pct}%"></span></div>
+      <div class="starter-steps">${rows}</div>
+      ${finish}
+    </div>`;
+  })();
+
   const eventHtml = state.event
     ? `
     <div class="card event-card">
@@ -629,6 +667,7 @@ function renderCity() {
       <span class="scene-hint">دوس على أي مبنى عشان ترفّعه</span>
     </div>
     ${defStrip}
+    ${starterHtml}
     ${dailyHtml}
     ${eventHtml}
     ${questsHtml}
@@ -1678,6 +1717,29 @@ async function doQuest(key) {
   }
 }
 
+async function doStarter(key) {
+  try {
+    const data = await api('/api/starter/claim', 'POST', { key });
+    applyState(data.state);
+    toast(data.message);
+    sfx('coin');
+  } catch (err) {
+    toast(err.message, true);
+  }
+}
+
+async function doStarterFinish() {
+  try {
+    const data = await api('/api/starter/finish', 'POST', {});
+    applyState(data.state);
+    toast(data.message);
+    sfx('win');
+    celebrate();
+  } catch (err) {
+    toast(err.message, true);
+  }
+}
+
 async function doAttack(targetId) {
   try {
     const data = await api('/api/battle', 'POST', { targetId });
@@ -1874,7 +1936,7 @@ function tick() {
 // ---------- events ----------
 
 document.addEventListener('click', (event) => {
-  const target = event.target.closest('[data-build],[data-train],[data-attack],[data-speedup],[data-qty],[data-quest],[data-tile],[data-occupy],[data-release],[data-scout],[data-pvp],[data-hero],[data-help],[data-research],[data-traps],[data-support],[data-recall],[data-screen-jump],[data-open],[data-open-hero],.tab');
+  const target = event.target.closest('[data-build],[data-train],[data-attack],[data-speedup],[data-qty],[data-quest],[data-starter],[data-starter-finish],[data-tile],[data-occupy],[data-release],[data-scout],[data-pvp],[data-hero],[data-help],[data-research],[data-traps],[data-support],[data-recall],[data-screen-jump],[data-open],[data-open-hero],.tab');
   if (!target) return;
 
   if (target.dataset.build) sfx('build');
@@ -1897,6 +1959,8 @@ document.addEventListener('click', (event) => {
   if (target.dataset.screenJump) { screen = target.dataset.screenJump; render(); return; }
   if (target.dataset.help) return doHelp(Number(target.dataset.help));
   if (target.dataset.quest) return doQuest(target.dataset.quest);
+  if (target.dataset.starter) return doStarter(target.dataset.starter);
+  if (target.dataset.starterFinish) return doStarterFinish();
   if (target.dataset.build) return doBuild(target.dataset.build);
   if (target.dataset.train) return doTrain(target.dataset.train);
   if (target.dataset.attack) return doAttack(target.dataset.attack);
