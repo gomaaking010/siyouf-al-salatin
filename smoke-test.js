@@ -360,6 +360,11 @@ const findJob = (s, kind) => s.jobs.find((j) => j.kind === kind);
   const finishEarly = await call('/api/starter/finish', { method: 'POST', token: freshToken, body: {} });
   check('صندوق البداية مقفول قبل إتمام السلسلة', finishEarly.status === 400, finishEarly.data.error);
 
+  // قائمة التحالفات للاعب اللي مش في تحالف
+  check('قائمة التحالفات ظاهرة لغير المنضم', Array.isArray(freshState.world.alliances) && freshState.world.alliances.length >= 1, freshState.world.alliances);
+  const inAlly = await state(token);
+  check('قائمة التحالفات مش ظاهرة للمنضم', inAlly.world.alliances === null, inAlly.world.alliances);
+
   // معاينة الهجوم قبل ما الجيش يمشي
   const tgtState = await state(token);
   const tgt = tgtState.targets && tgtState.targets[0];
