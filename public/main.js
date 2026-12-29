@@ -1558,10 +1558,26 @@ function renderAlliance() {
         </div>
       </div>
       <div class="card">
-        <div class="section-head" style="margin:0 0 10px"><h2>انضم بتحالف</h2></div>
-        <div class="field-form">
-          <input id="ally-join-tag" type="text" maxlength="5" placeholder="اكتب تاج التحالف">
-          <button class="btn ghost wide" id="ally-join">انضم</button>
+        <div class="section-head" style="margin:0 0 10px"><h2>انضم بتحالف</h2><span class="hint">دوس على تحالف يناسبك</span></div>
+        ${
+          (w.alliances || []).length
+            ? `<div class="ally-browse">${w.alliances
+                .map(
+                  (a) => `
+              <div class="ally-browse-row">
+                <div class="ally-browse-main">
+                  <span class="ally-browse-name">${a.name}</span>
+                  <span class="ally-browse-meta"><bdi dir="ltr">${a.tag}</bdi> · <bdi dir="ltr">${nf(a.members)}</bdi> ${a.members === 1 ? 'عضو' : a.members === 2 ? 'عضوين' : a.members <= 10 ? 'أعضاء' : 'عضو'}</span>
+                </div>
+                <button class="btn primary small" data-ally-join="${a.tag}">انضم</button>
+              </div>`
+                )
+                .join('')}</div>`
+            : '<div class="empty" style="padding:12px">لسه مفيش تحالفات. ابدأ انت الأول وافتح تحالف باسمك — التكلفة ٥٠٠ دولار، وأول تحالف بيبقى له اسم في الساحة.</div>'
+        }
+        <div class="field-form" style="margin-top:10px">
+          <input id="ally-join-tag" type="text" maxlength="5" placeholder="أو اكتب تاج التحالف">
+          <button class="btn ghost wide" id="ally-join">انضم بالتاج</button>
         </div>
       </div>`;
     return;
@@ -1714,7 +1730,10 @@ function renderAlliance() {
   const create = $('#ally-create');
   if (create) create.onclick = doAllianceCreate;
   const join = $('#ally-join');
-  if (join) join.onclick = doAllianceJoin;
+  if (join) join.onclick = () => doAllianceJoin();
+  document.querySelectorAll('[data-ally-join]').forEach((btn) => {
+    btn.onclick = () => doAllianceJoin(btn.dataset.allyJoin);
+  });
 }
 
 function renderMore() {
@@ -2322,8 +2341,8 @@ function doAllianceCreate() {
   return post('/api/alliance/create', { name, tag });
 }
 
-function doAllianceJoin() {
-  const tag = $('#ally-join-tag').value.trim();
+function doAllianceJoin(tagArg) {
+  const tag = tagArg || $('#ally-join-tag').value.trim();
   return post('/api/alliance/join', { tag });
 }
 
