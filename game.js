@@ -382,7 +382,7 @@ function researchSeconds(key, level) {
 
 function researchBonuses(db, accountId) {
   const levels = researchRows(db, accountId);
-  const bonus = { production: 0, attack: 0, defense: 0, trainSpeed: 0, capacity: 0 };
+  const bonus = { production: 0, attack: 0, defense: 0, trainSpeed: 0, capacity: 0, build: 0, loot: 0 };
   for (const [key, level] of Object.entries(levels)) {
     const tree = RESEARCH_TREES[key];
     if (!tree || !level) continue;
@@ -393,7 +393,14 @@ function researchBonuses(db, accountId) {
       bonus.trainSpeed += tree.perLevel * level;
       bonus.capacity += 0.08 * level;
     }
+    if (tree.effect === 'drill') bonus.trainSpeed += tree.perLevel * level;
+    if (tree.effect === 'storage') bonus.capacity += tree.perLevel * level;
+    if (tree.effect === 'build') bonus.build += tree.perLevel * level;
+    if (tree.effect === 'loot') bonus.loot += tree.perLevel * level;
   }
+  // مفيش بناء أسرع من النص، ومفيش غنيمة أكتر من الضعف من البحث
+  bonus.build = Math.min(0.5, bonus.build);
+  bonus.loot = Math.min(1, bonus.loot);
   return bonus;
 }
 
@@ -756,6 +763,14 @@ function startResearch(db, accountId, key) {
   const levels = researchRows(db, accountId);
   const level = levels[key] || 0;
   if (level >= CONFIG.economy.research.maxLevel) throw new GameError('الفرع ده وصل أقصى مستوى.');
+  if (tree.requires) {
+    const need = tree.requires;
+    const have = levels[need.key] || 0;
+    if (have < need.level) {
+      const needTree = RESEARCH_TREES[need.key];
+      throw new GameError(`لازم ${needTree ? needTree.name : need.key} مستوى ${need.level} الأول.`);
+    }
+  }
   const busy = db.prepare("SELECT id FROM jobs WHERE account_id = ? AND kind = 'research'").get(accountId);
   if (busy) throw new GameError('فيه بحث شغّال. استنى يخلص.');
   payFor(db, accountId, researchCost(key, level));
@@ -984,19 +999,42 @@ function getState(db, accountId) {
         .filter((key) => HERO_DEFS[key])
         .map((key) => ({ key, ...HERO_DEFS[key] })),
     },
-    research: Object.entries(RESEARCH_TREES).map(([key, tree]) => {
-      const level = researchRows(db, accountId)[key] || 0;
+    research: (() => {
+      const levels = researchRows(db, accountId);
+      return Object.entries(RESEARCH_TREES).map(([key, tree]) => {
+        const level = levels[key] || 0;
+        const need = tree.requires || null;
+        const locked = !!need && (levels[need.key] || 0) < need.level;
+        return {
+          key,
+          name: tree.name,
+          desc: tree.desc,
+          icon: tree.icon || 'icon-gem',
+          level,
+          maxLevel: CONFIG.economy.research.maxLevel,
+          nextCost: level >= CONFIG.economy.research.maxLevel ? null : researchCost(key, level),
+          nextSeconds: level >= CONFIG.economy.research.maxLevel ? null : researchSeconds(key, level),
+          bonusPercent: Math.round(tree.perLevel * level * 100),
+          locked,
+          requireText: need
+            ? `${(RESEARCH_TREES[need.key] || {}).name || need.key} مستوى ${need.level}`
+            : null,
+          requireProgress: need ? levels[need.key] || 0 : null,
+        };
+      });
+    })(),
+    researchSummary: (() => {
+      const b = researchBonuses(db, accountId);
       return {
-        key,
-        name: tree.name,
-        desc: tree.desc,
-        level,
-        maxLevel: CONFIG.economy.research.maxLevel,
-        nextCost: level >= CONFIG.economy.research.maxLevel ? null : researchCost(key, level),
-        nextSeconds: level >= CONFIG.economy.research.maxLevel ? null : researchSeconds(key, level),
-        bonusPercent: Math.round(tree.perLevel * level * 100),
+        production: Math.round(b.production * 100),
+        attack: Math.round(b.attack * 100),
+        defense: Math.round(b.defense * 100),
+        trainSpeed: Math.round(b.trainSpeed * 100),
+        capacity: Math.round(b.capacity * 100),
+        build: Math.round(b.build * 100),
+        loot: Math.round(b.loot * 100),
       };
-    }),
+    })(),
     researchBonuses: {
       production: Math.round(researchBonus.production * 100),
       attack: Math.round(researchBonus.attack * 100),
@@ -1093,7 +1131,8 @@ function upgradeBuilding(db, accountId, key) {
   const cost = upgradeCost(key, level);
   payFor(db, accountId, cost);
   const event = eventForDay(now);
-  const speedFactor = event && event.buildTimeMultiplier ? event.buildTimeMultiplier : 1;
+  const buildResearch = researchBonuses(db, accountId).build || 0;
+  const speedFactor = (event && event.buildTimeMultiplier ? event.buildTimeMultiplier : 1) * (1 - buildResearch);
   const seconds = Math.max(1, Math.round(upgradeSeconds(key, level) * speedFactor));
   db.prepare('INSERT INTO jobs (account_id, kind, key, count, start_at, finish_at) VALUES (?, ?, ?, ?, ?, ?)')
     .run(accountId, 'building', key, 1, now, now + seconds * 1000);
@@ -1222,7 +1261,8 @@ function attack(db, accountId, targetId) {
   let loot = null;
   if (win) {
     const battleEvent = eventForDay(now);
-    const lootMultiplier = battleEvent && battleEvent.lootMultiplier ? battleEvent.lootMultiplier : 1;
+    const lootResearch = researchBonuses(db, accountId).loot || 0;
+    const lootMultiplier = (battleEvent && battleEvent.lootMultiplier ? battleEvent.lootMultiplier : 1) * (1 + lootResearch);
     loot = {};
     for (const res of RESOURCES) {
       const amount = (target.loot[res] || 0) * (0.85 + Math.random() * 0.3) * lootMultiplier;

@@ -283,7 +283,9 @@ const findJob = (s, kind) => s.jobs.find((j) => j.kind === kind);
   // ===== المرحلة التالتة =====
   s = await state(token);
   check('١١ مبنى (سور/أبراج/مستشفى)', s.buildings.length === 11, s.buildings.length);
-  check('٤ فروع بحث', s.research.length === 4, s.research.length);
+  check('١٠ فروع بحث', s.research.length === 10, s.research.length);
+  check('فروع البحث المقفولة موجودة', s.research.some((t) => t.locked && t.requireText), s.research.filter((t) => t.locked).length);
+  check('ملخص مكاسب البحث', s.researchSummary && typeof s.researchSummary.production === 'number', s.researchSummary);
   check('باقات الشحن ٣', s.topupPacks.length === 3, s.topupPacks.length);
   check('الدفاعات في الحالة', typeof s.defense.hospitalHealPercent === 'number' && typeof s.defense.traps === 'number', s.defense);
 
@@ -294,6 +296,10 @@ const findJob = (s, kind) => s.jobs.find((j) => j.kind === kind);
   const economy = resDone.data.state.research.find((r) => r.key === 'economy');
   check('البحث خلص ومستواه ١', economy.level === 1, economy);
   check('بونص البحث اتطبق', resDone.data.state.researchBonuses.production > 0, resDone.data.state.researchBonuses);
+
+  // فرع مقفول لازم يترفض قبل ما تفتح متطلباته
+  const lockedTry = await call('/api/research', { method: 'POST', token, body: { key: 'masonry' } });
+  check('فرع مقفول بيترفض', lockedTry.status === 400 && /محتاج|لازم/.test(lockedTry.data.error || ''), lockedTry.data);
 
   const traps = await call('/api/traps', { method: 'POST', token, body: { count: 10 } });
   check('صناعة ١٠ فخاخ', traps.status === 200 && traps.data.state.defense.traps === 10, traps.data.state && traps.data.state.defense);
