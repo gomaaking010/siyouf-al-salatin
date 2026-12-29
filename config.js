@@ -212,6 +212,15 @@ const STARTER_QUESTS = [
 // مكافأة إتمام السلسلة كلها
 const STARTER_FINISH = { dollars: 2, gold: 5000, food: 3000, wood: 3000 };
 
+// الفصل الجاي — أهداف بعد خط البداية، بتتحسب من حالة المملكة نفسها (مش محتاجة عدّاد جديد)
+const CHAPTER_TWO = [
+  { key: 'c-castle', title: 'قلعتك توصل مستوى ٣', hint: 'دوس على القلعة في المدينة ورقّيها — بتفتح مباني وحدود أعلى.', metric: 'castle', target: 3, reward: { gold: 2000, wood: 1200 } },
+  { key: 'c-army', title: 'جيشك يوصل ١٢٠ جندي', hint: 'الثكنة ← درّب مشاة ورماة وفرسان.', metric: 'army', target: 120, reward: { food: 2000, gold: 1500 } },
+  { key: 'c-wins', title: 'اكسب ٥ معارك', hint: 'المعارك ← «ابحث عن هدف» ← اهجم. المعسكرات أرخص هدف في الأول.', metric: 'wins', target: 5, reward: { gold: 2500 } },
+  { key: 'c-alliance', title: 'انضم لتحالف', hint: 'تبويب التحالف ← اختار تحالف مناسب وانضم.', metric: 'alliance', target: 1, reward: { gold: 1500, food: 1000 } },
+];
+const CHAPTER_TWO_FINISH = { dollars: 3, gold: 6000, food: 4000, wood: 4000 };
+
 // أوسمة دائمة على مستوى الحساب (مش يومية)
 const ACHIEVEMENTS = [
   { key: 'a-first-blood', title: 'أول دم', desc: 'اكسب أول معركة ليك.', stat: 'battles', target: 1, icon: 'icon-sword', reward: { dollars: 5 } },
@@ -350,4 +359,6 @@ module.exports = {
   achievements: ACHIEVEMENTS,
   spinPrizes: SPIN_PRIZES,
   starterFinish: STARTER_FINISH,
+  chapterTwo: CHAPTER_TWO,
+  chapterTwoFinish: CHAPTER_TWO_FINISH,
 };

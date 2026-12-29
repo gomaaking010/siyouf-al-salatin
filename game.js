@@ -248,6 +248,9 @@ const ACHIEVEMENTS = Object.fromEntries((CONFIG.achievements || []).map((a) => [
 
 const STARTER_QUESTS = Object.fromEntries((CONFIG.starterQuests || []).map((q) => [q.key, q]));
 const STARTER_FINISH = CONFIG.starterFinish || { dollars: 0 };
+const CHAPTER_TWO = CONFIG.chapterTwo || [];
+const CHAPTER_TWO_FINISH = CONFIG.chapterTwoFinish || {};
+const CHAPTER_DAY = 'chapter';
 
 const START_RESOURCES = { gold: 1500, food: 1200, wood: 900 };
 const START_TROOPS = { infantry: 24, archer: 6, cavalry: 0 };
@@ -860,6 +863,103 @@ function claimStarterFinish(db, accountId) {
     walletLog(db, accountId, STARTER_FINISH.dollars, 'starter', 'مكافأة إتمام سلسلة البداية');
   }
   return { ok: true, message: `خلصت سلسلة البداية. خدت ${STARTER_FINISH.dollars || 0} دولار وموارد كبيرة.` };
+}
+
+// ---------- الفصل الجاي: أهداف بعد خط البداية ----------
+
+function chapterMetrics(db, accountId, levels, army) {
+  const winsRow = db.prepare("SELECT COUNT(*) AS n FROM reports WHERE account_id = ? AND payload LIKE '%\"win\":true%'")
+    .get(accountId);
+  const allianceRow = db.prepare('SELECT 1 AS ok FROM alliance_members WHERE account_id = ?').get(accountId);
+  return {
+    castle: levels.castle || 1,
+    army: Object.values(army || {}).reduce((sum, n) => sum + n, 0),
+    wins: winsRow ? winsRow.n : 0,
+    alliance: allianceRow ? 1 : 0,
+  };
+}
+
+function chapterRows(db, accountId) {
+  const rows = db.prepare('SELECT key, progress, claimed FROM quests WHERE account_id = ? AND day = ?')
+    .all(accountId, CHAPTER_DAY);
+  return Object.fromEntries(rows.map((r) => [r.key, r]));
+}
+
+function chapterState(db, accountId, levels, army) {
+  if (!CHAPTER_TWO.length) return null;
+  const starter = starterState(db, accountId);
+  if (!starter.finishClaimed) return { active: false };
+  const metrics = chapterMetrics(db, accountId, levels || buildingLevels(db, accountId), army || troopCounts(db, accountId));
+  const rows = chapterRows(db, accountId);
+  const goals = CHAPTER_TWO.map((g) => {
+    const current = Math.min(g.target, metrics[g.metric] || 0);
+    const row = rows[g.key];
+    return {
+      key: g.key,
+      title: g.title,
+      hint: g.hint,
+      target: g.target,
+      progress: current,
+      done: current >= g.target,
+      claimed: !!(row && row.claimed),
+      reward: g.reward || {},
+    };
+  });
+  const doneCount = goals.filter((g) => g.claimed).length;
+  const allClaimed = goals.every((g) => g.claimed);
+  const finishRow = rows.__finish__;
+  return {
+    active: true,
+    goals,
+    doneCount,
+    total: goals.length,
+    next: goals.find((g) => !g.claimed) || null,
+    finish: CHAPTER_TWO_FINISH,
+    finishReady: allClaimed && !(finishRow && finishRow.claimed),
+    finishClaimed: !!(finishRow && finishRow.claimed),
+  };
+}
+
+function claimChapter(db, accountId, key) {
+  settle(db, accountId);
+  const def = CHAPTER_TWO.find((g) => g.key === key);
+  if (!def) throw new GameError('هدف مش معروف.');
+  const starter = starterState(db, accountId);
+  if (!starter.finishClaimed) throw new GameError('خلّص خط البداية الأول.');
+  const metrics = chapterMetrics(db, accountId, buildingLevels(db, accountId), troopCounts(db, accountId));
+  if ((metrics[def.metric] || 0) < def.target) throw new GameError('الهدف لسه ما اتحققش.');
+  const row = db.prepare('SELECT claimed FROM quests WHERE account_id = ? AND day = ? AND key = ?')
+    .get(accountId, CHAPTER_DAY, key);
+  if (row && row.claimed) throw new GameError('استلمت مكافأة الهدف ده قبل كده.');
+  db.prepare('INSERT INTO quests (account_id, day, key, progress, claimed) VALUES (?, ?, ?, ?, 1)')
+    .run(accountId, CHAPTER_DAY, key, def.target);
+  const reward = def.reward || {};
+  db.prepare('UPDATE cities SET gold = gold + ?, food = food + ?, wood = wood + ? WHERE account_id = ?')
+    .run(Math.floor(reward.gold || 0), Math.floor(reward.food || 0), Math.floor(reward.wood || 0), accountId);
+  return { ok: true, message: `استلمت مكافأة «${def.title}».` };
+}
+
+function claimChapterFinish(db, accountId) {
+  settle(db, accountId);
+  const starter = starterState(db, accountId);
+  if (!starter.finishClaimed) throw new GameError('خلّص خط البداية الأول.');
+  const rows = chapterRows(db, accountId);
+  const allClaimed = CHAPTER_TWO.every((g) => {
+    const row = rows[g.key];
+    return row && row.claimed;
+  });
+  if (!allClaimed) throw new GameError('لسه فيه أهداف في الفصل ما استلمتش.');
+  const finishRow = rows.__finish__;
+  if (finishRow && finishRow.claimed) throw new GameError('خدت مكافأة الفصل قبل كده.');
+  db.prepare('INSERT INTO quests (account_id, day, key, progress, claimed) VALUES (?, ?, ?, 1, 1)')
+    .run(accountId, CHAPTER_DAY, '__finish__');
+  db.prepare('UPDATE cities SET gold = gold + ?, food = food + ?, wood = wood + ? WHERE account_id = ?')
+    .run(Math.floor(CHAPTER_TWO_FINISH.gold || 0), Math.floor(CHAPTER_TWO_FINISH.food || 0), Math.floor(CHAPTER_TWO_FINISH.wood || 0), accountId);
+  if (CHAPTER_TWO_FINISH.dollars) {
+    db.prepare('UPDATE accounts SET dollars = dollars + ? WHERE id = ?').run(CHAPTER_TWO_FINISH.dollars, accountId);
+    walletLog(db, accountId, CHAPTER_TWO_FINISH.dollars, 'chapter', 'مكافأة إتمام الفصل الجاي');
+  }
+  return { ok: true, message: `خلصت الفصل الجاي. خدت ${CHAPTER_TWO_FINISH.dollars || 0} دولار وموارد.` };
 }
 
 function claimQuest(db, accountId, key) {
@@ -1527,6 +1627,7 @@ function getState(db, accountId) {
     nextRaidIn: nextRaid ? Math.max(0, Math.round((nextRaid - nowMs) / 1000)) : null,
     quests,
     starterChain: starter,
+    chapter: chapterState(db, accountId, levels, army),
     achievements,
     recruit: recruitState(db, accountId),
     stats: statsFor(db, accountId),
@@ -2234,6 +2335,9 @@ module.exports = {
   achievementsState,
   eventGoalState,
   claimStarterFinish,
+  chapterState,
+  claimChapter,
+  claimChapterFinish,
   starterState,
   claimStarterGift,
   upgradeHero,

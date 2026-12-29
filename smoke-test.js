@@ -81,10 +81,10 @@ const findJob = (s, kind) => s.jobs.find((j) => j.kind === kind);
   const gift = await call('/api/gift/claim', { method: 'POST', token, body: {} });
   check('استلام هدية البداية', gift.status === 200, gift.data);
   s = gift.data.state;
-  check('١٠٠ ألف ذهب في الهدية', s.city.gold >= 100000, s.city.gold);
-  check('٥٠ مليون طعام', s.city.food >= 50000000, s.city.food);
-  check('٢٠ مليون حديد', s.city.iron >= 20000000, s.city.iron);
-  check('١٠ مليون فضة', s.city.silver >= 10000000, s.city.silver);
+  check('١٢ ألف ذهب في الهدية', s.city.gold >= 12000, s.city.gold);
+  check('١٥ ألف طعام', s.city.food >= 15000, s.city.food);
+  check('٥ آلاف حديد في الهدية', s.city.iron >= 5000, s.city.iron);
+  check('فضة البداية أقل من سحب بطل', s.city.silver >= 1500 && s.city.silver < 2500, s.city.silver);
   check('البطلين اتضافوا', s.heroes.length === 2, s.heroes);
   check('قوة الجيش زادت بالأبطال', s.army.power > 342, s.army.power);
   const giftAgain = await call('/api/gift/claim', { method: 'POST', token, body: {} });
@@ -242,6 +242,14 @@ const findJob = (s, kind) => s.jobs.find((j) => j.kind === kind);
   check('إنشاء تحالف', allyCreate.status === 200 && allyCreate.data.state.world.alliance.tag === 'NKH', allyCreate.data.message);
   const allyJoin = await call('/api/alliance/join', { method: 'POST', token: token2, body: { tag: 'NKH' } });
   check('لاعب تاني انضم للتحالف', allyJoin.status === 200 && allyJoin.data.state.world.alliance.members.length === 2);
+  const allyWorld = allyJoin.data.state.world.alliance;
+  check(
+    'أعضاء التحالف معاهم قوة وترتيب التحالف',
+    allyWorld.members.every((m) => typeof m.power === 'number' && m.power > 0) &&
+      allyWorld.rank && allyWorld.rank.position === 1 && allyWorld.rank.total >= 1,
+    JSON.stringify({ members: allyWorld.members.map((m) => m.power), rank: allyWorld.rank })
+  );
+  check('سجل الحروب بيرجع مصفوفة', Array.isArray(allyWorld.history));
   const chat = await call('/api/alliance/chat', { method: 'POST', token, body: { text: 'السلام عليكم يا فرسان' } });
   check('رسالة في شات التحالف', chat.status === 200 && chat.data.state.world.alliance.messages.length === 1);
   const chat2 = await call('/api/alliance/chat', { method: 'POST', token: token2, body: { text: 'وعليكم السلام' } });
@@ -352,6 +360,29 @@ const findJob = (s, kind) => s.jobs.find((j) => j.kind === kind);
   const finishEarly = await call('/api/starter/finish', { method: 'POST', token: freshToken, body: {} });
   check('صندوق البداية مقفول قبل إتمام السلسلة', finishEarly.status === 400, finishEarly.data.error);
 
+  // الفصل الجاي بعد خط البداية
+  check('الفصل الجاي مقفول قبل إتمام خط البداية', freshState.chapter && freshState.chapter.active === false, freshState.chapter);
+  const chapterEarly = await call('/api/chapter/claim', { method: 'POST', token: freshToken, body: { key: 'c-castle' } });
+  check('استلام هدف الفصل قبل خط البداية بيترفض', chapterEarly.status === 400, chapterEarly.data.error);
+  {
+    const { DatabaseSync } = require('node:sqlite');
+    const raw = new DatabaseSync(TEST_DB);
+    const accId = raw.prepare('SELECT id FROM accounts WHERE token = ?').get(freshToken).id;
+    const starterKeys = ['s-build', 's-train', 's-research', 's-traps', 's-battle'];
+    for (const key of starterKeys) {
+      raw.prepare("INSERT INTO quests (account_id, day, key, progress, claimed) VALUES (?, 'starter', ?, 99, 1) ON CONFLICT DO NOTHING")
+        .run(accId, key);
+    }
+    raw.prepare("INSERT INTO quests (account_id, day, key, progress, claimed) VALUES (?, 'starter', '__finish__', 1, 1) ON CONFLICT DO NOTHING").run(accId);
+    raw.close();
+  }
+  const afterStarter = await state(freshToken);
+  check('الفصل الجاي بيظهر بعد إتمام خط البداية', !!(afterStarter.chapter && afterStarter.chapter.active === true && afterStarter.chapter.goals.length === 4), afterStarter.chapter);
+  const chapterNotDone = await call('/api/chapter/claim', { method: 'POST', token: freshToken, body: { key: 'c-castle' } });
+  check('هدف الفصل قبل تحقيقه بيترفض', chapterNotDone.status === 400, chapterNotDone.data.error);
+  const chapterFinishEarly = await call('/api/chapter/finish', { method: 'POST', token: freshToken, body: {} });
+  check('مكافأة الفصل قبل الأهداف بترفض', chapterFinishEarly.status === 400, chapterFinishEarly.data.error);
+
   // هدف الحدث اليومي
   const evState = await state(token);
   const goal0 = evState.event && evState.event.goal;
@@ -430,6 +461,24 @@ const findJob = (s, kind) => s.jobs.find((j) => j.kind === kind);
   const stats = (await state(token)).stats;
   check('الإحصاءات ظاهرة', !!stats && typeof stats.battles === 'number' && typeof stats.loot.gold === 'number', stats);
   check('الانتصارات مسجلة', stats.wins >= 1, stats.wins);
+
+  // مسارات التطوير
+  const st1 = await state(token);
+  check('مسارات التطوير ظاهرة', Array.isArray(st1.buildPaths) && st1.buildPaths.length > 0, st1.buildPaths && st1.buildPaths.length);
+  check('كل مبنى بيوري مكسب المستوى الجاي', Array.isArray(st1.buildings) && st1.buildings.every((b) => b.maxed || Array.isArray(b.gain)), 'gain');
+  check('قوة الدفاع محسوبة', typeof st1.defensePower === 'number' && st1.defensePower > 0, st1.defensePower);
+
+  // صيد الأهداف
+  const hunt = await call('/api/hunt', { method: 'POST', token, body: {} });
+  check('صيد الأهداف بيرجع قائمة', hunt.status === 200 && Array.isArray(hunt.data.picks), hunt.data.error || (hunt.data.picks && hunt.data.picks.length));
+  check('كل هدف فيه فرصة ونسبة', hunt.status === 200 && (hunt.data.picks || []).every((t) => typeof t.chance === 'number' && typeof t.yourPower === 'number'), 'fields');
+
+  // الغارات الجاية: أول ما الساعة تستحق لازم يتسجل تقرير دفاع
+  rawWorld.prepare('UPDATE raid_clock SET next_at = 0 WHERE account_id = ?').run(reg.data.accountId);
+  await call('/api/state', { token });
+  const st2 = await state(token);
+  const defenseReports = (st2.raidLog || []).filter((r) => r.kind === 'defense');
+  check('غارة جاية بتتسجل في السجل', defenseReports.length >= 1, st2.raidLog && st2.raidLog.length);
 
   const health = await call('/api/health');
   check('فحص الصحة شغال', health.status === 200 && health.data.ok === true);
