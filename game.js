@@ -486,6 +486,56 @@ function eventForDay(now = Date.now()) {
   return list[dayIndex];
 }
 
+// هدف شخصي لكل حدث يومي: بيتراكم مع كل فعل من نوع الحدث، ولما يكمل بتاخد مكافأة زيادة
+function eventProgress(db, accountId, action, now = Date.now()) {
+  const event = eventForDay(now);
+  if (!event || event.action !== action) return;
+  const target = Math.max(1, Number(event.goalTarget) || 3);
+  const day = todayKey();
+  const row = db.prepare("SELECT progress FROM quests WHERE account_id = ? AND day = ? AND key = 'event-goal'")
+    .get(accountId, day);
+  if (!row) {
+    db.prepare("INSERT INTO quests (account_id, day, key, progress, claimed) VALUES (?, ?, 'event-goal', ?, 0)")
+      .run(accountId, day, Math.min(target, 1));
+  } else {
+    db.prepare("UPDATE quests SET progress = MIN(?, progress + 1) WHERE account_id = ? AND day = ? AND key = 'event-goal'")
+      .run(target, accountId, day);
+  }
+}
+
+function eventGoalState(db, accountId, now = Date.now()) {
+  const event = eventForDay(now);
+  if (!event) return null;
+  const target = Math.max(1, Number(event.goalTarget) || 3);
+  const day = todayKey();
+  const row = db.prepare("SELECT progress, claimed FROM quests WHERE account_id = ? AND day = ? AND key = 'event-goal'")
+    .get(accountId, day);
+  const progress = Math.min(target, row ? row.progress : 0);
+  return {
+    target,
+    progress,
+    done: progress >= target,
+    claimed: !!(row && row.claimed),
+    reward: Math.max(0, Number(event.goalReward) || 20),
+  };
+}
+
+function claimEventGoal(db, accountId, now = Date.now()) {
+  settle(db, accountId, now);
+  const event = eventForDay(now);
+  if (!event) throw new GameError('مفيش حدث النهارده.');
+  const goal = eventGoalState(db, accountId, now);
+  if (!goal.done) throw new GameError('هدف الحدث لسه ما خلصش.');
+  if (goal.claimed) throw new GameError('استلمت مكافأة هدف النهارده.');
+  db.prepare("UPDATE quests SET claimed = 1 WHERE account_id = ? AND day = ? AND key = 'event-goal'")
+    .run(accountId, todayKey());
+  if (goal.reward > 0) {
+    db.prepare('UPDATE accounts SET dollars = dollars + ? WHERE id = ?').run(goal.reward, accountId);
+    walletLog(db, accountId, goal.reward, 'event', 'هدف ' + event.title, now);
+  }
+  return { ok: true, message: `خلصت هدف ${event.title}. خدت ${goal.reward} دولار زيادة.` };
+}
+
 function eventState(db, accountId, now = Date.now()) {
   const event = eventForDay(now);
   if (!event) return null;
@@ -493,6 +543,16 @@ function eventState(db, accountId, now = Date.now()) {
   const claimed = !!db
     .prepare('SELECT 1 FROM event_claims WHERE account_id = ? AND day = ? AND event_key = ?')
     .get(accountId, day, event.key);
+  const upcoming = [];
+  const list = CONFIG.events;
+  if (list.length) {
+    const todayIdx = Math.floor(now / 86400000) % list.length;
+    const names = ['النهارده', 'بكرة', 'بعد بكرة'];
+    for (let i = 1; i <= 3; i++) {
+      const e = list[(todayIdx + i) % list.length];
+      upcoming.push({ label: names[i] || `+${i} يوم`, title: e.title, key: e.key });
+    }
+  }
   return {
     key: event.key,
     title: event.title,
@@ -500,6 +560,8 @@ function eventState(db, accountId, now = Date.now()) {
     actionLabel: event.actionLabel,
     reward: getNumberSetting(db, 'event_reward_dollars'),
     claimed,
+    goal: eventGoalState(db, accountId, now),
+    upcoming,
   };
 }
 
@@ -872,6 +934,7 @@ function startResearch(db, accountId, key) {
   db.prepare('INSERT INTO jobs (account_id, kind, key, count, start_at, finish_at) VALUES (?, ?, ?, 1, ?, ?)')
     .run(accountId, 'research', key, now, now + seconds * 1000);
   starterProgress(db, accountId, 's-research', 1);
+  eventProgress(db, accountId, 'research', now);
   const eventReward = grantEventReward(db, accountId, 'research', now);
   return {
     ok: true,
@@ -1235,6 +1298,7 @@ function upgradeBuilding(db, accountId, key) {
     .run(accountId, 'building', key, 1, now, now + seconds * 1000);
   questProgress(db, accountId, 'build', 1);
   starterProgress(db, accountId, 's-build', 1);
+  eventProgress(db, accountId, 'build', now);
   addVipPoints(db, accountId, CONFIG.economy.vip.pointsPerBuild);
   const eventReward = grantEventReward(db, accountId, 'build', now);
   return {
@@ -1269,6 +1333,7 @@ function trainTroops(db, accountId, key, count) {
     .run(accountId, 'troops', key, n, now, now + seconds * 1000);
   questProgress(db, accountId, 'train', n);
   starterProgress(db, accountId, 's-train', n);
+  eventProgress(db, accountId, 'train', now);
   addVipPoints(db, accountId, CONFIG.economy.vip.pointsPerTraining);
   const eventReward = grantEventReward(db, accountId, 'train', now);
   return {
@@ -1399,6 +1464,7 @@ function attack(db, accountId, targetId) {
   if (win) {
     questProgress(db, accountId, 'battle', 1);
     starterProgress(db, accountId, 's-battle', 1);
+    eventProgress(db, accountId, 'battle', now);
     addVipPoints(db, accountId, CONFIG.economy.vip.pointsPerBattleWin);
   }
   const eventReward = win ? grantEventReward(db, accountId, 'battle', now) : 0;
@@ -1506,6 +1572,8 @@ module.exports = {
   attack,
   claimQuest,
   claimStarter,
+  claimEventGoal,
+  eventGoalState,
   claimStarterFinish,
   starterState,
   claimStarterGift,

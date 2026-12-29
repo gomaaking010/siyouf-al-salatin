@@ -352,6 +352,14 @@ const findJob = (s, kind) => s.jobs.find((j) => j.kind === kind);
   const finishEarly = await call('/api/starter/finish', { method: 'POST', token: freshToken, body: {} });
   check('صندوق البداية مقفول قبل إتمام السلسلة', finishEarly.status === 400, finishEarly.data.error);
 
+  // هدف الحدث اليومي
+  const evState = await state(token);
+  const goal0 = evState.event && evState.event.goal;
+  check('هدف الحدث اليومي ظاهر', !!(goal0 && goal0.target >= 1), goal0);
+  check('أحداث الأيام الجاية ظاهرة', evState.event.upcoming.length === 3, evState.event.upcoming);
+  const earlyGoal = await call('/api/event/goal', { method: 'POST', token, body: {} });
+  check('مكافأة الهدف قبل الإنجاز بترفض', earlyGoal.status === 400 || goal0.done, earlyGoal.data.error || 'الهدف كان مكتمل');
+
   const health = await call('/api/health');
   check('فحص الصحة شغال', health.status === 200 && health.data.ok === true);
 

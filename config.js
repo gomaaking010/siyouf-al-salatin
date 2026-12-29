@@ -214,6 +214,8 @@ const EVENTS = [
     lootMultiplier: 1.5,
     action: 'battle',
     actionLabel: 'اكسب معركة واحدة',
+    goalTarget: 3,
+    goalReward: 20,
   },
   {
     key: 'build',
@@ -223,6 +225,8 @@ const EVENTS = [
     buildTimeMultiplier: 0.65,
     action: 'build',
     actionLabel: 'رقّي أي مبنى',
+    goalTarget: 3,
+    goalReward: 20,
   },
   {
     key: 'harvest',
@@ -232,6 +236,8 @@ const EVENTS = [
     productionMultipliers: { food: 1.5 },
     action: 'train',
     actionLabel: 'درّب أي دفعة جنود',
+    goalTarget: 2,
+    goalReward: 20,
   },
   {
     key: 'research',
@@ -241,6 +247,8 @@ const EVENTS = [
     researchTimeMultiplier: 0.65,
     action: 'research',
     actionLabel: 'ابدأ بحث',
+    goalTarget: 3,
+    goalReward: 20,
   },
   {
     key: 'defense',
@@ -250,6 +258,8 @@ const EVENTS = [
     defenseMultiplier: 1.25,
     action: 'build',
     actionLabel: 'رقّي أي مبنى',
+    goalTarget: 3,
+    goalReward: 15,
   },
   {
     key: 'market',
@@ -259,6 +269,8 @@ const EVENTS = [
     productionMultipliers: { gold: 1.4, silver: 1.4 },
     action: 'battle',
     actionLabel: 'اكسب معركة واحدة',
+    goalTarget: 2,
+    goalReward: 20,
   },
   {
     key: 'siege',
@@ -269,6 +281,8 @@ const EVENTS = [
     researchTimeMultiplier: 0.75,
     action: 'build',
     actionLabel: 'رقّي أي مبنى',
+    goalTarget: 3,
+    goalReward: 20,
   },
   {
     key: 'plunder',
@@ -278,6 +292,8 @@ const EVENTS = [
     lootMultiplier: 1.75,
     action: 'battle',
     actionLabel: 'اكسب معركة واحدة',
+    goalTarget: 3,
+    goalReward: 20,
   },
   {
     key: 'train',
@@ -287,6 +303,8 @@ const EVENTS = [
     trainTimeMultiplier: 0.65,
     action: 'train',
     actionLabel: 'درّب أي دفعة جنود',
+    goalTarget: 3,
+    goalReward: 20,
   },
 ];
 
