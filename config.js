@@ -193,6 +193,17 @@ const ECONOMY = {
   },
 };
 
+// سلسلة مهام أول اللعب — بتفضل ظاهرة لحد ما تخلص كلها
+const STARTER_QUESTS = [
+  { key: 's-build', title: 'رقّي مبنى مرة', hint: 'دوس على أي مبنى في المدينة ورقّيه.', target: 1, reward: { gold: 800, wood: 400 } },
+  { key: 's-train', title: 'درّب ١٠ جنود', hint: 'الثكنة ← اختار الجنود ودرّبهم.', target: 10, reward: { food: 600, gold: 400 } },
+  { key: 's-research', title: 'ابدأ بحث', hint: 'شاشة البحث ← الاقتصاد ← ابدأ بحث.', target: 1, reward: { gold: 1000 } },
+  { key: 's-traps', title: 'اصنع ٥ فخاخ', hint: 'الدفاعات ← اصنع فخاخ.', target: 5, reward: { gold: 600, wood: 600 } },
+  { key: 's-battle', title: 'اكسب أول معركة', hint: 'الخريطة ← اهجم على معسكر ضعيف.', target: 1, reward: { gold: 1500, food: 800 } },
+];
+// مكافأة إتمام السلسلة كلها
+const STARTER_FINISH = { dollars: 2, gold: 5000, food: 3000, wood: 3000 };
+
 // أحداث يومية بتلف بالتبادل كل يوم
 const EVENTS = [
   {
@@ -285,4 +296,6 @@ module.exports = {
   },
   economy: ECONOMY,
   events: EVENTS,
+  starterQuests: STARTER_QUESTS,
+  starterFinish: STARTER_FINISH,
 };

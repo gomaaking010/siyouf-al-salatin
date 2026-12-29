@@ -334,6 +334,24 @@ const findJob = (s, kind) => s.jobs.find((j) => j.kind === kind);
   const recall = await call('/api/alliance/recall', { method: 'POST', token: token2, body: {} });
   check('رجوع الدعم', recall.status === 200, recall.data.message);
 
+  // سلسلة مهام البداية
+  const freshReg = await call('/api/register', { method: 'POST', body: { name: 'بداية' } });
+  const freshToken = freshReg.data.token;
+  const freshState = await state(freshToken);
+  check('سلسلة البداية ظاهرة للحساب الجديد', !!(freshState.starterChain && freshState.starterChain.steps.length === 5), freshState.starter && freshState.starterChain.total);
+  check('مفيش خطوة مستلمة في الأول', freshState.starterChain.doneCount === 0, freshState.starterChain.doneCount);
+  const claimEarly = await call('/api/starter/claim', { method: 'POST', token: freshToken, body: { key: 's-build' } });
+  check('استلام مكافأة قبل الإنجاز بيترفض', claimEarly.status === 400, claimEarly.data.error);
+  const freshBuild = await call('/api/build', { method: 'POST', token: freshToken, body: { key: 'castle' } });
+  check('أول ترقية قلعة للحساب الجديد بتبدأ', freshBuild.status === 200, freshBuild.data.error);
+  const afterBuild = await state(freshToken);
+  const buildStep = afterBuild.starterChain.steps.find((x) => x.key === 's-build');
+  check('ترقية مبنى بتقدّم خطوة البناء', buildStep.progress === 1 && buildStep.done === true, buildStep);
+  const claimBuild = await call('/api/starter/claim', { method: 'POST', token: freshToken, body: { key: 's-build' } });
+  check('استلام مكافأة خطوة البناء', claimBuild.status === 200 && claimBuild.data.state.starterChain.doneCount === 1, claimBuild.data.message);
+  const finishEarly = await call('/api/starter/finish', { method: 'POST', token: freshToken, body: {} });
+  check('صندوق البداية مقفول قبل إتمام السلسلة', finishEarly.status === 400, finishEarly.data.error);
+
   const health = await call('/api/health');
   check('فحص الصحة شغال', health.status === 200 && health.data.ok === true);
 

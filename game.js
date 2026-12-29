@@ -206,6 +206,9 @@ const QUEST_DEFS = {
   battle: { title: 'اكسب معركة واحدة', target: 1 },
 };
 
+const STARTER_QUESTS = Object.fromEntries((CONFIG.starterQuests || []).map((q) => [q.key, q]));
+const STARTER_FINISH = CONFIG.starterFinish || { dollars: 0 };
+
 const START_RESOURCES = { gold: 1500, food: 1200, wood: 900 };
 const START_TROOPS = { infantry: 24, archer: 6, cavalry: 0 };
 const MAX_LEVEL = 12;
@@ -600,6 +603,94 @@ function questProgress(db, accountId, key, amount = 1) {
   }
 }
 
+function starterProgress(db, accountId, key, amount = 1) {
+  const def = STARTER_QUESTS[key];
+  if (!def) return;
+  const day = 'starter';
+  const row = db.prepare('SELECT progress FROM quests WHERE account_id = ? AND day = ? AND key = ?')
+    .get(accountId, day, key);
+  if (!row) {
+    db.prepare('INSERT INTO quests (account_id, day, key, progress, claimed) VALUES (?, ?, ?, ?, 0)')
+      .run(accountId, day, key, Math.min(def.target, amount));
+  } else {
+    db.prepare('UPDATE quests SET progress = MIN(?, progress + ?) WHERE account_id = ? AND day = ? AND key = ?')
+      .run(def.target, amount, accountId, day, key);
+  }
+}
+
+function starterRows(db, accountId) {
+  const rows = db.prepare('SELECT key, progress, claimed FROM quests WHERE account_id = ? AND day = ?')
+    .all(accountId, 'starter');
+  return Object.fromEntries(rows.map((r) => [r.key, r]));
+}
+
+function starterState(db, accountId) {
+  const rows = starterRows(db, accountId);
+  const steps = Object.entries(STARTER_QUESTS).map(([key, q]) => {
+    const row = rows[key];
+    const progress = Math.min(q.target, row ? row.progress : 0);
+    return {
+      key,
+      title: q.title,
+      hint: q.hint,
+      target: q.target,
+      progress,
+      done: progress >= q.target,
+      claimed: !!(row && row.claimed),
+      reward: q.reward || {},
+    };
+  });
+  const doneCount = steps.filter((s) => s.claimed).length;
+  const allClaimed = steps.every((s) => s.claimed);
+  const finishRow = rows.__finish__;
+  return {
+    steps,
+    doneCount,
+    total: steps.length,
+    next: steps.find((s) => !s.claimed) || null,
+    finish: STARTER_FINISH,
+    finishReady: allClaimed && !(finishRow && finishRow.claimed),
+    finishClaimed: !!(finishRow && finishRow.claimed),
+  };
+}
+
+function claimStarter(db, accountId, key) {
+  settle(db, accountId);
+  const def = STARTER_QUESTS[key];
+  if (!def) throw new GameError('مهمة بداية غير معروفة.');
+  const row = db.prepare('SELECT * FROM quests WHERE account_id = ? AND day = ? AND key = ?')
+    .get(accountId, 'starter', key);
+  if (!row || row.progress < def.target) throw new GameError('المهمة لسه ما خلصتش.');
+  if (row.claimed) throw new GameError('استلمت مكافأتها قبل كده.');
+  db.prepare('UPDATE quests SET claimed = 1 WHERE account_id = ? AND day = ? AND key = ?')
+    .run(accountId, 'starter', key);
+  const reward = def.reward || {};
+  db.prepare('UPDATE cities SET gold = gold + ?, food = food + ?, wood = wood + ? WHERE account_id = ?')
+    .run(Math.floor(reward.gold || 0), Math.floor(reward.food || 0), Math.floor(reward.wood || 0), accountId);
+  return { ok: true, message: `استلمت مكافأة «${def.title}».` };
+}
+
+function claimStarterFinish(db, accountId) {
+  settle(db, accountId);
+  const rows = starterRows(db, accountId);
+  const allClaimed = Object.values(STARTER_QUESTS).every((q) => {
+    const row = rows[q.key];
+    return row && row.claimed;
+  });
+  if (!allClaimed) throw new GameError('لسه فيه مهام في السلسلة ما استلمتش.');
+  const finishRow = rows.__finish__;
+  if (finishRow && finishRow.claimed) throw new GameError('خدت مكافأة السلسلة قبل كده.');
+  db.prepare('INSERT INTO quests (account_id, day, key, progress, claimed) VALUES (?, ?, ?, 1, 1)')
+    .run(accountId, 'starter', '__finish__');
+  db.prepare('UPDATE cities SET gold = gold + ?, food = food + ?, wood = wood + ? WHERE account_id = ?')
+    .run(Math.floor(STARTER_FINISH.gold || 0), Math.floor(STARTER_FINISH.food || 0), Math.floor(STARTER_FINISH.wood || 0), accountId);
+  if (STARTER_FINISH.dollars) {
+    db.prepare('UPDATE accounts SET dollars = dollars + ? WHERE id = ?').run(STARTER_FINISH.dollars, accountId);
+    walletLog(db, accountId, STARTER_FINISH.dollars, 'starter', 'مكافأة إتمام سلسلة البداية');
+  }
+  return { ok: true, message: `خلصت سلسلة البداية. خدت ${STARTER_FINISH.dollars || 0} دولار وموارد كبيرة.` };
+}
+
 function claimQuest(db, accountId, key) {
   settle(db, accountId);
   const def = QUEST_DEFS[key];
@@ -738,6 +829,7 @@ function powerScore(db, accountId) {
   const attackBonus = bonus.attack + CONFIG.economy.vip.attackPerLevel * vip;
   const city = getCity(db, accountId);
   const base = effectivePower(army, levels, account ? account.hero_level : 1, null, heroRows, attackBonus);
+
   const buildingPoints = Object.values(levels).reduce((sum, level) => sum + level * CONFIG.economy.rank.pointsPerBuildingLevel, 0);
   const researchPoints = Object.values(researchRows(db, accountId)).reduce(
     (sum, level) => sum + level * CONFIG.economy.rank.pointsPerResearchLevel, 0
@@ -779,6 +871,7 @@ function startResearch(db, accountId, key) {
   const seconds = Math.max(1, Math.round(researchSeconds(key, level) * speed));
   db.prepare('INSERT INTO jobs (account_id, kind, key, count, start_at, finish_at) VALUES (?, ?, ?, 1, ?, ?)')
     .run(accountId, 'research', key, now, now + seconds * 1000);
+  starterProgress(db, accountId, 's-research', 1);
   const eventReward = grantEventReward(db, accountId, 'research', now);
   return {
     ok: true,
@@ -800,6 +893,7 @@ function craftTraps(db, accountId, count) {
   for (const [res, amount] of Object.entries(CONFIG.economy.defense.trapCost)) cost[res] = amount * make;
   payFor(db, accountId, cost);
   db.prepare('UPDATE cities SET traps = traps + ? WHERE account_id = ?').run(make, accountId);
+  starterProgress(db, accountId, 's-traps', make);
   return { ok: true, message: `صنعت ${make} فخ.` };
 }
 
@@ -936,6 +1030,8 @@ function getState(db, accountId) {
       reward: questRewardFor(db, key),
     };
   });
+
+  const starter = starterState(db, accountId);
 
   const buildingPoints = Object.values(levels).reduce((sum, level) => sum + level * CONFIG.economy.rank.pointsPerBuildingLevel, 0);
   const researchPoints = Object.values(researchRows(db, accountId)).reduce(
@@ -1087,6 +1183,7 @@ function getState(db, accountId) {
     targets,
     reports,
     quests,
+    starterChain: starter,
     questDay: day,
   };
 }
@@ -1137,6 +1234,7 @@ function upgradeBuilding(db, accountId, key) {
   db.prepare('INSERT INTO jobs (account_id, kind, key, count, start_at, finish_at) VALUES (?, ?, ?, ?, ?, ?)')
     .run(accountId, 'building', key, 1, now, now + seconds * 1000);
   questProgress(db, accountId, 'build', 1);
+  starterProgress(db, accountId, 's-build', 1);
   addVipPoints(db, accountId, CONFIG.economy.vip.pointsPerBuild);
   const eventReward = grantEventReward(db, accountId, 'build', now);
   return {
@@ -1170,6 +1268,7 @@ function trainTroops(db, accountId, key, count) {
   db.prepare('INSERT INTO jobs (account_id, kind, key, count, start_at, finish_at) VALUES (?, ?, ?, ?, ?, ?)')
     .run(accountId, 'troops', key, n, now, now + seconds * 1000);
   questProgress(db, accountId, 'train', n);
+  starterProgress(db, accountId, 's-train', n);
   addVipPoints(db, accountId, CONFIG.economy.vip.pointsPerTraining);
   const eventReward = grantEventReward(db, accountId, 'train', now);
   return {
@@ -1299,6 +1398,7 @@ function attack(db, accountId, targetId) {
 
   if (win) {
     questProgress(db, accountId, 'battle', 1);
+    starterProgress(db, accountId, 's-battle', 1);
     addVipPoints(db, accountId, CONFIG.economy.vip.pointsPerBattleWin);
   }
   const eventReward = win ? grantEventReward(db, accountId, 'battle', now) : 0;
@@ -1405,6 +1505,9 @@ module.exports = {
   speedUp,
   attack,
   claimQuest,
+  claimStarter,
+  claimStarterFinish,
+  starterState,
   claimStarterGift,
   upgradeHero,
   startResearch,
