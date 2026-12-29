@@ -1262,23 +1262,24 @@ function openHeroSheet(key) {
     </div>`
     )
     .join('');
+  const xpPct = Math.max(0, Math.min(100, Math.round((hero.xp / Math.max(1, hero.xpForNext)) * 100)));
   const modal = $('#modal');
   modal.className = 'modal sheet';
   modal.innerHTML = `
-    <div class="sheet-card">
+    <div class="sheet-card hero-sheet">
       <div class="sheet-handle"></div>
-      <img class="hero-detail-portrait" src="/art/hero-${HERO_ART[key]}.jpg" alt="${hero.name}">
+      <div class="hero-portrait-frame rarity-${hero.rarity}">
+        <img class="hero-detail-portrait" src="/art/hero-${HERO_ART[key]}.jpg" alt="${hero.name}">
+        <span class="hero-level-chip">مستوى ${hero.level}</span>
+      </div>
       <div class="sheet-title">
         <h2 class="modal-title">${hero.name}</h2>
         <span class="rarity">${hero.rarity}</span>
       </div>
       <p class="sheet-meta">${hero.desc}</p>
       <p class="sheet-meta" style="color:#cdbfa6">${hero.story || ''}</p>
-      <div class="stats" style="margin:8px 0">
-        <span>مستوى ${hero.level}</span>
-        <span>+${hero.bonusPercent}% هجوم</span>
-        <span>خبرة ${nf(hero.xp)}/${nf(hero.xpForNext)}</span>
-      </div>
+      <div class="hero-xp"><span style="width:${xpPct}%"></span></div>
+      <span class="build-lvl" style="display:block;margin:4px 0 8px">خبرة ${nf(hero.xp)} / ${nf(hero.xpForNext)} · +${hero.bonusPercent}% هجوم</span>
       ${skills}
       <div class="sheet-actions">
         <button class="btn primary wide" data-hero="${hero.key}">ترقية · ${compact(hero.upgradeCost)} فضة</button>
@@ -1305,7 +1306,18 @@ const doOccupy = (tileId) => post('/api/map/occupy', { tileId }).then((d) => d &
 const doRelease = (tileId) => post('/api/map/release', { tileId }).then((d) => d && closeModal());
 const doScout = (tileId) => post('/api/pvp/scout', { tileId }).then((d) => d && closeModal());
 const doPvpAttack = (tileId) => post('/api/pvp/attack', { tileId, troops: null }).then((d) => d && closeModal());
-const doHeroUpgrade = (key) => post('/api/hero/upgrade', { key });
+async function doHeroUpgrade(key) {
+  const data = await post('/api/hero/upgrade', { key });
+  if (!data) return;
+  openHeroSheet(key);
+  const frame = document.querySelector('.hero-portrait-frame');
+  if (frame) frame.classList.add('levelup');
+  sfx('win');
+  setTimeout(() => {
+    const f = document.querySelector('.hero-portrait-frame');
+    if (f) f.classList.remove('levelup');
+  }, 900);
+}
 const doResearch = (key) => post('/api/research', { key });
 const doTraps = (count) => post('/api/traps', { count: Number(count) });
 const doSupport = (accountId) => post('/api/alliance/support', { accountId, troops: { infantry: 30, archer: 15, cavalry: 5 } });
