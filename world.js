@@ -753,11 +753,13 @@ function worldState(db, accountId) {
               mine: city.id === accountId,
               shield: (city.shield_until || 0) > now,
               distance: myPos ? distance(myPos, { x, y }) : null,
+              defensePower: game.playerDefensePower(db, city.id),
             }
           : null,
         occupiedByMe: occOwner === accountId,
         occupiedByOther: !!occOwner && occOwner !== accountId,
         occupiedByName: occOwner && occOwner !== accountId ? names[occOwner] || 'لاعب' : null,
+        distance: myPos ? distance(myPos, { x, y }) : null,
         mine: myPos && myPos.x === x && myPos.y === y,
       });
     }

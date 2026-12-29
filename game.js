@@ -2268,4 +2268,5 @@ module.exports = {
   getCity,
   getAccount,
   todayKey,
+  playerDefensePower,
 };
