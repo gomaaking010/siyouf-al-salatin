@@ -656,7 +656,7 @@ function renderCity() {
     <div class="card starter-card">
       <div class="section-head" style="margin:0 0 8px">
         <h2>خط البداية</h2>
-        <span class="hint"><bdi dir="ltr">${st.doneCount}/${st.total}</bdi> خلصت</span>
+        <span class="hint">خلصت <bdi dir="ltr">${st.doneCount}</bdi> من <bdi dir="ltr">${st.total}</bdi></span>
       </div>
       <div class="bar starter-bar"><span style="width:${pct}%"></span></div>
       <div class="starter-steps">${rows}</div>
@@ -693,7 +693,7 @@ function renderCity() {
     <div class="card starter-card chapter-card">
       <div class="section-head" style="margin:0 0 8px">
         <h2>الفصل الجاي</h2>
-        <span class="hint"><bdi dir="ltr">${ch.doneCount}/${ch.total}</bdi> خلصت</span>
+        <span class="hint">خلصت <bdi dir="ltr">${ch.doneCount}</bdi> من <bdi dir="ltr">${ch.total}</bdi></span>
       </div>
       <p class="chapter-lead">خلصت خط البداية. دي الخطوة اللي بعدها: كبّر مملكتك، وابني جيش يخلي الجيران يحسبوا لك حساب.</p>
       <div class="bar starter-bar"><span style="width:${pct}%"></span></div>
@@ -1258,8 +1258,28 @@ function renderMap() {
     )
     .join('');
 
+  const myFields = w.map.fieldsUsed || 0;
+  const freeFields = (w.map.tiles || []).filter((t) => t.field && !t.city && !t.occupiedByMe && !t.occupiedByOther);
+  const nearestFree = freeFields.slice().sort((a, b) => (a.distance || 0) - (b.distance || 0))[0];
+  const fieldsFull = myFields >= (w.map.maxFields || 0);
+  let fieldCard = '';
+  if (myFields === 0 && nearestFree) {
+    fieldCard = `<div class="card field-hint-card">
+      <div class="section-head" style="margin:0 0 6px"><h2>لسه مفيش حقل ليك</h2><span class="hint">+إنتاج كل ساعة</span></div>
+      <p class="sheet-meta">الحقول بتزود إنتاجك طول ما هي محتلة. أقرب حقل فاضي على بعد <bdi dir="ltr">${nf(nearestFree.distance)}</bdi> خانة، و${RES_LABELS[nearestFree.field] || 'مورد'} هو اللي هيزود.</p>
+      <button class="btn primary wide" data-tile="${nearestFree.id}">روح للحقل الأقرب</button>
+    </div>`;
+  } else if (fieldsFull) {
+    fieldCard = `<div class="card field-hint-card">
+      <div class="section-head" style="margin:0 0 6px"><h2>وصلت لحد الحقول</h2><span class="hint"><bdi dir="ltr">${myFields}/${w.map.maxFields}</bdi></span></div>
+      <p class="sheet-meta">مش هتقدر تحتل حقل جديد غير لما ترقّي قلعتك — كل مستوى بيفتح حقول أكتر.</p>
+      <button class="btn ghost wide" data-screen-jump="city" data-jump-sel=".city-scene">رقّي القلعة</button>
+    </div>`;
+  }
+
   $('#screen').innerHTML = `
-    <div class="section-head"><h2>الخريطة</h2><span class="hint">حقولك ${w.map.fieldsUsed}/${w.map.maxFields}</span></div>
+    <div class="section-head"><h2>الخريطة</h2><span class="hint">حقولك ${myFields}/${w.map.maxFields}</span></div>
+    ${fieldCard}
     ${marches}
     <div class="world-map">
       <img class="map-img" src="/art/worldmap-v2.jpg" alt="خريطة العالم" loading="lazy">

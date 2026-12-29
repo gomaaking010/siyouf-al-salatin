@@ -2141,3 +2141,7 @@ main { padding: 0 16px 24px; }
 /* المخزن مليان: تنبيه إن الإنتاج واقف */
 .res.res-full .res-value { color: var(--gold, #d4af37); }
 .res.res-full .res-rate { color: #e0674f; font-weight: 700; }
+
+/* الخريطة: إرشاد أول حقل وحد الحقول */
+.field-hint-card { margin-bottom: 12px; border-color: rgba(212, 175, 55, .3); }
+.field-hint-card .section-head h2 { font-size: 14px; }
