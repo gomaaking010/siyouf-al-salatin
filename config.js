@@ -204,6 +204,20 @@ const STARTER_QUESTS = [
 // مكافأة إتمام السلسلة كلها
 const STARTER_FINISH = { dollars: 2, gold: 5000, food: 3000, wood: 3000 };
 
+// أوسمة دائمة على مستوى الحساب (مش يومية)
+const ACHIEVEMENTS = [
+  { key: 'a-first-blood', title: 'أول دم', desc: 'اكسب أول معركة ليك.', stat: 'battles', target: 1, icon: 'icon-sword', reward: { dollars: 5 } },
+  { key: 'a-warrior', title: 'سيف لا يهدأ', desc: 'اكسب ١٠ معارك.', stat: 'battles', target: 10, icon: 'icon-sword', reward: { dollars: 25 } },
+  { key: 'a-builder', title: 'باني المملكة', desc: 'وصّل القلعة للمستوى ٣.', stat: 'castle', target: 3, icon: 'icon-castle', reward: { dollars: 15, gold: 4000 } },
+  { key: 'a-scholar', title: 'عالم البلاط', desc: 'افتح ٥ مستويات بحث.', stat: 'research', target: 5, icon: 'icon-scroll', reward: { dollars: 15, gold: 3000 } },
+  { key: 'a-army', title: 'جيش جرار', desc: 'جمّع ١٠٠ جندي في الثكنة.', stat: 'army', target: 100, icon: 'icon-barracks', reward: { dollars: 15, food: 5000 } },
+  { key: 'a-heroes', title: 'حلقة الأبطال', desc: 'اجمع ٣ أبطال.', stat: 'heroes', target: 3, icon: 'icon-flag', reward: { dollars: 20 } },
+  { key: 'a-fortress', title: 'قلعة من حديد', desc: 'انشر ١٠٠ فخ حول مدينتك.', stat: 'traps', target: 100, icon: 'icon-shield', reward: { dollars: 10, wood: 5000 } },
+  { key: 'a-alliance', title: 'يد واحدة', desc: 'انضم لتحالف.', stat: 'alliance', target: 1, icon: 'icon-alliance', reward: { dollars: 20 } },
+  { key: 'a-power', title: 'هيبة السلطان', desc: 'وصلت قوة مملكتك ٥٠٠٠.', stat: 'power', target: 5000, icon: 'icon-gem', reward: { dollars: 30 } },
+  { key: 'a-loyal', title: 'وفيّ للعرش', desc: '٣ أيام من اللعب.', stat: 'days', target: 3, icon: 'icon-scroll', reward: { dollars: 20 } },
+];
+
 // أحداث يومية بتلف بالتبادل كل يوم
 const EVENTS = [
   {
@@ -315,5 +329,6 @@ module.exports = {
   economy: ECONOMY,
   events: EVENTS,
   starterQuests: STARTER_QUESTS,
+  achievements: ACHIEVEMENTS,
   starterFinish: STARTER_FINISH,
 };

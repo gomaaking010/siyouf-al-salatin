@@ -206,6 +206,8 @@ const QUEST_DEFS = {
   battle: { title: 'اكسب معركة واحدة', target: 1 },
 };
 
+const ACHIEVEMENTS = Object.fromEntries((CONFIG.achievements || []).map((a) => [a.key, a]));
+
 const STARTER_QUESTS = Object.fromEntries((CONFIG.starterQuests || []).map((q) => [q.key, q]));
 const STARTER_FINISH = CONFIG.starterFinish || { dollars: 0 };
 
@@ -964,6 +966,85 @@ function dollarCostFor(remainingSeconds) {
   return Math.max(1, Math.min(300, Math.ceil(remainingSeconds / 20)));
 }
 
+// ---------- الأوسمة الدائمة ----------
+
+function achievementStats(db, accountId, levels, army, research, account) {
+  const wins = db.prepare("SELECT COUNT(*) AS n FROM reports WHERE account_id = ? AND payload LIKE '%\"win\":true%'")
+    .get(accountId);
+  const heroCount = db.prepare('SELECT COUNT(*) AS n FROM heroes WHERE account_id = ?').get(accountId);
+  const inAlliance = db.prepare('SELECT 1 FROM alliance_members WHERE account_id = ?').get(accountId);
+  const city = getCity(db, accountId);
+  const days = Math.max(1, Math.floor((Date.now() - (account.created_at || Date.now())) / 86400000) + 1);
+  return {
+    battles: wins ? wins.n : 0,
+    castle: levels.castle || 1,
+    research: Object.values(research).reduce((sum, lv) => sum + lv, 0),
+    army: Object.values(army).reduce((sum, n) => sum + n, 0),
+    heroes: heroCount ? heroCount.n : 0,
+    traps: (city && city.traps) || 0,
+    alliance: inAlliance ? 1 : 0,
+    power: powerScore(db, accountId),
+    days,
+  };
+}
+
+function achievementsState(db, accountId, stats) {
+  const claimedRows = db.prepare("SELECT key FROM quests WHERE account_id = ? AND day = 'achv' AND claimed = 1")
+    .all(accountId);
+  const claimedSet = new Set(claimedRows.map((r) => r.key));
+  const items = Object.entries(ACHIEVEMENTS).map(([key, a]) => {
+    const value = Math.min(a.target, stats[a.stat] || 0);
+    return {
+      key,
+      title: a.title,
+      desc: a.desc,
+      icon: a.icon,
+      stat: a.stat,
+      target: a.target,
+      value,
+      progress: a.target ? value / a.target : 0,
+      done: value >= a.target,
+      claimed: claimedSet.has(key),
+      reward: a.reward || {},
+    };
+  });
+  return {
+    items,
+    unlocked: items.filter((i) => i.claimed).length,
+    claimable: items.filter((i) => i.done && !i.claimed).length,
+    total: items.length,
+  };
+}
+
+function claimAchievement(db, accountId, key) {
+  settle(db, accountId);
+  const def = ACHIEVEMENTS[key];
+  if (!def) throw new GameError('وسام غير معروف.');
+  const claimed = db.prepare("SELECT 1 FROM quests WHERE account_id = ? AND day = 'achv' AND key = ? AND claimed = 1")
+    .get(accountId, key);
+  if (claimed) throw new GameError('الوسام ده مفتوح عندك بالفعل.');
+  const levels = buildingLevels(db, accountId);
+  const army = troopCounts(db, accountId);
+  const research = researchRows(db, accountId);
+  const account = getAccount(db, accountId);
+  const stats = achievementStats(db, accountId, levels, army, research, account);
+  const value = Math.min(def.target, stats[def.stat] || 0);
+  if (value < def.target) throw new GameError(`لسه ما وصلتش لشرط الوسام (${value}/${def.target}).`);
+  db.prepare("INSERT INTO quests (account_id, day, key, progress, claimed) VALUES (?, 'achv', ?, ?, 1) ON CONFLICT(account_id, day, key) DO UPDATE SET claimed = 1, progress = ?")
+    .run(accountId, key, value, value);
+  const reward = def.reward || {};
+  const dollars = Math.max(0, Math.floor(reward.dollars || 0));
+  if (dollars > 0) {
+    db.prepare('UPDATE accounts SET dollars = dollars + ? WHERE id = ?').run(dollars, accountId);
+    walletLog(db, accountId, dollars, 'achievement', 'وسام: ' + def.title);
+  }
+  if (reward.gold || reward.food || reward.wood) {
+    db.prepare('UPDATE cities SET gold = gold + ?, food = food + ?, wood = wood + ? WHERE account_id = ?')
+      .run(Math.floor(reward.gold || 0), Math.floor(reward.food || 0), Math.floor(reward.wood || 0), accountId);
+  }
+  return { ok: true, message: `فتحت وسام «${def.title}».` };
+}
+
 function getState(db, accountId) {
   const now = Date.now();
   settle(db, accountId, now);
@@ -1095,6 +1176,9 @@ function getState(db, accountId) {
   });
 
   const starter = starterState(db, accountId);
+  const accountForAchv = getAccount(db, accountId);
+  const achvStats = achievementStats(db, accountId, levels, army, researchRows(db, accountId), accountForAchv);
+  const achievements = achievementsState(db, accountId, achvStats);
   const battleRow = db.prepare("SELECT progress FROM quests WHERE account_id = ? AND day = 'starter' AND key = 's-battle'")
     .get(accountId);
   const battlesWon = battleRow ? battleRow.progress : 0;
@@ -1250,6 +1334,7 @@ function getState(db, accountId) {
     reports,
     quests,
     starterChain: starter,
+    achievements,
     battlesWon,
     questDay: day,
   };
@@ -1577,6 +1662,8 @@ module.exports = {
   claimQuest,
   claimStarter,
   claimEventGoal,
+  claimAchievement,
+  achievementsState,
   eventGoalState,
   claimStarterFinish,
   starterState,

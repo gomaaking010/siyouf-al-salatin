@@ -362,6 +362,18 @@ const findJob = (s, kind) => s.jobs.find((j) => j.kind === kind);
 
   check('حالة أول معركة ظاهرة في الستيت', typeof (await state(token)).battlesWon === 'number', (await state(token)).battlesWon);
 
+  // الأوسمة الدائمة
+  const achvState = await state(token);
+  check('١٠ أوسمة ظاهرة', achvState.achievements && achvState.achievements.total === 10, achvState.achievements && achvState.achievements.total);
+  const firstBlood = achvState.achievements.items.find((a) => a.key === 'a-first-blood');
+  check('وسام أول معركة اتفتح بعد الانتصار', firstBlood && firstBlood.done === true, firstBlood);
+  const claimAchv = await call('/api/achievements/claim', { method: 'POST', token, body: { key: 'a-first-blood' } });
+  check('استلام وسام أول معركة', claimAchv.status === 200 && claimAchv.data.state.achievements.unlocked >= 1, claimAchv.data.message || claimAchv.data.error);
+  const claimAchvAgain = await call('/api/achievements/claim', { method: 'POST', token, body: { key: 'a-first-blood' } });
+  check('الوسام ما بيستلمش مرتين', claimAchvAgain.status === 400, claimAchvAgain.data.error);
+  const lockedAchv = await call('/api/achievements/claim', { method: 'POST', token, body: { key: 'a-loyal' } });
+  check('وسام مش مكتمل بيترفض', lockedAchv.status === 400, lockedAchv.data.error);
+
   const health = await call('/api/health');
   check('فحص الصحة شغال', health.status === 200 && health.data.ok === true);
 

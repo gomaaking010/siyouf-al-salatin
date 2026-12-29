@@ -154,6 +154,13 @@ const server = http.createServer(async (req, res) => {
       return sendJson(res, 200, { ...result, state: stateFor(account.id) });
     }
 
+    if (pathname === '/api/achievements/claim' && req.method === 'POST') {
+      const account = requireAccount(req, url);
+      const body = await readBody(req);
+      const result = game.claimAchievement(db, account.id, String(body.key || ''));
+      return sendJson(res, 200, { ...result, state: stateFor(account.id) });
+    }
+
     if (pathname === '/api/event/goal' && req.method === 'POST') {
       const account = requireAccount(req, url);
       const result = game.claimEventGoal(db, account.id);
