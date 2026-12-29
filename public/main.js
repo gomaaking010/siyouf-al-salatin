@@ -1490,7 +1490,32 @@ function showBattleModal(report) {
 
 // ---------- live ticking ----------
 
+const finishedJobs = new Set();
+function celebrate() {
+  const wrap = document.createElement('div');
+  wrap.className = 'confetti';
+  for (let i = 0; i < 18; i++) {
+    const piece = document.createElement('span');
+    piece.style.setProperty('--x', (Math.random() * 2 - 1).toFixed(2));
+    piece.style.setProperty('--delay', (Math.random() * 0.35).toFixed(2) + 's');
+    piece.style.setProperty('--spin', Math.round(Math.random() * 720 - 360) + 'deg');
+    wrap.appendChild(piece);
+  }
+  document.body.appendChild(wrap);
+  setTimeout(() => wrap.remove(), 1700);
+}
+
 function tick() {
+  document.querySelectorAll('.job[data-finish]').forEach((job) => {
+    const finish = Number(job.dataset.finish);
+    if (!finish || now() < finish) return;
+    const key = `${finish}`;
+    if (finishedJobs.has(key)) return;
+    finishedJobs.add(key);
+    celebrate();
+    sfx('win');
+    setTimeout(() => loadState(true), 700);
+  });
   document.querySelectorAll('[data-countdown]').forEach((el) => {
     const finish = Number(el.dataset.countdown);
     const remaining = (finish - now()) / 1000;

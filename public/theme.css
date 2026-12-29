@@ -1399,3 +1399,32 @@ main { padding: 0 16px 24px; }
   margin-top: 10px;
 }
 .modal-actions .btn { flex: 1; }
+
+
+/* ---------- احتفال خلص البناء ---------- */
+.confetti {
+  position: fixed;
+  inset: 0;
+  pointer-events: none;
+  z-index: 90;
+  overflow: hidden;
+}
+.confetti span {
+  position: absolute;
+  left: 50%;
+  top: 42%;
+  width: 7px;
+  height: 7px;
+  border-radius: 2px;
+  background: linear-gradient(180deg, #f7e2a6, #c8912f);
+  animation: confetti-fly 1.5s ease-out var(--delay, 0s) forwards;
+}
+.confetti span:nth-child(3n) { background: linear-gradient(180deg, #b7e0a8, #4f8a3a); }
+.confetti span:nth-child(3n+1) { background: linear-gradient(180deg, #f6c7a8, #b5562c); }
+@keyframes confetti-fly {
+  0% { opacity: 1; transform: translate(-50%, 0) scale(1) rotate(0); }
+  100% {
+    opacity: 0;
+    transform: translate(calc(-50% + var(--x, 0) * 160px), 260px) scale(0.6) rotate(var(--spin, 180deg));
+  }
+}
