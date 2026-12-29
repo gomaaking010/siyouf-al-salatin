@@ -154,6 +154,12 @@ const server = http.createServer(async (req, res) => {
       return sendJson(res, 200, { ...result, state: stateFor(account.id) });
     }
 
+    if (pathname === '/api/spin' && req.method === 'POST') {
+      const account = requireAccount(req, url);
+      const result = game.doSpin(db, account.id);
+      return sendJson(res, 200, { ...result, state: stateFor(account.id) });
+    }
+
     if (pathname === '/api/achievements/claim' && req.method === 'POST') {
       const account = requireAccount(req, url);
       const body = await readBody(req);

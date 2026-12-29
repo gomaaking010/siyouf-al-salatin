@@ -374,6 +374,15 @@ const findJob = (s, kind) => s.jobs.find((j) => j.kind === kind);
   const lockedAchv = await call('/api/achievements/claim', { method: 'POST', token, body: { key: 'a-loyal' } });
   check('وسام مش مكتمل بيترفض', lockedAchv.status === 400, lockedAchv.data.error);
 
+  // عجلة الحظ اليومية
+  const spinBefore = (await state(token)).spin;
+  check('العجلة متاحة مرة في اليوم', spinBefore && spinBefore.available === true, spinBefore);
+  const spin1 = await call('/api/spin', { method: 'POST', token, body: {} });
+  check('لفّة العجلة رجّعت جائزة', spin1.status === 200 && !!spin1.data.prize, spin1.data.message || spin1.data.error);
+  const spin2 = await call('/api/spin', { method: 'POST', token, body: {} });
+  check('لفّة تانية في نفس اليوم بترفض', spin2.status === 400, spin2.data.error);
+  check('العجلة بقت مقفولة في الستيت', (await state(token)).spin.available === false, (await state(token)).spin);
+
   const health = await call('/api/health');
   check('فحص الصحة شغال', health.status === 200 && health.data.ok === true);
 

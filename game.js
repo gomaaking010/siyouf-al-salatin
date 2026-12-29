@@ -206,6 +206,8 @@ const QUEST_DEFS = {
   battle: { title: 'اكسب معركة واحدة', target: 1 },
 };
 
+const SPIN_PRIZES = CONFIG.spinPrizes || [];
+
 const ACHIEVEMENTS = Object.fromEntries((CONFIG.achievements || []).map((a) => [a.key, a]));
 
 const STARTER_QUESTS = Object.fromEntries((CONFIG.starterQuests || []).map((q) => [q.key, q]));
@@ -966,6 +968,46 @@ function dollarCostFor(remainingSeconds) {
   return Math.max(1, Math.min(300, Math.ceil(remainingSeconds / 20)));
 }
 
+// ---------- عجلة الحظ اليومية ----------
+
+function spinState(db, accountId) {
+  const day = todayKey();
+  const row = db.prepare("SELECT 1 FROM quests WHERE account_id = ? AND day = ? AND key = 'spin' AND claimed = 1")
+    .get(accountId, day);
+  return { available: !row, prizes: SPIN_PRIZES.map((p) => ({ key: p.key, label: p.label })) };
+}
+
+function doSpin(db, accountId) {
+  const now = Date.now();
+  settle(db, accountId, now);
+  const day = todayKey();
+  const done = db.prepare("SELECT 1 FROM quests WHERE account_id = ? AND day = ? AND key = 'spin' AND claimed = 1")
+    .get(accountId, day);
+  if (done) throw new GameError('خدت لفّة النهارده. ارجع بكرة.');
+  if (!SPIN_PRIZES.length) throw new GameError('العجلة مش متاحة دلوقتي.');
+  const total = SPIN_PRIZES.reduce((sum, p) => sum + (Number(p.weight) || 1), 0);
+  let roll = Math.random() * total;
+  let picked = SPIN_PRIZES[SPIN_PRIZES.length - 1];
+  for (const prize of SPIN_PRIZES) {
+    roll -= Number(prize.weight) || 1;
+    if (roll <= 0) {
+      picked = prize;
+      break;
+    }
+  }
+  db.prepare("INSERT INTO quests (account_id, day, key, progress, claimed) VALUES (?, ?, 'spin', 1, 1) ON CONFLICT(account_id, day, key) DO UPDATE SET claimed = 1")
+    .run(accountId, day);
+  const reward = picked.reward || {};
+  const dollars = Math.max(0, Math.floor(reward.dollars || 0));
+  if (dollars > 0) {
+    db.prepare('UPDATE accounts SET dollars = dollars + ? WHERE id = ?').run(dollars, accountId);
+    walletLog(db, accountId, dollars, 'spin', 'عجلة الحظ اليومية', now);
+  }
+  db.prepare('UPDATE cities SET gold = gold + ?, food = food + ?, wood = wood + ? WHERE account_id = ?')
+    .run(Math.floor(reward.gold || 0), Math.floor(reward.food || 0), Math.floor(reward.wood || 0), accountId);
+  return { ok: true, prize: picked.key, label: picked.label, reward, message: `طلعت لك: ${picked.label}.` };
+}
+
 // ---------- الأوسمة الدائمة ----------
 
 function achievementStats(db, accountId, levels, army, research, account) {
@@ -1335,6 +1377,7 @@ function getState(db, accountId) {
     quests,
     starterChain: starter,
     achievements,
+    spin: spinState(db, accountId),
     battlesWon,
     questDay: day,
   };
@@ -1663,6 +1706,8 @@ module.exports = {
   claimStarter,
   claimEventGoal,
   claimAchievement,
+  doSpin,
+  spinState,
   achievementsState,
   eventGoalState,
   claimStarterFinish,

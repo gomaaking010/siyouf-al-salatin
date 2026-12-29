@@ -218,6 +218,16 @@ const ACHIEVEMENTS = [
   { key: 'a-loyal', title: 'وفيّ للعرش', desc: '٣ أيام من اللعب.', stat: 'days', target: 3, icon: 'icon-scroll', reward: { dollars: 20 } },
 ];
 
+// عجلة الحظ اليومية — دورة واحدة كل يوم
+const SPIN_PRIZES = [
+  { key: 'g-small', label: 'ذهب', weight: 30, reward: { gold: 1500 } },
+  { key: 'f-small', label: 'طعام', weight: 25, reward: { food: 2000 } },
+  { key: 'w-small', label: 'خشب', weight: 20, reward: { wood: 2000 } },
+  { key: 'mix', label: 'موارد مختلطة', weight: 15, reward: { gold: 2500, food: 2500, wood: 2500 } },
+  { key: 'gems-1', label: 'دولار', weight: 8, reward: { dollars: 3 } },
+  { key: 'gems-5', label: 'دولار كبير', weight: 2, reward: { dollars: 10 } },
+];
+
 // أحداث يومية بتلف بالتبادل كل يوم
 const EVENTS = [
   {
@@ -330,5 +340,6 @@ module.exports = {
   events: EVENTS,
   starterQuests: STARTER_QUESTS,
   achievements: ACHIEVEMENTS,
+  spinPrizes: SPIN_PRIZES,
   starterFinish: STARTER_FINISH,
 };
