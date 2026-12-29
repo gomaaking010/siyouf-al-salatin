@@ -428,6 +428,21 @@ const CITY_TIERS = [
       { key: 'wall', x: 17, y: 70 },
     ],
   },
+  {
+    fromLevel: 7,
+    art: 'city-tier4.jpg',
+    spots: [
+      { key: 'castle', x: 50, y: 25 },
+      { key: 'farm', x: 17, y: 42 },
+      { key: 'mine', x: 85, y: 15 },
+      { key: 'warehouse', x: 24, y: 22 },
+      { key: 'barracks', x: 43, y: 57 },
+      { key: 'sawmill', x: 82, y: 35 },
+      { key: 'foundry', x: 72, y: 62 },
+      { key: 'tower', x: 92, y: 80 },
+      { key: 'wall', x: 30, y: 78 },
+    ],
+  },
 ];
 
 function cityTier(castleLevel) {
