@@ -485,17 +485,21 @@ function tweenNumber(el, from, to) {
 
 function renderResources() {
   const items = ['gold', 'food', 'wood', 'iron', 'silver'];
+  const cap = state.city.capacity || 0;
+  const cappedRes = ['gold', 'food', 'wood'];
   $('#resources').innerHTML = items
-    .map(
-      (key) => `
-      <div class="res ${key}">
+    .map((key) => {
+      const value = state.city[key];
+      const full = cap > 0 && cappedRes.includes(key) && value >= cap * 0.98;
+      return `
+      <div class="res ${key}${full ? ' res-full' : ''}">
         <svg class="ic"><use href="#${RES_ICONS[key]}"/></svg>
         <div class="res-meta">
-          <span class="res-value" data-res-key="${key}">${compact(state.city[key])}</span>
-          <span class="res-rate">+${compact(state.city.rates[key])}/س</span>
+          <span class="res-value" data-res-key="${key}">${compact(value)}</span>
+          <span class="res-rate">${full ? 'المخزن مليان' : `+${compact(state.city.rates[key])}/س`}</span>
         </div>
-      </div>`
-    )
+      </div>`;
+    })
     .join('');
   items.forEach((key) => {
     const value = state.city[key];
@@ -546,6 +550,12 @@ function nextBestStep() {
   if (chain && !chain.finishClaimed && chain.steps) {
     const step = chain.steps.find((st) => st.done && !st.claimed) || chain.steps.find((st) => !st.done);
     if (step) return { text: `خط البداية: ${step.title}`, cta: 'كمّل', screen: 'city', sel: '.starter-card' };
+  }
+  const capNow = (s.city && s.city.capacity) || 0;
+  const fullRes = ['gold', 'food', 'wood'].filter((res) => capNow > 0 && (s.city[res] || 0) >= capNow * 0.98);
+  const warehouse = (s.buildings || []).find((b) => b.key === 'warehouse');
+  if (fullRes.length && warehouse && !warehouse.maxed) {
+    return { text: 'المخزن مليان — الإنتاج بيقف لحد ما ترقّيه', cta: 'رقّي المخزن', screen: 'city' };
   }
   const ch = s.chapter;
   if (ch && ch.active && !ch.finishClaimed) {
@@ -2046,7 +2056,7 @@ function renderReports() {
             <span class="pill ${r.win ? 'win' : 'hard'}">${r.win ? 'انتصار' : 'هزيمة'}</span>
           </div>
           <div class="report-stats">
-            <span>هجومك ${nf(r.attackPower)} / دفاعهم ${nf(r.defensePower)}</span>
+            <span>هجومك ${nf(r.attackPower)} ضد دفاعهم ${nf(r.defensePower)}</span>
             <span>خسائر ${nf(r.lostTotal)}</span>
           </div>
           <div class="report-stats"><span>${lootText}</span></div>
