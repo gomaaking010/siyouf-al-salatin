@@ -426,6 +426,11 @@ const findJob = (s, kind) => s.jobs.find((j) => j.kind === kind);
   const dup = await call('/api/hero/recruit', { method: 'POST', token, body: {} });
   check('سحب مكرر بيرجّع فضة', dup.status === 200 && dup.data.duplicate === true && dup.data.state.city.silver === silverBeforeDup - recBefore.cost + recBefore.duplicateSilver, dup.data.message || dup.data.error);
 
+  // إحصاءات اللاعب
+  const stats = (await state(token)).stats;
+  check('الإحصاءات ظاهرة', !!stats && typeof stats.battles === 'number' && typeof stats.loot.gold === 'number', stats);
+  check('الانتصارات مسجلة', stats.wins >= 1, stats.wins);
+
   const health = await call('/api/health');
   check('فحص الصحة شغال', health.status === 200 && health.data.ok === true);
 

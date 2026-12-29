@@ -1491,6 +1491,7 @@ function getState(db, accountId) {
     starterChain: starter,
     achievements,
     recruit: recruitState(db, accountId),
+    stats: statsFor(db, accountId),
     spin: spinState(db, accountId),
     battlesWon,
     questDay: day,
@@ -1855,6 +1856,44 @@ function upgradeHero(db, accountId, key) {
   return { ok: true, message: `${HERO_DEFS[key].name} بقى مستوى ${level + 1}.` };
 }
 
+// ---------- إحصاءات اللاعب ----------
+
+function statsFor(db, accountId) {
+  const rows = db.prepare('SELECT payload FROM reports WHERE account_id = ?').all(accountId);
+  const stats = {
+    battles: 0,
+    wins: 0,
+    losses: 0,
+    raids: 0,
+    defenses: 0,
+    loot: { gold: 0, food: 0, wood: 0 },
+    biggestWin: 0,
+  };
+  for (const row of rows) {
+    let payload;
+    try {
+      payload = JSON.parse(row.payload);
+    } catch (err) {
+      continue;
+    }
+    if (payload.kind === 'pvp' || payload.kind === 'defense' || payload.targetName) {
+      stats.battles += 1;
+      if (payload.win) stats.wins += 1;
+      else stats.losses += 1;
+    }
+    if (payload.kind === 'pvp') stats.raids += 1;
+    if (payload.kind === 'defense') stats.defenses += 1;
+    if (payload.loot) {
+      for (const res of ['gold', 'food', 'wood']) stats.loot[res] += Math.max(0, Number(payload.loot[res]) || 0);
+      const total = ['gold', 'food', 'wood'].reduce((sum, res) => sum + (Number(payload.loot[res]) || 0), 0);
+      if (payload.win && total > stats.biggestWin) stats.biggestWin = total;
+    }
+  }
+  const account = getAccount(db, accountId);
+  stats.days = account ? Math.max(1, Math.floor((Date.now() - account.created_at) / 86400000) + 1) : 1;
+  return stats;
+}
+
 function grantCurrency(db, accountId, dollars, resources, note) {
   const account = getAccount(db, accountId);
   if (!account) throw new GameError('الحساب مش موجود: ' + accountId);
@@ -1932,6 +1971,7 @@ module.exports = {
   heroBonusAtLevel,
   upgradeHeroSkill,
   recruitHero,
+  statsFor,
   recruitState,
   heroSkillBonuses,
   heroSkillCost,
