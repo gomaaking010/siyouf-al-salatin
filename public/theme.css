@@ -1561,3 +1561,109 @@ main { padding: 0 16px 24px; }
   box-shadow: 0 0 0 3px rgba(224, 118, 106, 0.35), 0 3px 10px rgba(0, 0, 0, 0.55);
 }
 .marker.city.enemy .mlabel { color: #f3b4ab; }
+
+
+/* ---------- شعارات مهارات الأبطال ---------- */
+.skill-row {
+  display: flex;
+  align-items: center;
+  gap: 9px;
+}
+.skill-emblem {
+  flex: 0 0 auto;
+  width: 30px;
+  height: 30px;
+  border-radius: 50%;
+  display: grid;
+  place-items: center;
+  background: radial-gradient(circle at 32% 28%, rgba(246, 217, 154, 0.35), rgba(58, 42, 22, 0.95));
+  border: 1px solid rgba(246, 217, 154, 0.45);
+  box-shadow: inset 0 0 8px rgba(246, 217, 154, 0.18);
+}
+.skill-emblem .ic { width: 16px; height: 16px; stroke: var(--gold-2); fill: none; stroke-width: 1.9; }
+.skill-text { display: flex; flex-direction: column; gap: 1px; text-align: start; }
+.skill-text b { font-size: 13px; font-weight: 600; }
+.skill-text i { font-style: normal; }
+.skill-locked .skill-emblem {
+  filter: grayscale(1) brightness(0.6);
+  border-color: rgba(255, 255, 255, 0.14);
+}
+.skill-locked .skill-emblem .ic { stroke: #8d8378; }
+
+/* ---------- سهم الرماة ---------- */
+.arrows { position: absolute; inset: 0; pointer-events: none; overflow: hidden; }
+.arrow {
+  position: absolute;
+  top: 47%;
+  right: 44%;
+  width: 26px;
+  height: 2px;
+  border-radius: 2px;
+  background: linear-gradient(90deg, rgba(246, 217, 154, 0.1), #f6d99a);
+  opacity: 0;
+}
+.arrow::after {
+  content: "";
+  position: absolute;
+  left: -5px;
+  top: -3px;
+  width: 8px;
+  height: 8px;
+  border-left: 2px solid #f6d99a;
+  border-bottom: 2px solid #f6d99a;
+  transform: rotate(45deg);
+}
+.arrow:nth-child(2) { top: 41%; right: 46%; animation-delay: 0.09s; }
+.arrow:nth-child(3) { top: 53%; right: 45%; animation-delay: 0.16s; }
+.arrow:nth-child(4) { top: 44%; right: 48%; animation-delay: 0.05s; }
+.arrow:nth-child(5) { top: 50%; right: 47%; animation-delay: 0.13s; }
+.battle-overlay.arrows-fly .arrow {
+  animation: arrowFly 0.42s linear forwards;
+}
+@keyframes arrowFly {
+  0% { opacity: 0; transform: translateX(0); }
+  15% { opacity: 1; }
+  100% { opacity: 0; transform: translateX(-38vw); }
+}
+
+/* ---------- الأرقام الطايرة ---------- */
+.floaters { position: absolute; inset: 0; pointer-events: none; }
+.floater {
+  position: absolute;
+  font-size: 22px;
+  font-weight: 800;
+  letter-spacing: 0.5px;
+  opacity: 0;
+  text-shadow: 0 0 3px rgba(0, 0, 0, 0.95), 0 2px 8px rgba(0, 0, 0, 0.85);
+}
+.floater.atk { right: 20%; top: 24%; color: #ffe9b8; }
+.floater.def { left: 22%; top: 28%; color: #f0a8a2; }
+.floater.loss { right: 26%; top: 74%; color: #e8a196; font-size: 18px; }
+.battle-overlay.floaters-fly .floater.atk { animation: floatHit 0.75s ease-out forwards; }
+.battle-overlay.floaters-fly .floater.def { animation: floatUp 0.8s ease-out forwards; animation-delay: 0.08s; }
+.battle-overlay.floaters-fly .floater.loss { animation: floatUp 0.8s ease-out forwards; animation-delay: 0.2s; }
+@keyframes floatHit {
+  0% { opacity: 0; transform: translate(0, 0) scale(0.7); }
+  25% { opacity: 1; transform: translate(-14%, -8px) scale(1.12); }
+  100% { opacity: 0; transform: translate(-52%, -26px) scale(1); }
+}
+@keyframes floatUp {
+  0% { opacity: 0; transform: translateY(6px) scale(0.8); }
+  30% { opacity: 1; transform: translateY(-4px) scale(1.05); }
+  100% { opacity: 0; transform: translateY(-30px) scale(0.95); }
+}
+
+/* ---------- اندفاع الجنود + السلومو ---------- */
+.battle-stage.slowmo { transform: scale(1.045); transition: transform 0.28s ease-out; }
+.battle-stage.impact .battle-side.mine .unit-row { animation: lunge 0.42s ease-out; }
+.battle-stage.impact .battle-side.theirs .unit-row { animation: recoil 0.46s ease-out; }
+@keyframes lunge {
+  0% { transform: translateX(0); }
+  45% { transform: translateX(-16px) scale(1.04); }
+  100% { transform: translateX(0); }
+}
+@keyframes recoil {
+  0% { transform: translateX(0); }
+  40% { transform: translateX(-10px) rotate(-2deg); opacity: 0.75; }
+  100% { transform: translateX(0); opacity: 1; }
+}

@@ -1301,12 +1301,23 @@ const HERO_ART = {
 function openHeroSheet(key) {
   const hero = (state.heroes || []).find((h) => h.key === key);
   if (!hero) return;
+  const skillIcon = (name) => {
+    if (/هجوم|اندفاع|سيف|طعن|ضرب|صولة/.test(name)) return 'icon-sword';
+    if (/دفاع|صمود|درع|حصن|ستر/.test(name)) return 'icon-shield';
+    if (/سهم|وابل|قوس|رماية|رمي/.test(name)) return 'icon-archer';
+    if (/عين|رصد|جاسوس|كشف|استطلاع/.test(name)) return 'icon-map';
+    if (/فرس|حصان|خيل|صهيل/.test(name)) return 'icon-cavalry';
+    return 'icon-gem';
+  };
   const skills = (hero.skills || [])
     .map(
       (skill) => `
     <div class="skill-row ${hero.level < skill.level ? 'skill-locked' : ''}">
-      <span>${skill.name}</span>
-      <span class="build-lvl">${hero.level < skill.level ? `يتفتح مستوى ${skill.level}` : skill.desc}</span>
+      <span class="skill-emblem"><svg class="ic"><use href="#${skillIcon(skill.name)}"/></svg></span>
+      <span class="skill-text">
+        <b>${skill.name}</b>
+        <i class="build-lvl">${hero.level < skill.level ? `يتفتح مستوى ${skill.level}` : skill.desc}</i>
+      </span>
     </div>`
     )
     .join('');
@@ -1428,6 +1439,10 @@ function playBattleScene(report, done) {
     2,
     Math.min(4, Math.round(((report.defensePower || 1) / Math.max(1, report.attackPower || 1)) * 3) || 2)
   );
+  const atkPower = report.attackPower || 0;
+  const defPower = report.defensePower || 0;
+  const archerCount = sent.archer || 0;
+  const arrowCount = archerCount ? Math.min(5, Math.max(1, Math.ceil(archerCount / 4))) : 0;
   const overlay = document.createElement('div');
   overlay.className = 'battle-overlay';
   overlay.innerHTML = `
@@ -1447,7 +1462,13 @@ function playBattleScene(report, done) {
           )
           .join('')}
       </div>
+      <div class="arrows">${'<i class="arrow"></i>'.repeat(arrowCount)}</div>
       <div class="battle-damage" dir="ltr">-${nf(report.lostTotal || 0)}</div>
+      <div class="floaters">
+        <span class="floater atk" dir="ltr">${nf(atkPower)}</span>
+        <span class="floater def" dir="ltr">${nf(defPower)}</span>
+        ${report.lostTotal ? `<span class="floater loss" dir="ltr">-${nf(report.lostTotal)}</span>` : ''}
+      </div>
       <div class="battle-stamp">${report.win ? 'انتصار' : 'هزيمة'}</div>
       <div class="battle-flash"></div>
       <div class="battle-ground"></div>
@@ -1456,17 +1477,21 @@ function playBattleScene(report, done) {
   const stage = overlay.querySelector('.battle-stage');
   const stamp = overlay.querySelector('.battle-stamp');
   requestAnimationFrame(() => overlay.classList.add('show'));
-  setTimeout(() => sfx('clash'), 680);
+  setTimeout(() => sfx('clash'), 620);
+  setTimeout(() => overlay.classList.add('arrows-fly'), 560);
   setTimeout(() => {
-    stage.classList.add('impact');
+    stage.classList.add('impact', 'slowmo');
     sfx(report.win ? 'win' : 'lose');
+    if (navigator.vibrate) navigator.vibrate(HAPTIC.clash || 30);
   }, 900);
-  setTimeout(() => stamp.classList.add('show'), 1250);
-  setTimeout(() => overlay.classList.remove('show'), 2150);
+  setTimeout(() => stage.classList.remove('slowmo'), 1180);
+  setTimeout(() => overlay.classList.add('floaters-fly'), 900);
+  setTimeout(() => stamp.classList.add('show'), 1280);
+  setTimeout(() => overlay.classList.remove('show'), 2300);
   setTimeout(() => {
     overlay.remove();
     done();
-  }, 2450);
+  }, 2600);
 }
 
 function showBattleModal(report) {
