@@ -575,10 +575,21 @@ function renderCity() {
     </div>`;
 
   const tier = cityTier(castle.level);
+  const tierArt = (tier.variants && tier.variants[castle.level]) || tier.art;
   const hotspots = tier.spots.map((spot) => {
     const b = state.buildings.find((item) => item.key === spot.key);
     if (!b) return '';
-    return `<button class="hotspot ${b.busy ? 'busy' : ''}" style="left:${spot.x}%;top:${spot.y}%" data-open="${b.key}">
+    const prev = prevLevels.get(b.key);
+    const levelled = prev !== undefined && b.level > prev;
+    prevLevels.set(b.key, b.level);
+    if (levelled) {
+      setTimeout(() => sfx('coin'), 60);
+      setTimeout(() => {
+        const el = document.querySelector(`.hotspot[data-open="${b.key}"]`);
+        if (el) el.classList.remove('levelup');
+      }, 1600);
+    }
+    return `<button class="hotspot ${b.busy ? 'busy' : ''} ${levelled ? 'levelup' : ''}" style="left:${spot.x}%;top:${spot.y}%" data-open="${b.key}">
         <span class="badge">${b.level}</span>
         <span class="hlabel">${b.name}</span>
       </button>`;
@@ -612,7 +623,7 @@ function renderCity() {
   $('#screen').innerHTML = `
     <div class="section-head"><h2>المدينة</h2><span class="hint">القلعة مستوى ${castle.level}</span></div>
     <div class="city-scene">
-      <img class="scene-img" src="/art/${tier.art}" alt="مدينتك" fetchpriority="high">
+      <img class="scene-img" src="/art/${tierArt}" alt="مدينتك" fetchpriority="high">
       ${hotspots}
       ${trapHtml}
       <span class="scene-hint">دوس على أي مبنى عشان ترفّعه</span>
@@ -632,6 +643,8 @@ const CITY_TIERS = [
   {
     fromLevel: 1,
     art: 'city-tier1.jpg',
+    // مستوى ٢ في نفس المرحلة بيبان فيه تطوير بسيط في القرية
+    variants: { 2: 'city-tier1-l2.jpg' },
     spots: [
       { key: 'castle', x: 46, y: 14 },
       { key: 'farm', x: 17, y: 37 },
@@ -690,6 +703,8 @@ const CITY_TIERS = [
     ],
   },
 ];
+
+const prevLevels = new Map();
 
 function cityTier(castleLevel) {
   let chosen = CITY_TIERS[0];
