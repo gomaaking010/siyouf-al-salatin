@@ -695,7 +695,7 @@ function renderCity() {
         <h2>الفصل الجاي</h2>
         <span class="hint">خلصت <bdi dir="ltr">${ch.doneCount}</bdi> من <bdi dir="ltr">${ch.total}</bdi></span>
       </div>
-      <p class="chapter-lead">خلصت خط البداية. دي الخطوة اللي بعدها: كبّر مملكتك، وابني جيش يخلي الجيران يحسبوا لك حساب.</p>
+      <p class="chapter-lead">دلوقتي كبّر مملكتك، وابني جيش يخلي الجيران يحسبوا لك حساب.</p>
       <div class="bar starter-bar"><span style="width:${pct}%"></span></div>
       <div class="starter-steps">${rows}</div>
       ${finish}
@@ -1459,6 +1459,8 @@ function endSpotlight() {
 
 function renderSpotStep() {
   spotCleanup();
+  const modal = document.querySelector('#modal');
+  if (modal && !modal.classList.contains('hidden')) return endSpotlight();
   const step = SPOT_STEPS[spotIndex];
   if (!step) return endSpotlight();
   if (step.screen && screen !== step.screen) {
@@ -1506,7 +1508,11 @@ function renderSpotStep() {
 
 document.addEventListener('click', (event) => {
   const btn = event.target.closest('[data-spot]');
-  if (!btn) return;
+  if (!btn) {
+    // أي ضغطة برة الجولة نفسها بتقفلها، عشان ما تفضلش فوق الشاشات والنوافذ
+    if (spotActive) endSpotlight();
+    return;
+  }
   if (btn.dataset.spot === 'skip') return endSpotlight();
   spotIndex += 1;
   if (spotIndex >= SPOT_STEPS.length) return endSpotlight();
@@ -2662,10 +2668,14 @@ function showAttackPreview(p) {
         <span class="forecast-label">لو كسبت</span>
         <span class="forecast-value">خسائر ~<bdi dir="ltr">${nf(p.losses.win)}</bdi> جندي</span>
       </div>
-      <div class="forecast-row">
+      ${
+        chance >= 100
+          ? '<div class="forecast-row"><span class="forecast-label">الخطر</span><span class="forecast-value">مفيش — دفاعهم أقل من جيشك بفارق كبير</span></div>'
+          : `<div class="forecast-row">
         <span class="forecast-label">لو خسرت</span>
         <span class="forecast-value">خسائر ~<bdi dir="ltr">${nf(p.losses.lose)}</bdi> جندي</span>
-      </div>
+      </div>`
+      }
       ${loot ? `<div class="loot-row" style="margin-top:10px">${loot}</div>` : ''}
       <div class="sheet-actions">
         <button class="btn primary wide" data-confirm-attack="${p.target.id}">ابدأ الهجوم</button>
