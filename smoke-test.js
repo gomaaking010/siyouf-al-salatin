@@ -360,6 +360,8 @@ const findJob = (s, kind) => s.jobs.find((j) => j.kind === kind);
   const earlyGoal = await call('/api/event/goal', { method: 'POST', token, body: {} });
   check('مكافأة الهدف قبل الإنجاز بترفض', earlyGoal.status === 400 || goal0.done, earlyGoal.data.error || 'الهدف كان مكتمل');
 
+  check('حالة أول معركة ظاهرة في الستيت', typeof (await state(token)).battlesWon === 'number', (await state(token)).battlesWon);
+
   const health = await call('/api/health');
   check('فحص الصحة شغال', health.status === 200 && health.data.ok === true);
 

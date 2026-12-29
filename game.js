@@ -1095,6 +1095,9 @@ function getState(db, accountId) {
   });
 
   const starter = starterState(db, accountId);
+  const battleRow = db.prepare("SELECT progress FROM quests WHERE account_id = ? AND day = 'starter' AND key = 's-battle'")
+    .get(accountId);
+  const battlesWon = battleRow ? battleRow.progress : 0;
 
   const buildingPoints = Object.values(levels).reduce((sum, level) => sum + level * CONFIG.economy.rank.pointsPerBuildingLevel, 0);
   const researchPoints = Object.values(researchRows(db, accountId)).reduce(
@@ -1247,6 +1250,7 @@ function getState(db, accountId) {
     reports,
     quests,
     starterChain: starter,
+    battlesWon,
     questDay: day,
   };
 }
