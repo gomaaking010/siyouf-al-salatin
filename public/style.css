@@ -1096,3 +1096,33 @@ main { padding: 0 16px 24px; }
 }
 @keyframes dmg-float { 0% { opacity: 0; transform: translate(-50%, 10px); } 30% { opacity: 1; } 100% { opacity: 0; transform: translate(-50%, -26px); } }
 .battle-title { position: absolute; top: -30px; left: 0; right: 0; text-align: center; font-size: 13px; color: #f6efe2; }
+
+
+/* ---- وحدة الجيش في مشهد المعركة ---- */
+.unit-sprite {
+  width: 30px;
+  height: 30px;
+  border-radius: 8px;
+  object-fit: cover;
+  border: 1px solid rgba(226, 180, 92, 0.45);
+  box-shadow: 0 2px 6px rgba(0, 0, 0, 0.45);
+}
+.battle-side.theirs .unit-sprite {
+  filter: saturate(0.75) brightness(0.8) hue-rotate(-15deg);
+  border-color: rgba(220, 110, 90, 0.5);
+}
+
+/* ---- راية التحالف ---- */
+.ally-id {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+.ally-banner {
+  width: 46px;
+  height: 66px;
+  object-fit: cover;
+  border-radius: 8px;
+  border: 1px solid rgba(226, 180, 92, 0.4);
+  box-shadow: 0 3px 10px rgba(0, 0, 0, 0.45);
+}

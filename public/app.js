@@ -241,7 +241,8 @@ function renderCity() {
       <span>${state.daily.grantedNow ? 'اتضاف لك' : 'رصيدك اليومي'} <b>${nf(state.daily.amount)} دولار</b> كل يوم</span>
     </div>`;
 
-  const hotspots = HOTSPOTS.map((spot) => {
+  const tier = cityTier(castle.level);
+  const hotspots = tier.spots.map((spot) => {
     const b = state.buildings.find((item) => item.key === spot.key);
     if (!b) return '';
     return `<button class="hotspot ${b.busy ? 'busy' : ''}" style="left:${spot.x}%;top:${spot.y}%" data-open="${b.key}">
@@ -253,7 +254,7 @@ function renderCity() {
   $('#screen').innerHTML = `
     <div class="section-head"><h2>المدينة</h2><span class="hint">القلعة مستوى ${castle.level}</span></div>
     <div class="city-scene">
-      <img class="scene-img" src="/art/city-scene.jpg" alt="مدينتك" fetchpriority="high">
+      <img class="scene-img" src="/art/${tier.art}" alt="مدينتك" fetchpriority="high">
       ${hotspots}
       <span class="scene-hint">دوس على أي مبنى عشان ترفّعه</span>
     </div>
@@ -262,19 +263,72 @@ function renderCity() {
     ${questsHtml}
     ${jobsHtml}
   `;
+  preloadCityArt(cityTier(castle.level + 2));
 }
 
-const HOTSPOTS = [
-  { key: 'castle', x: 50, y: 21 },
-  { key: 'farm', x: 17, y: 26 },
-  { key: 'mine', x: 86, y: 19 },
-  { key: 'warehouse', x: 75, y: 39 },
-  { key: 'barracks', x: 40, y: 52 },
-  { key: 'sawmill', x: 70, y: 63 },
-  { key: 'foundry', x: 89, y: 62 },
-  { key: 'tower', x: 57, y: 80 },
-  { key: 'wall', x: 30, y: 82 },
+// كل مرحلة في المدينة ليها لوحة فنية خاصة بيها ومواضع مبانيها.
+// القلعة مستوى ١-٢ = قرية صغيرة، ٣-٤ = بلدة، ٥+ = قلعة السلطان.
+const CITY_TIERS = [
+  {
+    fromLevel: 1,
+    art: 'city-tier1.jpg',
+    spots: [
+      { key: 'castle', x: 46, y: 14 },
+      { key: 'farm', x: 17, y: 37 },
+      { key: 'mine', x: 85, y: 17 },
+      { key: 'warehouse', x: 67, y: 36 },
+      { key: 'barracks', x: 48, y: 43 },
+      { key: 'sawmill', x: 80, y: 53 },
+      { key: 'foundry', x: 87, y: 81 },
+      { key: 'tower', x: 50, y: 70 },
+      { key: 'wall', x: 18, y: 65 },
+    ],
+  },
+  {
+    fromLevel: 3,
+    art: 'city-tier2.jpg',
+    spots: [
+      { key: 'castle', x: 49, y: 12 },
+      { key: 'farm', x: 14, y: 27 },
+      { key: 'mine', x: 87, y: 15 },
+      { key: 'warehouse', x: 72, y: 31 },
+      { key: 'barracks', x: 49, y: 36 },
+      { key: 'sawmill', x: 72, y: 58 },
+      { key: 'foundry', x: 87, y: 81 },
+      { key: 'tower', x: 52, y: 65 },
+      { key: 'wall', x: 23, y: 70 },
+    ],
+  },
+  {
+    fromLevel: 5,
+    art: 'city-tier3.jpg',
+    spots: [
+      { key: 'castle', x: 49, y: 9 },
+      { key: 'farm', x: 14, y: 31 },
+      { key: 'mine', x: 86, y: 15 },
+      { key: 'warehouse', x: 69, y: 29 },
+      { key: 'barracks', x: 45, y: 41 },
+      { key: 'sawmill', x: 70, y: 58 },
+      { key: 'foundry', x: 87, y: 77 },
+      { key: 'tower', x: 58, y: 65 },
+      { key: 'wall', x: 17, y: 70 },
+    ],
+  },
 ];
+
+function cityTier(castleLevel) {
+  let chosen = CITY_TIERS[0];
+  for (const tier of CITY_TIERS) if (castleLevel >= tier.fromLevel) chosen = tier;
+  return chosen;
+}
+
+let preloadedTier = '';
+function preloadCityArt(tier) {
+  if (preloadedTier === tier.art) return;
+  preloadedTier = tier.art;
+  const img = new Image();
+  img.src = '/art/' + tier.art;
+}
 
 function openBuildingSheet(key) {
   const b = state.buildings.find((item) => item.key === key);
@@ -535,6 +589,13 @@ function openTile(tileId) {
 }
 
 // ---------- شاشة التحالف ----------
+function bannerFor(seed) {
+  const text = String(seed || '');
+  let h = 0;
+  for (let i = 0; i < text.length; i++) h = (h * 31 + text.charCodeAt(i)) % 9973;
+  return '/art/banner-' + ((h % 4) + 1) + '.jpg';
+}
+
 function renderAlliance() {
   const w = state.world;
   const ally = w && w.alliance;
@@ -628,9 +689,12 @@ function renderAlliance() {
 
   $('#screen').innerHTML = `
     <div class="ally-head">
-      <div>
-        <h2 style="margin:0;font-size:16px">${ally.name}</h2>
-        <span class="build-lvl">${ally.members.length} عضو</span>
+      <div class="ally-id">
+        <img class="ally-banner" src="${bannerFor(ally.tag + ally.name)}" alt="راية التحالف">
+        <div>
+          <h2 style="margin:0;font-size:16px">${ally.name}</h2>
+          <span class="build-lvl">${ally.members.length} عضو</span>
+        </div>
       </div>
       <span class="ally-tag">${ally.tag}</span>
     </div>
@@ -1100,9 +1164,10 @@ async function doAttack(targetId) {
 function playBattleScene(report, done) {
   const sent = report.sent || {};
   const total = Object.values(sent).reduce((a, b) => a + b, 0) || 1;
-  const rows = (count) => {
-    const blocks = Math.max(1, Math.min(6, Math.round((count / total) * 6)));
-    return `<div class="unit-row">${'<span class="unit-block"></span>'.repeat(blocks)}</div>`;
+  const rows = (type, count) => {
+    const blocks = Math.max(0, Math.min(6, Math.round((count / total) * 6)));
+    if (!blocks) return '';
+    return `<div class="unit-row">${`<img class="unit-sprite" src="/art/unit-${type}.jpg" alt="">`.repeat(blocks)}</div>`;
   };
   const overlay = document.createElement('div');
   overlay.className = 'battle-overlay';
@@ -1111,12 +1176,14 @@ function playBattleScene(report, done) {
       <div class="battle-title">${report.targetName}</div>
       <div class="battle-side mine">
         <span class="battle-side-label">جيشك</span>
-        ${rows(sent.infantry || 0)}${rows(sent.archer || 0)}${rows(sent.cavalry || 0)}
+        ${rows('infantry', sent.infantry || 0)}${rows('archer', sent.archer || 0)}${rows('cavalry', sent.cavalry || 0)}
       </div>
       <div class="battle-clash">⚔</div>
       <div class="battle-side theirs">
         <span class="battle-side-label">العدو</span>
-        ${'<div class="unit-row"><span class="unit-block"></span><span class="unit-block"></span><span class="unit-block"></span></div>'.repeat(3)}
+        ${['infantry', 'archer', 'cavalry']
+          .map((type) => `<div class="unit-row">${`<img class="unit-sprite" src="/art/unit-${type}.jpg" alt="">`.repeat(3)}</div>`)
+          .join('')}
       </div>
       <div class="battle-damage" dir="ltr">-${nf(report.lostTotal || 0)}</div>
       <div class="battle-ground"></div>
@@ -1268,6 +1335,15 @@ $('#name-input').addEventListener('keydown', (e) => {
     history.replaceState(null, '', location.pathname);
   }
   loadState();
-  setInterval(() => loadState(true), 3000);
+  // مزامنة خفيفة مع السيرفر: كل حركة من اللاعب بترجّع الحالة الجديدة فورًا،
+  // والباكجراوند سينك كل ٥ دقايق بس وهو شايف التاب. التاب المخفي مش بيسأل خالص.
+  // ده اللي بيخلّي استهلاك قاعدة البيانات (Neon) يفضل صغير جدًا.
+  const SYNC_MS = 5 * 60 * 1000;
+  setInterval(() => {
+    if (document.visibilityState === 'visible') loadState(true);
+  }, SYNC_MS);
+  document.addEventListener('visibilitychange', () => {
+    if (document.visibilityState === 'visible') loadState(true);
+  });
   setInterval(tick, 400);
 })();
