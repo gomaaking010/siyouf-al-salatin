@@ -630,9 +630,18 @@ function renderMap() {
       const left = ((t.x + 0.5) / w.map.width) * 100;
       const top = ((t.y + 0.5) / w.map.height) * 100;
       if (t.city) {
-        const cls = t.city.mine ? 'city mine' : 'city enemy';
-        const label = t.city.mine ? 'مدينتك' : t.city.name;
+        const myTag = w.alliance && w.alliance.tag;
+        const allied = myTag && t.city.tag === myTag && !t.city.mine;
+        const cls = t.city.mine ? 'city mine' : allied ? 'city allied' : 'city enemy';
+        const label = t.city.mine
+          ? 'مدينتك'
+          : `${t.city.name}${t.city.tag ? ` [${t.city.tag}]` : ''}`;
+        const banner =
+          t.city.mine && w.alliance
+            ? `<img class="marker-banner" src="${bannerFor(w.alliance.tag + w.alliance.name)}" alt="">`
+            : '';
         return `<button class="marker ${cls}" style="left:${left}%;top:${top}%" data-tile="${t.id}">
+            ${banner}
             <span class="dot"><svg class="ic"><use href="#icon-castle"/></svg></span>
             <span class="mlabel">${label}</span>
           </button>`;
