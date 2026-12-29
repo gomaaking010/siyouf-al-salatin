@@ -55,16 +55,29 @@ function canAfford(cost) {
 
 /* ---------- أصوات اللعبة (WebAudio، بدون ملفات خارجية) ---------- */
 let actx = null;
+let masterGain = null;
+let musicGain = null;
 let sfxOn = localStorage.getItem('sfx') !== 'off';
 function audioCtx() {
   if (!sfxOn) return null;
   try {
-    if (!actx) actx = new (window.AudioContext || window.webkitAudioContext)();
+    if (!actx) {
+      actx = new (window.AudioContext || window.webkitAudioContext)();
+      masterGain = actx.createGain();
+      masterGain.gain.value = 0.9;
+      masterGain.connect(actx.destination);
+      musicGain = actx.createGain();
+      musicGain.gain.value = 0;
+      musicGain.connect(masterGain);
+    }
   } catch (e) {
     return null;
   }
   if (actx.state === 'suspended') actx.resume();
   return actx;
+}
+function out() {
+  return masterGain || (actx && actx.destination) || null;
 }
 function tone(freq, dur, type, gain, delay, slideTo) {
   const ctx = audioCtx();
@@ -78,7 +91,7 @@ function tone(freq, dur, type, gain, delay, slideTo) {
   g.gain.setValueAtTime(0.0001, t0);
   g.gain.exponentialRampToValueAtTime(gain || 0.05, t0 + 0.012);
   g.gain.exponentialRampToValueAtTime(0.0001, t0 + dur);
-  osc.connect(g).connect(ctx.destination);
+  osc.connect(g).connect(out());
   osc.start(t0);
   osc.stop(t0 + dur + 0.03);
 }
@@ -95,9 +108,185 @@ function noiseBurst(dur, gain, delay) {
   const g = ctx.createGain();
   g.gain.setValueAtTime(gain || 0.07, t0);
   g.gain.exponentialRampToValueAtTime(0.0001, t0 + dur);
-  src.connect(g).connect(ctx.destination);
+  src.connect(g).connect(out());
   src.start(t0);
 }
+/* ---------- موسيقى الخلفية: مقام حجاز من عندنا، من غير أي ملف صوتي ---------- */
+const MUSIC = {
+  // مقام حجاز على مقام الدو: D Eb F# G A Bb C
+  scale: [146.83, 155.56, 185.0, 196.0, 220.0, 233.08, 261.63],
+  phrase: [0, 2, 3, 4, 3, 2, 0, -1, 4, 5, 4, 2, 0, -1, 1, 2],
+  step: 620,
+  i: 0,
+  timer: null,
+  drone: null,
+  playing: false
+};
+
+function oud(freq, time, gain, dur) {
+  const ctx = actx;
+  if (!ctx) return;
+  const osc = ctx.createOscillator();
+  const osc2 = ctx.createOscillator();
+  const lp = ctx.createBiquadFilter();
+  const g = ctx.createGain();
+  osc.type = 'sawtooth';
+  osc2.type = 'triangle';
+  osc.frequency.setValueAtTime(freq, time);
+  osc2.frequency.setValueAtTime(freq * 2.005, time);
+  lp.type = 'lowpass';
+  lp.frequency.setValueAtTime(Math.min(3600, freq * 7), time);
+  lp.frequency.exponentialRampToValueAtTime(Math.max(320, freq * 2), time + dur * 0.8);
+  lp.Q.value = 1.2;
+  g.gain.setValueAtTime(0.0001, time);
+  g.gain.exponentialRampToValueAtTime(gain, time + 0.014);
+  g.gain.exponentialRampToValueAtTime(0.0001, time + dur);
+  osc.connect(lp);
+  osc2.connect(lp);
+  lp.connect(g).connect(musicGain);
+  osc.start(time);
+  osc2.start(time);
+  osc.stop(time + dur + 0.05);
+  osc2.stop(time + dur + 0.05);
+}
+
+function musicStep() {
+  if (!MUSIC.playing || !actx || !sfxOn) return;
+  const now = actx.currentTime + 0.05;
+  const note = MUSIC.phrase[MUSIC.i % MUSIC.phrase.length];
+  if (note >= 0) {
+    const freq = MUSIC.scale[note];
+    oud(freq, now, 0.16, 1.15);
+    if (MUSIC.i % 4 === 0) oud(freq / 2, now, 0.07, 1.6);
+  }
+  MUSIC.i += 1;
+  MUSIC.timer = setTimeout(musicStep, MUSIC.step);
+}
+
+function startMusic() {
+  if (MUSIC.playing) return;
+  const ctx = audioCtx();
+  if (!ctx || !musicGain) return;
+  MUSIC.playing = true;
+  musicGain.gain.cancelScheduledValues(ctx.currentTime);
+  musicGain.gain.setValueAtTime(Math.max(0.0001, musicGain.gain.value), ctx.currentTime);
+  musicGain.gain.exponentialRampToValueAtTime(0.5, ctx.currentTime + 1.6);
+  const drone = ctx.createOscillator();
+  const dg = ctx.createGain();
+  drone.type = 'sine';
+  drone.frequency.value = 73.42;
+  dg.gain.setValueAtTime(0.0001, ctx.currentTime);
+  dg.gain.exponentialRampToValueAtTime(0.05, ctx.currentTime + 2);
+  drone.connect(dg).connect(musicGain);
+  drone.start();
+  MUSIC.drone = drone;
+  musicStep();
+}
+
+function stopMusic() {
+  if (!MUSIC.playing) return;
+  MUSIC.playing = false;
+  if (MUSIC.timer) clearTimeout(MUSIC.timer);
+  MUSIC.timer = null;
+  if (actx && musicGain) {
+    musicGain.gain.cancelScheduledValues(actx.currentTime);
+    musicGain.gain.setValueAtTime(musicGain.gain.value, actx.currentTime);
+    musicGain.gain.exponentialRampToValueAtTime(0.0001, actx.currentTime + 0.5);
+  }
+  if (MUSIC.drone) {
+    try {
+      MUSIC.drone.stop(actx.currentTime + 0.6);
+    } catch (e) {
+      /* اتقفل خلاص */
+    }
+    MUSIC.drone = null;
+  }
+}
+
+// مسبار تشخيصي بسيط للصوت (بيتستخدمه سكريبت الفحص، مش بيأثر على اللعب)
+window.__audio = {
+  playing: () => MUSIC.playing,
+  gain: () => (musicGain ? Math.round(musicGain.gain.value * 1000) / 1000 : null),
+  on: () => sfxOn,
+  state: () => (actx ? actx.state : null),
+  toggle: () => toggleSfx()
+};
+
+/* ---------- طبلة وحديد وسهم ---------- */
+function drum(time, gain) {
+  const ctx = audioCtx();
+  if (!ctx) return;
+  const t0 = time || ctx.currentTime;
+  const osc = ctx.createOscillator();
+  const g = ctx.createGain();
+  osc.type = 'sine';
+  osc.frequency.setValueAtTime(120, t0);
+  osc.frequency.exponentialRampToValueAtTime(48, t0 + 0.22);
+  g.gain.setValueAtTime(0.0001, t0);
+  g.gain.exponentialRampToValueAtTime(gain || 0.12, t0 + 0.01);
+  g.gain.exponentialRampToValueAtTime(0.0001, t0 + 0.26);
+  osc.connect(g).connect(out());
+  osc.start(t0);
+  osc.stop(t0 + 0.3);
+  const ctx2 = audioCtx();
+  const frames = Math.floor(ctx2.sampleRate * 0.09);
+  const buf = ctx2.createBuffer(1, frames, ctx2.sampleRate);
+  const data = buf.getChannelData(0);
+  for (let i = 0; i < frames; i++) data[i] = (Math.random() * 2 - 1) * (1 - i / frames) ** 2;
+  const src = ctx2.createBufferSource();
+  const ng = ctx2.createGain();
+  const bp = ctx2.createBiquadFilter();
+  bp.type = 'bandpass';
+  bp.frequency.value = 900;
+  ng.gain.value = 0.05;
+  src.buffer = buf;
+  src.connect(bp).connect(ng).connect(out());
+  src.start(t0);
+}
+
+function steel() {
+  const ctx = audioCtx();
+  if (!ctx) return;
+  const t0 = ctx.currentTime;
+  [1860, 2480, 3120].forEach((f, i) => {
+    const osc = ctx.createOscillator();
+    const g = ctx.createGain();
+    osc.type = 'triangle';
+    osc.frequency.setValueAtTime(f, t0);
+    osc.frequency.exponentialRampToValueAtTime(f * 0.72, t0 + 0.24);
+    g.gain.setValueAtTime(0.0001, t0);
+    g.gain.exponentialRampToValueAtTime(0.035 - i * 0.008, t0 + 0.008);
+    g.gain.exponentialRampToValueAtTime(0.0001, t0 + 0.3);
+    osc.connect(g).connect(out());
+    osc.start(t0);
+    osc.stop(t0 + 0.34);
+  });
+}
+
+function whoosh() {
+  const ctx = audioCtx();
+  if (!ctx) return;
+  const t0 = ctx.currentTime;
+  const frames = Math.floor(ctx.sampleRate * 0.3);
+  const buf = ctx.createBuffer(1, frames, ctx.sampleRate);
+  const data = buf.getChannelData(0);
+  for (let i = 0; i < frames; i++) {
+    const p = i / frames;
+    data[i] = (Math.random() * 2 - 1) * Math.sin(Math.PI * p) ** 2;
+  }
+  const src = ctx.createBufferSource();
+  const bp = ctx.createBiquadFilter();
+  const g = ctx.createGain();
+  bp.type = 'bandpass';
+  bp.Q.value = 1.4;
+  bp.frequency.setValueAtTime(700, t0);
+  bp.frequency.exponentialRampToValueAtTime(2600, t0 + 0.26);
+  g.gain.value = 0.07;
+  src.buffer = buf;
+  src.connect(bp).connect(g).connect(out());
+  src.start(t0);
+}
+
 const SFX = {
   tap: () => tone(540, 0.05, 'triangle', 0.025),
   build: () => {
@@ -112,14 +301,21 @@ const SFX = {
     noiseBurst(0.28, 0.075, 0);
     tone(140, 0.24, 'sawtooth', 0.05, 0, 70);
   },
-  win: () => [523, 659, 784, 1047].forEach((f, i) => tone(f, 0.22, 'triangle', 0.05, i * 0.1)),
+  win: () => {
+    [523, 659, 784, 1047].forEach((f, i) => tone(f, 0.22, 'triangle', 0.05, i * 0.1));
+    drum(undefined, 0.1);
+    setTimeout(() => drum(undefined, 0.07), 150);
+  },
+  drum: () => drum(),
+  steel: () => steel(),
+  whoosh: () => whoosh(),
   lose: () => [392, 330, 262].forEach((f, i) => tone(f, 0.26, 'sine', 0.05, i * 0.12)),
   coin: () => {
     tone(880, 0.06, 'square', 0.026);
     tone(1320, 0.08, 'square', 0.022, 0.05);
   }
 };
-const HAPTIC = { build: 18, train: [10, 26, 10], clash: 42, win: [24, 40, 60], lose: 70, tap: 0, coin: 8 };
+const HAPTIC = { build: 18, train: [10, 26, 10], clash: 42, win: [24, 40, 60], lose: 70, tap: 0, coin: 8, drum: 14, steel: 26, whoosh: 0 };
 function sfx(name) {
   const pattern = HAPTIC[name];
   if (pattern && navigator.vibrate) {
@@ -141,9 +337,31 @@ function sfx(name) {
 function toggleSfx() {
   sfxOn = !sfxOn;
   localStorage.setItem('sfx', sfxOn ? 'on' : 'off');
-  if (sfxOn) sfx('coin');
+  if (sfxOn) {
+    sfx('coin');
+    startMusic();
+  } else {
+    stopMusic();
+  }
   toast(sfxOn ? 'الصوت شغال' : 'الصوت مقفول');
   render();
+}
+
+let musicArmed = false;
+function armMusic() {
+  if (musicArmed) return;
+  musicArmed = true;
+  const kick = () => {
+    if (sfxOn) startMusic();
+    document.removeEventListener('pointerdown', kick);
+    document.removeEventListener('keydown', kick);
+  };
+  document.addEventListener('pointerdown', kick, { once: true });
+  document.addEventListener('keydown', kick, { once: true });
+  document.addEventListener('visibilitychange', () => {
+    if (document.hidden) stopMusic();
+    else if (sfxOn) startMusic();
+  });
 }
 
 function toast(message, isError) {
@@ -1477,10 +1695,17 @@ function playBattleScene(report, done) {
   const stage = overlay.querySelector('.battle-stage');
   const stamp = overlay.querySelector('.battle-stamp');
   requestAnimationFrame(() => overlay.classList.add('show'));
-  setTimeout(() => sfx('clash'), 620);
-  setTimeout(() => overlay.classList.add('arrows-fly'), 560);
+  setTimeout(() => {
+    sfx('drum');
+    sfx('clash');
+  }, 620);
+  setTimeout(() => {
+    overlay.classList.add('arrows-fly');
+    if (arrowCount) sfx('whoosh');
+  }, 560);
   setTimeout(() => {
     stage.classList.add('impact', 'slowmo');
+    sfx('steel');
     sfx(report.win ? 'win' : 'lose');
     if (navigator.vibrate) navigator.vibrate(HAPTIC.clash || 30);
   }, 900);
@@ -1692,6 +1917,7 @@ $('#name-input').addEventListener('keydown', (e) => {
     setToken(urlToken);
     history.replaceState(null, '', location.pathname);
   }
+  armMusic();
   loadState();
   // مزامنة خفيفة مع السيرفر: كل حركة من اللاعب بترجّع الحالة الجديدة فورًا،
   // والباكجراوند سينك كل ٥ دقايق بس وهو شايف التاب. التاب المخفي مش بيسأل خالص.
