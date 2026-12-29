@@ -975,6 +975,8 @@ function settle(db, accountId, now = Date.now()) {
     }
     db.prepare('DELETE FROM jobs WHERE id = ?').run(job.id);
   }
+
+  maybeIncomingRaid(db, accountId, now);
 }
 
 // ---------- الحالة الكاملة ----------
@@ -1281,6 +1283,24 @@ function getState(db, accountId) {
     .all(accountId)
     .map((row) => ({ id: row.id, ts: row.ts, ...JSON.parse(row.payload) }));
 
+  const nowMs = Date.now();
+  const defensePower = playerDefensePower(db, accountId);
+  const nextRaid = nextRaidAt(db, accountId, nowMs);
+  const raidLog = reports
+    .filter((r) => r.kind === 'defense' || r.kind === 'pvp' || r.targetName)
+    .slice(0, 8)
+    .map((r) => ({
+      id: r.id,
+      ts: r.ts,
+      kind: r.kind === 'defense' ? 'defense' : 'raid',
+      name: r.targetName || 'هدف',
+      win: !!r.win,
+      lostTotal: r.lostTotal || 0,
+      loot: r.loot || null,
+      attackPower: r.attackPower || 0,
+      defensePower: r.defensePower || 0,
+    }));
+
   const targets = TARGETS.map((t) => ({
     id: t.id,
     name: t.name,
@@ -1487,6 +1507,9 @@ function getState(db, accountId) {
     jobs: jobList,
     targets,
     reports,
+    defensePower,
+    raidLog,
+    nextRaidIn: nextRaid ? Math.max(0, Math.round((nextRaid - nowMs) / 1000)) : null,
     quests,
     starterChain: starter,
     achievements,
@@ -1753,6 +1776,167 @@ function attack(db, accountId, targetId) {
   return { ok: true, report: { id: now, ts: now, ...payload } };
 }
 
+
+// ---------- الدفاع والغزوات الجاية عليك ----------
+
+const RIVAL_ATTACK_NAMES = [
+  'قبيلة بني نجد', 'إمارة الرمال', 'حصن الأخشب', 'مرتزقة السوق',
+  'فرسان الغرب', 'لصوص الواحة', 'مشيخة الحدود', 'صقور الخربة',
+];
+
+function playerDefensePower(db, accountId) {
+  const levels = buildingLevels(db, accountId);
+  const army = troopCounts(db, accountId);
+  const research = researchBonuses(db, accountId);
+  const skills = heroSkillBonuses(db, accountId);
+  const account = getAccount(db, accountId);
+  const vip = vipLevelFor(account ? account.vip_points || 0 : 0);
+  let def = 0;
+  for (const [key, t] of Object.entries(TROOPS)) def += (army[key] || 0) * t.def;
+  const wall = 1 + 0.06 * ((levels.wall || 1) - 1);
+  const tower = 1 + 0.04 * ((levels.tower || 1) - 1);
+  const city = getCity(db, accountId);
+  const traps = (city && city.traps) || 0;
+  const bonus = research.defense + (CONFIG.economy.vip.defensePerLevel || 0) * vip + skills.defense;
+  return Math.round((def * wall * tower + traps * 15) * (1 + bonus));
+}
+
+function raidClock(db, accountId, now) {
+  const row = db.prepare('SELECT next_at FROM raid_clock WHERE account_id = ?').get(accountId);
+  return row ? row.next_at : null;
+}
+
+function nextRaidAt(db, accountId, now) {
+  const account = getAccount(db, accountId);
+  const row = raidClock(db, accountId, now);
+  if (row) return row;
+  if (!account) return null;
+  const first = account.created_at + 45 * 60000;
+  return Math.max(now, first);
+}
+
+function maybeIncomingRaid(db, accountId, now) {
+  const account = getAccount(db, accountId);
+  if (!account) return;
+  if (now - account.created_at < 45 * 60000) return; // حماية أول ٤٥ دقيقة
+  const army = troopCounts(db, accountId);
+  const total = Object.values(army).reduce((sum, n) => sum + n, 0);
+  if (total < 10) return; // مفيش جيش يستاهل غارة
+
+  const stored = raidClock(db, accountId, now);
+  if (stored === null) {
+    const first = account.created_at + 45 * 60000 + 15 * 60000;
+    db.prepare('INSERT INTO raid_clock (account_id, next_at) VALUES (?, ?)').run(accountId, Math.max(now + 60000, first));
+    return;
+  }
+  if (now < stored) return;
+
+  const defense = playerDefensePower(db, accountId);
+  const seed = Math.abs(hashString(accountId + ':' + Math.floor(now / 3600000)));
+  const swing = 0.55 + (seed % 100) / 100; // 0.55 - 1.55
+  const attackerPower = Math.round(Math.max(180, defense * swing));
+  const name = RIVAL_ATTACK_NAMES[seed % RIVAL_ATTACK_NAMES.length];
+  const win = attackerPower <= defense * 1.02; // الدفاع بيكسب لو مش أقل بوضوح
+
+  const city = getCity(db, accountId);
+  const levels = buildingLevels(db, accountId);
+  const research = researchBonuses(db, accountId);
+  const cap = capacityFor(levels, research.capacity);
+  const stolen = { gold: 0, food: 0, wood: 0 };
+  const losses = { infantry: 0, archer: 0, cavalry: 0 };
+  let lostTotal = 0;
+
+  if (!win) {
+    const share = 0.08 + (seed % 5) / 100; // 8% - 12%
+    for (const res of RESOURCES) {
+      const amount = Math.min(city[res] || 0, Math.floor((city[res] || 0) * share));
+      stolen[res] = amount;
+    }
+    db.prepare('UPDATE cities SET gold = gold - ?, food = food - ?, wood = wood - ? WHERE account_id = ?')
+      .run(stolen.gold, stolen.food, stolen.wood, accountId);
+    const lossFrac = 0.06 + (seed % 8) / 100;
+    for (const key of Object.keys(TROOPS)) {
+      const n = army[key] || 0;
+      const lost = Math.min(n, Math.round(n * lossFrac));
+      losses[key] = lost;
+      lostTotal += lost;
+      if (lost > 0) {
+        db.prepare('UPDATE troops SET count = MAX(0, count - ?) WHERE account_id = ? AND key = ?').run(lost, accountId, key);
+      }
+    }
+  } else {
+    const lossFrac = 0.01 + (seed % 3) / 100;
+    for (const key of Object.keys(TROOPS)) {
+      const n = army[key] || 0;
+      const lost = Math.min(n, Math.round(n * lossFrac));
+      losses[key] = lost;
+      lostTotal += lost;
+      if (lost > 0) {
+        db.prepare('UPDATE troops SET count = MAX(0, count - ?) WHERE account_id = ? AND key = ?').run(lost, accountId, key);
+      }
+    }
+    // غنيمة من المهاجمين المهزومين
+    const spoil = Math.round(defense * 0.35);
+    stolen.gold = Math.min(spoil, Math.max(0, cap - (city.gold || 0)));
+    if (stolen.gold > 0) {
+      db.prepare('UPDATE cities SET gold = gold + ? WHERE account_id = ?').run(stolen.gold, accountId);
+    }
+  }
+
+  const healed = lostTotal > 0 ? Math.round(lostTotal * healSharePercent(levels) * 0.5) : 0;
+  if (healed > 0) {
+    const per = Math.floor(healed / Object.keys(TROOPS).length);
+    for (const key of Object.keys(TROOPS)) {
+      const back = Math.min(losses[key] || 0, per);
+      if (back > 0) {
+        db.prepare('UPDATE troops SET count = count + ? WHERE account_id = ? AND key = ?').run(back, accountId, key);
+      }
+    }
+  }
+
+  const lines = win
+    ? [
+        `دفاعك ${defense} صد هجوم ${name} بقوة ${attackerPower}.`,
+        `خسرت ${lostTotal} جندي في الصد.`,
+        stolen.gold > 0 ? `جمعت ${stolen.gold} ذهب من المهاجمين.` : '',
+      ].filter(Boolean)
+    : [
+        `دفاعك ${defense} مقابل هجوم ${name} بقوة ${attackerPower}.`,
+        'المهاجمين كسبوا ونهبوا من المخزن.',
+        stolen.gold + stolen.food + stolen.wood > 0
+          ? `اتنهب ${stolen.gold} ذهب و${stolen.food} طعام و${stolen.wood} خشب.`
+          : '',
+        lostTotal > 0 ? `خسرت ${lostTotal} جندي.` : '',
+        healed > 0 ? `المستشفى رجّع ${healed} جندي.` : '',
+      ].filter(Boolean);
+
+  const payload = {
+    kind: 'defense',
+    targetName: name,
+    win,
+    attackPower: attackerPower,
+    defensePower: defense,
+    losses,
+    lostTotal,
+    loot: stolen,
+    healed,
+    lines,
+  };
+  db.prepare('INSERT INTO reports (account_id, ts, payload) VALUES (?, ?, ?)')
+    .run(accountId, now, JSON.stringify(payload));
+
+  const nextGap = (90 + (seed % 90)) * 60000; // ٩٠ - ١٨٠ دقيقة
+  db.prepare('UPDATE raid_clock SET next_at = ? WHERE account_id = ?').run(now + nextGap, accountId);
+}
+
+function hashString(text) {
+  let hash = 0;
+  for (let i = 0; i < text.length; i += 1) {
+    hash = (hash * 31 + text.charCodeAt(i)) | 0;
+  }
+  return hash;
+}
+
 // ---------- صندوق الأبطال ----------
 
 function recruitPoolByRarity() {
@@ -1883,7 +2067,7 @@ function statsFor(db, accountId) {
     }
     if (payload.kind === 'pvp') stats.raids += 1;
     if (payload.kind === 'defense') stats.defenses += 1;
-    if (payload.loot) {
+    if (payload.loot && payload.win !== false) {
       for (const res of ['gold', 'food', 'wood']) stats.loot[res] += Math.max(0, Number(payload.loot[res]) || 0);
       const total = ['gold', 'food', 'wood'].reduce((sum, res) => sum + (Number(payload.loot[res]) || 0), 0);
       if (payload.win && total > stats.biggestWin) stats.biggestWin = total;
