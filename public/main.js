@@ -366,13 +366,40 @@ function renderCity() {
       </button>`;
   }).join('');
 
+  const def = state.defense || {};
+  const trapCount = def.traps || 0;
+  const trapIcons = Array.from({ length: Math.min(14, Math.max(0, trapCount)) }, () => '<span></span>').join('');
+  const trapHtml = trapCount
+    ? `<div class="trap-line" title="${nf(trapCount)} فخ">${trapIcons}<b>${nf(trapCount)} فخ</b></div>`
+    : '';
+  const defStrip = `
+    <div class="def-strip">
+      <button class="def-chip" data-open="wall">
+        <svg class="ic"><use href="#icon-shield"/></svg>
+        <span>السور <b>${def.wallLevel || 1}</b></span>
+        <i><bdi dir="ltr">+${def.wallBonusPercent || 0}٪</bdi> دفاع</i>
+      </button>
+      <button class="def-chip" data-open="tower">
+        <svg class="ic"><use href="#icon-flag"/></svg>
+        <span>الأبراج <b>${def.towerLevel || 1}</b></span>
+        <i><bdi dir="ltr">+${nf(def.towerPower || 0)}</bdi> قوة</i>
+      </button>
+      <button class="def-chip traps" data-traps="10">
+        <svg class="ic"><use href="#icon-sword"/></svg>
+        <span>الفخاخ <b>${nf(trapCount)}</b></span>
+        <i>${trapCount ? 'دوس تزود ١٠' : 'لسه مفيش'}</i>
+      </button>
+    </div>`;
+
   $('#screen').innerHTML = `
     <div class="section-head"><h2>المدينة</h2><span class="hint">القلعة مستوى ${castle.level}</span></div>
     <div class="city-scene">
       <img class="scene-img" src="/art/${tier.art}" alt="مدينتك" fetchpriority="high">
       ${hotspots}
+      ${trapHtml}
       <span class="scene-hint">دوس على أي مبنى عشان ترفّعه</span>
     </div>
+    ${defStrip}
     ${dailyHtml}
     ${eventHtml}
     ${questsHtml}
@@ -641,8 +668,9 @@ function renderMap() {
           t.city.mine && w.alliance
             ? `<img class="marker-banner" src="${bannerFor(w.alliance.tag + w.alliance.name)}" alt="">`
             : '';
+        const front = cls === 'city enemy' ? '<span class="front-ring"></span>' : '';
         return `<button class="marker ${cls}" style="left:${left}%;top:${top}%" data-tile="${t.id}">
-            ${banner}
+            ${banner}${front}
             <span class="dot"><svg class="ic"><use href="#icon-castle"/></svg></span>
             <span class="mlabel">${label}</span>
           </button>`;
@@ -669,6 +697,12 @@ function renderMap() {
     <div class="world-map">
       <img class="map-img" src="/art/world-map.jpg" alt="خريطة العالم" loading="lazy">
       ${markers}
+    </div>
+    <div class="map-legend">
+      <span><i class="lg mine"></i>مدينتك</span>
+      <span><i class="lg allied"></i>حلفاء</span>
+      <span><i class="lg enemy"></i>أعداء</span>
+      <span><i class="lg field"></i>حقول</span>
     </div>
     <p class="fine" style="text-align:center;margin-top:8px">دوس على حقل عشان تحتله، أو على مدينة لاعب عشان تتجسس أو تهجم.</p>
   `;
