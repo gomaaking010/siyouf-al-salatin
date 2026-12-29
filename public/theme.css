@@ -1428,3 +1428,30 @@ main { padding: 0 16px 24px; }
     transform: translate(calc(-50% + var(--x, 0) * 240px), 320px) scale(0.55) rotate(var(--spin, 180deg));
   }
 }
+
+
+/* ---------- كارت حرب التحالفات ---------- */
+.war-line {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  font-size: 13px;
+  margin-bottom: 8px;
+}
+.war-line b { font-size: 17px; color: var(--gold-2); }
+.war-vs { font-size: 11px; color: var(--muted); }
+.war-bar {
+  height: 8px;
+  border-radius: 5px;
+  background: linear-gradient(90deg, rgba(200, 90, 74, 0.45), rgba(200, 90, 74, 0.2));
+  overflow: hidden;
+  position: relative;
+}
+.war-bar span {
+  display: block;
+  height: 100%;
+  border-radius: 5px;
+  background: linear-gradient(90deg, #b9822c, #f2d18a);
+  transition: width 0.5s ease;
+}

@@ -832,22 +832,36 @@ function renderAlliance() {
   const support = (state.world && state.world.support) || { sent: 0, received: 0, limit: 300 };
   let warHtml = '';
   if (war && war.active) {
+    const total = war.myScore + war.theirScore;
+    const myPct = total === 0 ? 50 : Math.round((war.myScore / total) * 100);
+    const leading = war.myScore >= war.theirScore;
+    const warCfg = (state.config && state.config.economy && state.config.economy.allianceWar) || {};
     warHtml = `
       <div class="card war-card" style="margin-bottom:12px">
         <div class="section-head" style="margin:0 0 8px">
           <h2>حرب تحالفات</h2>
           <span class="hint" data-countdown="${war.endsAt}">${fmtTime(war.remaining)}</span>
         </div>
-        <div class="stats" style="margin-bottom:0">
-          <span>ضد ${war.opponent ? war.opponent.name : '—'}</span>
-          <span>${war.myScore} - ${war.theirScore}</span>
+        <div class="war-line">
+          <span>${ally.tag} <b>${nf(war.myScore)}</b></span>
+          <span class="war-vs">ضد</span>
+          <span><b>${nf(war.theirScore)}</b> ${war.opponent && war.opponent.tag ? war.opponent.tag : ''}</span>
         </div>
+        <div class="war-bar"><span style="width:${myPct}%"></span></div>
+        <span class="build-lvl" style="display:block;margin-top:6px">
+          ${total === 0 ? 'الحرب بدأت ولسه محصلش قتال' : (leading ? 'انتوا متقدمين' : 'انتوا متأخرين')} · ${war.opponent ? war.opponent.name : '—'}
+        </span>
+        <p class="fine" style="margin-top:6px">كل انتصار في الحرب بيضيف ${nf(warCfg.pointsPerWin || 10)} نقاط، وكل خسارة ${nf(warCfg.pointsPerLoss || 2)}. الفايز بياخد ${nf(warCfg.winnerRewardDollars || 300)} دولار لكل عضو.</p>
+        <button class="btn primary small" data-screen-jump="map" style="margin-top:8px;width:100%">روح للخريطة واهجم على ${war.opponent && war.opponent.tag ? war.opponent.tag : 'الخصم'}</button>
       </div>`;
   } else if (war && war.opponent) {
+    const won = war.myScore >= war.theirScore;
     warHtml = `
       <div class="card" style="margin-bottom:12px">
         <div class="section-head" style="margin:0"><h2>آخر حرب</h2>
           <span class="hint">${war.opponent.name} · ${war.myScore} - ${war.theirScore}</span></div>
+        <span class="pill ${won ? 'win' : ''}" style="margin-top:8px;display:inline-block">${won ? 'كسبناها' : 'خسرناها'}</span>
+        ${won ? `<p class="fine" style="margin-top:6px">اتصرف لكل عضو ${nf((state.config && state.config.economy && state.config.economy.allianceWar && state.config.economy.allianceWar.winnerRewardDollars) || 300)} دولار.</p>` : ''}
       </div>`;
   } else if (ally.role === 'owner') {
     warHtml = `
