@@ -1272,3 +1272,50 @@ main { padding: 0 16px 24px; }
   box-shadow: 0 2px 6px rgba(0, 0, 0, 0.5);
   pointer-events: none;
 }
+
+
+/* ---------- زر الدليل + الدليل السريع ---------- */
+.help-btn {
+  width: 34px;
+  height: 34px;
+  margin-inline-start: 8px;
+  border-radius: 50%;
+  border: 1px solid rgba(226, 180, 92, 0.4);
+  background: rgba(255, 255, 255, 0.04);
+  color: var(--gold-2);
+  font-size: 17px;
+  font-weight: 800;
+  line-height: 1;
+}
+.tour-steps {
+  list-style: none;
+  padding: 0;
+  margin: 12px 0 10px;
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  counter-reset: tour;
+}
+.tour-steps li {
+  position: relative;
+  padding-inline-start: 34px;
+  counter-increment: tour;
+}
+.tour-steps li::before {
+  content: counter(tour);
+  position: absolute;
+  inset-inline-start: 0;
+  top: 2px;
+  width: 22px;
+  height: 22px;
+  border-radius: 50%;
+  background: linear-gradient(180deg, #f2d18a, #b9822c);
+  color: #241708;
+  font-size: 12px;
+  font-weight: 800;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+.tour-steps b { display: block; font-size: 13px; color: var(--gold-2); margin-bottom: 2px; }
+.tour-steps span { font-size: 12px; color: var(--muted); line-height: 1.5; }

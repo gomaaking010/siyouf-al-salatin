@@ -245,6 +245,7 @@ function render() {
   document.querySelectorAll('.tab').forEach((tab) => {
     tab.classList.toggle('active', tab.dataset.screen === screen);
   });
+  maybeTour();
 }
 
 const resPrev = {};
@@ -732,6 +733,50 @@ function bannerFor(seed) {
   let h = 0;
   for (let i = 0; i < text.length; i++) h = (h * 31 + text.charCodeAt(i)) % 9973;
   return '/art/banner-' + ((h % 4) + 1) + '.jpg';
+}
+
+
+/* ---------- دليل سريع لأول مرة ---------- */
+let tourChecked = false;
+function maybeTour() {
+  if (tourChecked) return;
+  if (!state || !state.starter || !state.starter.claimed) return;
+  tourChecked = true;
+  if (localStorage.getItem(TOUR_KEY)) return;
+  if (document.querySelector('.tour-card')) return;
+  setTimeout(() => {
+    if (!document.querySelector('.tour-card')) showTour(false);
+  }, 900);
+}
+
+
+const TOUR_KEY = 'swords_tour_v1';
+function showTour(force) {
+  const modal = $('#modal');
+  modal.className = 'modal';
+  modal.innerHTML = `
+    <div class="modal-card tour-card">
+      <h2 class="modal-title">أهلاً يا سلطان</h2>
+      <p class="modal-sub">أربع خطوات وتبقى عندك مملكة</p>
+      <ol class="tour-steps">
+        <li><b>ابنِ ورقّي</b><span>دوس على أي مبنى في المدينة ورقّيه. القلعة بتفتح مباني ومستويات أعلى.</span></li>
+        <li><b>درّب جيشك</b><span>من الثكنة درّب مشاة ورماة وفرسان. كل ما الجيش يكبر، الغنيمة تكبر.</span></li>
+        <li><b>اهجم على قطّاع الطرق</b><span>من المعارك اهجم على معسكر. الغنيمة بتتحط في المخزن والخبرة في الأبطال.</span></li>
+        <li><b>اعمل تحالف</b><span>التحالف بيديك دعم عسكري وحروب تحالفات ومكافآت دولارات.</span></li>
+      </ol>
+      <p class="fine" style="margin-top:6px">الدولار بيجيلك ٤٠ كل يوم، والقلعة كل مستوى بيديك ١٠ دولار. تقدر تشحن من زر الرصيد فوق.</p>
+      <button class="btn primary wide" id="tour-ok">يلا نبدأ</button>
+    </div>`;
+  modal.onclick = (event) => { if (event.target === modal) closeModal(); };
+  const ok = $('#tour-ok');
+  if (ok) {
+    ok.onclick = () => {
+      localStorage.setItem(TOUR_KEY, 'done');
+      closeModal();
+      sfx('coin');
+    };
+  }
+  if (!force) localStorage.setItem(TOUR_KEY, 'done');
 }
 
 function renderAlliance() {
@@ -1494,6 +1539,10 @@ document.addEventListener('input', (event) => {
 
 $('#wallet-btn').addEventListener('click', openTopup);
 document.addEventListener('click', (event) => {
+  if (event.target.closest('#help-btn')) {
+    showTour(true);
+    return;
+  }
   if (event.target.closest('#sfx-toggle')) {
     toggleSfx();
   }
