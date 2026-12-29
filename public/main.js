@@ -987,8 +987,11 @@ function renderMap() {
             <span class="mlabel">${label}</span>
           </button>`;
       }
+      const fieldName = RES_LABELS[t.field] || '';
+      const owner = t.occupiedByMe ? 'ليك' : t.occupiedByOther ? 'محتلة' : '';
       return `<button class="marker ${t.type}" style="left:${left}%;top:${top}%" data-tile="${t.id}">
           <span class="dot"><svg class="ic"><use href="#${RES_ICONS[t.field]}"/></svg></span>
+          ${fieldName ? `<span class="flabel">${fieldName}${owner ? ` · ${owner}` : ''}</span>` : ''}
         </button>`;
     })
     .join('');
@@ -1348,6 +1351,27 @@ function renderMore() {
 
   const defense = state.defense || {};
 
+  const achv = state.achievements || { items: [], unlocked: 0, claimable: 0, total: 0 };
+  const awardsHtml = achv.items.length
+    ? `
+    <div class="section-head" style="margin-top:14px"><h2>أوسمتي</h2><span class="hint">${achv.unlocked}/${achv.total} مفتوح${achv.claimable ? ` · ${achv.claimable} جاهز` : ''}</span></div>
+    <div class="awards-grid">
+      ${achv.items
+        .map((a) => {
+          const ready = a.done && !a.claimed;
+          const pct = Math.round((a.progress || 0) * 100);
+          return `
+        <div class="award ${a.claimed ? 'got' : a.done ? 'ready' : 'locked'}">
+          <span class="award-medal"><svg class="ic"><use href="#${a.icon || 'icon-gem'}"/></svg></span>
+          <span class="award-title">${a.title}</span>
+          <span class="award-desc">${a.desc}</span>
+          ${a.claimed ? '<span class="award-note">مفتوح ✓</span>' : a.done ? `<button class="btn primary small wide" data-achv="${a.key}">استلم</button>` : `<div class="bar" style="margin-top:6px"><span style="width:${pct}%"></span></div><span class="award-count" dir="ltr">${nf(a.value)}/${nf(a.target)}</span>`}
+        </div>`;
+        })
+        .join('')}
+    </div>`
+    : '';
+
   $('#screen').innerHTML = `
     <div class="section-head"><h2>المزيد</h2><span class="hint">قوتك ${nf((state.rank && state.rank.score) || 0)}</span></div>
 
@@ -1390,6 +1414,8 @@ function renderMore() {
         <button class="btn ghost small" data-screen-jump="city">رقّي السور والأبراج</button>
       </div>
     </div>
+
+    ${awardsHtml}
 
     <div class="section-head" style="margin-top:14px"><h2>البحث</h2><span class="hint">مكافآت دائمة</span></div>
     ${researchHtml}
@@ -1768,6 +1794,18 @@ async function doStarter(key) {
   }
 }
 
+async function doAchievement(key) {
+  try {
+    const data = await api('/api/achievements/claim', 'POST', { key });
+    applyState(data.state);
+    toast(data.message);
+    sfx('win');
+    celebrate();
+  } catch (err) {
+    toast(err.message, true);
+  }
+}
+
 async function doEventGoal() {
   try {
     const data = await api('/api/event/goal', 'POST', {});
@@ -1988,7 +2026,7 @@ function tick() {
 // ---------- events ----------
 
 document.addEventListener('click', (event) => {
-  const target = event.target.closest('[data-build],[data-train],[data-attack],[data-speedup],[data-qty],[data-quest],[data-starter],[data-starter-finish],[data-event-goal],[data-tile],[data-occupy],[data-release],[data-scout],[data-pvp],[data-hero],[data-help],[data-research],[data-traps],[data-support],[data-recall],[data-screen-jump],[data-open],[data-open-hero],.tab');
+  const target = event.target.closest('[data-build],[data-train],[data-attack],[data-speedup],[data-qty],[data-quest],[data-starter],[data-starter-finish],[data-event-goal],[data-achv],[data-tile],[data-occupy],[data-release],[data-scout],[data-pvp],[data-hero],[data-help],[data-research],[data-traps],[data-support],[data-recall],[data-screen-jump],[data-open],[data-open-hero],.tab');
   if (!target) return;
 
   if (target.dataset.build) sfx('build');
@@ -2014,6 +2052,7 @@ document.addEventListener('click', (event) => {
   if (target.dataset.starter) return doStarter(target.dataset.starter);
   if (target.dataset.starterFinish) return doStarterFinish();
   if (target.dataset.eventGoal) return doEventGoal();
+  if (target.dataset.achv) return doAchievement(target.dataset.achv);
   if (target.dataset.build) return doBuild(target.dataset.build);
   if (target.dataset.train) return doTrain(target.dataset.train);
   if (target.dataset.attack) return doAttack(target.dataset.attack);

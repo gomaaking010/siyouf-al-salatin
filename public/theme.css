@@ -1759,3 +1759,35 @@ main { padding: 0 16px 24px; }
 
 /* ===== أول معركة ===== */
 .first-battle { border-color: rgba(190, 90, 60, 0.45); background: linear-gradient(180deg, rgba(120, 40, 25, 0.35), rgba(30, 20, 16, 0.6)); }
+
+/* ===== الأوسمة ===== */
+.awards-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px; }
+.award {
+  display: flex; flex-direction: column; align-items: center; text-align: center;
+  gap: 4px; padding: 10px 8px; border-radius: 14px;
+  background: rgba(255, 255, 255, 0.03); border: 1px solid rgba(255, 255, 255, 0.06);
+}
+.award.locked { opacity: 0.72; }
+.award.ready { border-color: rgba(212, 175, 55, 0.6); background: rgba(212, 175, 55, 0.1); }
+.award.got { border-color: rgba(120, 200, 140, 0.45); background: rgba(120, 200, 140, 0.08); }
+.award-medal {
+  width: 40px; height: 40px; border-radius: 50%; display: grid; place-items: center;
+  background: radial-gradient(circle at 30% 25%, rgba(255, 226, 150, 0.9), rgba(150, 105, 30, 0.75));
+  color: #2a1c05;
+}
+.award.locked .award-medal { background: rgba(255, 255, 255, 0.08); color: #b8a98a; }
+.award.got .award-medal { background: radial-gradient(circle at 30% 25%, rgba(190, 255, 210, 0.95), rgba(50, 130, 80, 0.85)); color: #10250f; }
+.award-medal .ic { width: 20px; height: 20px; }
+.award-title { font-size: 13px; font-weight: 700; }
+.award-desc { font-size: 11px; color: var(--muted, #b8a98a); line-height: 1.35; }
+.award-count { font-size: 11px; color: var(--muted, #b8a98a); }
+.award-note { font-size: 11px; color: #9fdcb0; }
+.award .bar { width: 100%; }
+
+/* ===== لافتات الحقول على الخريطة ===== */
+.marker .flabel {
+  position: absolute; top: 100%; left: 50%; transform: translateX(-50%);
+  font-size: 9px; white-space: nowrap; color: #f2e2b8;
+  background: rgba(20, 14, 8, 0.72); border: 1px solid rgba(212, 175, 55, 0.28);
+  padding: 1px 5px; border-radius: 999px; pointer-events: none;
+}
