@@ -1719,3 +1719,29 @@ main { padding: 0 16px 24px; }
 .research-icon .ic { width: 16px; height: 16px; stroke: var(--gold-2); fill: none; stroke-width: 1.9; }
 .research-card.locked { opacity: 0.62; }
 .research-card.locked .research-icon { filter: grayscale(1) brightness(0.7); }
+
+/* ===== خط البداية ===== */
+.starter-card { border-color: rgba(212, 175, 55, 0.35); }
+.starter-bar { margin-bottom: 10px; }
+.starter-steps { display: flex; flex-direction: column; gap: 8px; }
+.starter-step {
+  display: flex; align-items: center; gap: 10px; text-align: right;
+  padding: 9px 10px; border-radius: 12px;
+  background: rgba(255, 255, 255, 0.03);
+  border: 1px solid rgba(255, 255, 255, 0.05);
+}
+.starter-step.ready { border-color: rgba(212, 175, 55, 0.55); background: rgba(212, 175, 55, 0.1); }
+.starter-step.done { opacity: 0.6; }
+.ss-dot {
+  flex: 0 0 26px; height: 26px; border-radius: 50%;
+  display: grid; place-items: center; font-size: 13px; font-weight: 700;
+  background: rgba(255, 255, 255, 0.07); color: var(--muted, #b8a98a);
+}
+.starter-step.ready .ss-dot { background: rgba(212, 175, 55, 0.85); color: #2a1c05; }
+.starter-step.done .ss-dot { background: rgba(120, 200, 140, 0.35); color: #d8ffe4; }
+.ss-dot .ic { width: 14px; height: 14px; }
+.ss-body { flex: 1; min-width: 0; }
+.ss-title { display: block; font-size: 14px; font-weight: 600; text-align: right; }
+.ss-hint { display: block; font-size: 12px; color: var(--muted, #b8a98a); margin-top: 2px; text-align: right; }
+.ss-count { font-size: 12px; color: var(--muted, #b8a98a); direction: ltr; }
+.starter-finish-btn { margin-top: 10px; }
