@@ -558,7 +558,7 @@ function warState(db, allianceId, accountId = null) {
     return {
       active: false,
       id: last.id,
-      top: topRows.map((r) => ({ name: r.name || 'عضو', points: r.points })),
+      top: topRows.map((r) => ({ name: r.name || 'عضو', points: r.points, mine: !!accountId && r.account_id === accountId })),
       minePoints: mineRow ? mineRow.points : 0,
       opponent: opponent ? { name: opponent.name, tag: opponent.tag } : null,
       myScore: last.attacker_id === allianceId ? last.score_a : last.score_b,
@@ -577,7 +577,7 @@ function warState(db, allianceId, accountId = null) {
   return {
     active: true,
     id: war.id,
-    top: topRows.map((r) => ({ name: r.name || 'عضو', points: r.points })),
+    top: topRows.map((r) => ({ name: r.name || 'عضو', points: r.points, mine: !!accountId && r.account_id === accountId })),
     minePoints: mineRow ? mineRow.points : 0,
     opponent: opponent ? { name: opponent.name, tag: opponent.tag } : null,
     myScore: war.attacker_id === allianceId ? war.score_a : war.score_b,
