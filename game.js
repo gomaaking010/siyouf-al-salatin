@@ -23,7 +23,7 @@ const BUILDINGS = {
     maxLevel: 12,
     baseCost: { gold: 200, wood: 120 },
     baseTime: 25,
-    produces: { food: 420 },
+    produces: { food: 600 },
   },
   mine: {
     name: 'المنجم',
@@ -31,7 +31,7 @@ const BUILDINGS = {
     maxLevel: 12,
     baseCost: { food: 220, wood: 160 },
     baseTime: 25,
-    produces: { gold: 300 },
+    produces: { gold: 420 },
   },
   sawmill: {
     name: 'المنشرة',
@@ -47,7 +47,7 @@ const BUILDINGS = {
     maxLevel: 12,
     baseCost: { gold: 260, wood: 180 },
     baseTime: 30,
-    produces: { iron: 180 },
+    produces: { iron: 260 },
   },
   mint: {
     name: 'دار السكة',
@@ -55,7 +55,7 @@ const BUILDINGS = {
     maxLevel: 12,
     baseCost: { gold: 240, wood: 200 },
     baseTime: 30,
-    produces: { silver: 120 },
+    produces: { silver: 200 },
   },
   barracks: {
     name: 'الثكنة',
@@ -305,7 +305,7 @@ function eventProductionMultipliers(now = Date.now()) {
 }
 
 function capacityFor(levels, capacityBonus = 0) {
-  return Math.round((3000 + 2500 * (levels.warehouse || 1)) * (1 + capacityBonus));
+  return Math.round((25000 + 30000 * (levels.warehouse || 1)) * (1 + capacityBonus));
 }
 
 function barracksSpeed(levels, trainBonus = 0) {

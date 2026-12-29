@@ -26,9 +26,9 @@ const ECONOMY = {
 
   // مكافآت المهام اليومية
   questRewards: {
-    build: { dollars: 20, gold: 800 },
-    train: { dollars: 25, food: 900 },
-    battle: { dollars: 30, wood: 900 },
+    build: { dollars: 20, gold: 800, silver: 200 },
+    train: { dollars: 25, food: 900, silver: 300 },
+    battle: { dollars: 30, wood: 900, silver: 500 },
   },
 
   // باقات الشحن (الأسعار نص للعرض — الشحن يدوي من صاحب اللعبة)
@@ -42,11 +42,11 @@ const ECONOMY = {
   starterGift: {
     heroes: ['hero_archer_sss', 'hero_infantry_sss'],
     resources: {
-      gold: 100000,
-      food: 50000000,
-      wood: 50000000,
-      iron: 20000000,
-      silver: 10000000,
+      gold: 12000,
+      food: 15000,
+      wood: 15000,
+      iron: 5000,
+      silver: 1500,
     },
   },
 
@@ -78,16 +78,16 @@ const ECONOMY = {
 
   // ترقية الأبطال
   heroes: {
-    upgradeSilverBase: 2000,
+    upgradeSilverBase: 700,
     upgradeSilverFactor: 1.6,
     maxLevel: 30,
     bonusPerLevel: 0.02,
     xpPerBattle: 40,
     skillMaxLevel: 5,
-    recruitSilver: 3000,
-    recruitDuplicateSilver: 600,
+    recruitSilver: 2500,
+    recruitDuplicateSilver: 400,
     recruitOdds: { A: 55, S: 30, SS: 12, SSS: 3 },
-    skillSilverBase: 1200,
+    skillSilverBase: 400,
     skillSilverFactor: 1.75,
   },
 
