@@ -1200,27 +1200,55 @@ function renderAlliance() {
 
 function renderMore() {
   const research = state.research || [];
-  const researchHtml = research
-    .map(
-      (tree) => `
-    <article class="card research-card">
+  const sum = state.researchSummary || null;
+  const sumChips = sum
+    ? [
+        ['إنتاج', sum.production, '%'],
+        ['هجوم', sum.attack, '%'],
+        ['دفاع', sum.defense, '%'],
+        ['تدريب', sum.trainSpeed, '%'],
+        ['سعة', sum.capacity, '%'],
+        ['بناء أسرع', sum.build, '%'],
+        ['غنيمة', sum.loot, '%']
+      ]
+        .filter(([, v]) => v > 0)
+        .map(
+          ([label, v, unit]) =>
+            `<span class="sum-chip">${label} <b dir="ltr">+${nf(v)}${unit}</b></span>`
+        )
+        .join('')
+    : '';
+  const researchHtml = `
+    <div class="card sum-card">
+      <div class="section-head" style="margin:0 0 6px"><h2>مكاسبك من البحث</h2><span class="hint">${research.reduce((a, t) => a + t.level, 0)} مستوى</span></div>
+      <div class="sum-chips">${sumChips || '<span class="build-lvl">لسه مبدأتش بحث</span>'}</div>
+    </div>` +
+    research
+    .map((tree) => {
+      const locked = !!tree.locked;
+      const can = !locked && tree.nextCost && canAfford(tree.nextCost);
+      return `
+    <article class="card research-card ${locked ? 'locked' : ''}">
       <div class="research-head">
-        <div>
+        <span class="research-icon"><svg class="ic"><use href="#${tree.icon || 'icon-gem'}"/></svg></span>
+        <div style="flex:1">
           <p class="build-name">${tree.name}</p>
           <span class="build-lvl">${tree.desc}</span>
         </div>
         <span class="tree-level">مستوى ${tree.level}</span>
       </div>
       <div class="tree-bar"><span style="width:${Math.round((tree.level / (tree.maxLevel || 10)) * 100)}%"></span></div>
-      <div class="cost-line" style="margin-top:8px">
+      ${locked
+        ? `<span class="build-lvl" style="display:block;margin-top:8px">مقفول · محتاج ${tree.requireText} (عندك ${tree.requireProgress})</span>`
+        : `<div class="cost-line" style="margin-top:8px">
         ${tree.nextCost ? costHtml(tree.nextCost) : '<span>أقصى مستوى</span>'}
       </div>
-      <button class="btn ${tree.nextCost && canAfford(tree.nextCost) ? 'primary' : 'ghost'} wide" style="margin-top:8px"
-        data-research="${tree.key}" ${tree.nextCost && canAfford(tree.nextCost) ? '' : 'disabled'}>
+      <button class="btn ${can ? 'primary' : 'ghost'} wide" style="margin-top:8px"
+        data-research="${tree.key}" ${can ? '' : 'disabled'}>
         ${tree.nextCost ? `ابدأ بحث · ${fmtTime(tree.nextSeconds)}` : 'خلص'}
-      </button>
-    </article>`
-    )
+      </button>`}
+    </article>`;
+    })
     .join('');
 
   const vip = state.vip || { level: 0, points: 0, nextLevelPoints: 100 };
