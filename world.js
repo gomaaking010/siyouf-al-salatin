@@ -803,6 +803,7 @@ function worldState(db, accountId) {
           id: member.account_id,
           name: member.name,
           role: member.role,
+          power: game.powerScore(db, member.account_id),
           mine: member.account_id === accountId,
           job: job
             ? {
@@ -827,6 +828,55 @@ function worldState(db, accountId) {
   settleWars(db, now);
   const leaderboardState = leaderboard(db, accountId);
   const allianceWar = alliance ? warState(db, alliance.id, accountId) : null;
+  if (allianceState && allianceWar && allianceWar.id) {
+    const points = db
+      .prepare('SELECT account_id, points FROM war_points WHERE war_id = ?')
+      .all(allianceWar.id);
+    const byId = new Map(points.map((row) => [row.account_id, row.points]));
+    allianceState.members = allianceState.members.map((member) => ({
+      ...member,
+      warPoints: byId.get(member.id) || 0,
+    }));
+    allianceState.members.sort((a, b) => b.warPoints - a.warPoints || b.power - a.power);
+  }
+  if (allianceState) {
+    const history = db
+      .prepare(
+        `SELECT * FROM alliance_wars WHERE (attacker_id = ? OR defender_id = ?) AND status = 'done'
+         ORDER BY end_at DESC LIMIT 3`
+      )
+      .all(alliance.id, alliance.id);
+    allianceState.history = history.map((war) => {
+      const opponentId = war.attacker_id === alliance.id ? war.defender_id : war.attacker_id;
+      const opponent = db.prepare('SELECT name, tag FROM alliances WHERE id = ?').get(opponentId);
+      const myScore = war.attacker_id === alliance.id ? war.score_a : war.score_b;
+      const theirScore = war.attacker_id === alliance.id ? war.score_b : war.score_a;
+      return {
+        opponent: opponent ? opponent.name : 'تحالف',
+        opponentTag: opponent ? opponent.tag : '',
+        myScore,
+        theirScore,
+        won: myScore >= theirScore,
+        endedAt: war.end_at,
+      };
+    });
+    const totals = db
+      .prepare(
+        `SELECT al.id, al.tag, SUM(0) AS z FROM alliances al GROUP BY al.id`
+      )
+      .all()
+      .map((row) => {
+        const ids = db.prepare('SELECT account_id FROM alliance_members WHERE alliance_id = ?').all(row.id);
+        return { id: row.id, score: ids.reduce((sum, m) => sum + game.powerScore(db, m.account_id), 0) };
+      });
+    totals.sort((a, b) => b.score - a.score);
+    const index = totals.findIndex((row) => row.id === alliance.id);
+    allianceState.rank = {
+      position: index >= 0 ? index + 1 : null,
+      total: totals.length,
+      power: index >= 0 ? totals[index].score : 0,
+    };
+  }
   const mySupport = db
     .prepare('SELECT troops FROM supports WHERE from_id = ?')
     .all(accountId)
