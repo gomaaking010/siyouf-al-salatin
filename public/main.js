@@ -645,6 +645,24 @@ function renderCity() {
     </div>`
       : '';
 
+  const spinHtml = (() => {
+    const sp = state.spin;
+    if (!sp) return '';
+    return `
+    <div class="card spin-card">
+      <div class="card-top">
+        <div class="build-icon"><svg class="ic big"><use href="#icon-gem"/></svg></div>
+        <div style="flex:1">
+          <p class="build-name">عجلة الحظ اليومية</p>
+          <span class="build-lvl">${sp.available ? 'لفّة واحدة كل يوم — موارد أو دولارات.' : 'لفّيت النهارده. ارجع بكرة.'}</span>
+        </div>
+      </div>
+      <button class="btn ${sp.available ? 'primary' : 'ghost'} wide" data-spin="1" style="margin-top:10px" ${sp.available ? '' : 'disabled'}>
+        ${sp.available ? 'لفّ العجلة' : 'استلمت لفّة النهارده ✓'}
+      </button>
+    </div>`;
+  })();
+
   const dailyHtml = `
     <div class="daily-banner ${state.daily.grantedNow ? 'fresh' : ''}">
       <svg class="ic"><use href="#icon-gem"/></svg>
@@ -708,6 +726,7 @@ function renderCity() {
     ${defStrip}
     ${starterHtml}
     ${firstBattleHtml}
+    ${spinHtml}
     ${dailyHtml}
     ${eventHtml}
     ${questsHtml}
@@ -1794,6 +1813,42 @@ async function doStarter(key) {
   }
 }
 
+async function doSpin() {
+  const btn = document.querySelector('[data-spin]');
+  if (btn) btn.disabled = true;
+  try {
+    const data = await api('/api/spin', 'POST', {});
+    applyState(data.state);
+    const reward = Object.entries(data.reward || {})
+      .map(([res, v]) => `${nf(v)} ${RES_LABELS[res] || res}`)
+      .join(' · ');
+    showPrizeModal(data.label, reward || '—');
+    sfx('win');
+  } catch (err) {
+    toast(err.message, true);
+    if (btn) btn.disabled = false;
+  }
+}
+
+function showPrizeModal(label, reward) {
+  const modal = $('#modal');
+  modal.innerHTML = `
+    <div class="sheet-card prize-sheet">
+      <div class="prize-wheel"><span class="prize-pointer"></span><span class="prize-glow"></span></div>
+      <h2 class="modal-title">مبروك!</h2>
+      <p class="prize-label">${label}</p>
+      <p class="prize-reward">${reward}</p>
+      <button class="btn primary wide" id="close-modal" style="margin-top:14px">تمام</button>
+    </div>`;
+  modal.classList.remove('hidden');
+  modal.classList.add('show');
+  modal.querySelector('#close-modal').onclick = () => {
+    modal.classList.remove('show');
+    modal.classList.add('hidden');
+  };
+  celebrate();
+}
+
 async function doAchievement(key) {
   try {
     const data = await api('/api/achievements/claim', 'POST', { key });
@@ -2026,7 +2081,7 @@ function tick() {
 // ---------- events ----------
 
 document.addEventListener('click', (event) => {
-  const target = event.target.closest('[data-build],[data-train],[data-attack],[data-speedup],[data-qty],[data-quest],[data-starter],[data-starter-finish],[data-event-goal],[data-achv],[data-tile],[data-occupy],[data-release],[data-scout],[data-pvp],[data-hero],[data-help],[data-research],[data-traps],[data-support],[data-recall],[data-screen-jump],[data-open],[data-open-hero],.tab');
+  const target = event.target.closest('[data-build],[data-train],[data-attack],[data-speedup],[data-qty],[data-quest],[data-starter],[data-starter-finish],[data-event-goal],[data-achv],[data-spin],[data-tile],[data-occupy],[data-release],[data-scout],[data-pvp],[data-hero],[data-help],[data-research],[data-traps],[data-support],[data-recall],[data-screen-jump],[data-open],[data-open-hero],.tab');
   if (!target) return;
 
   if (target.dataset.build) sfx('build');
@@ -2053,6 +2108,7 @@ document.addEventListener('click', (event) => {
   if (target.dataset.starterFinish) return doStarterFinish();
   if (target.dataset.eventGoal) return doEventGoal();
   if (target.dataset.achv) return doAchievement(target.dataset.achv);
+  if (target.dataset.spin) return doSpin();
   if (target.dataset.build) return doBuild(target.dataset.build);
   if (target.dataset.train) return doTrain(target.dataset.train);
   if (target.dataset.attack) return doAttack(target.dataset.attack);
