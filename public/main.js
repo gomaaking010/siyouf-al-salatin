@@ -1080,6 +1080,8 @@ function renderMap() {
       const clamp = (v) => Math.max(6.5, Math.min(93.5, v));
       const left = clamp(((t.x + 0.5) / w.map.width) * 100);
       const top = clamp(((t.y + 0.5) / w.map.height) * 100);
+      // علامات على الحواف: نزحزح اللافتة لجوه عشان ما تتقصّش
+      const edge = left > 70 ? ' edge-r' : left < 30 ? ' edge-l' : '';
       if (t.city) {
         const myTag = w.alliance && w.alliance.tag;
         const allied = myTag && t.city.tag === myTag && !t.city.mine;
@@ -1092,7 +1094,7 @@ function renderMap() {
             ? `<img class="marker-banner" src="${bannerFor(w.alliance.tag + w.alliance.name)}" alt="">`
             : '';
         const front = cls === 'city enemy' ? '<span class="front-ring"></span>' : '';
-        return `<button class="marker ${cls}" style="left:${left}%;top:${top}%" data-tile="${t.id}">
+        return `<button class="marker ${cls}${edge}" style="left:${left}%;top:${top}%" data-tile="${t.id}">
             ${banner}${front}
             <span class="dot"><svg class="ic"><use href="#icon-castle"/></svg></span>
             <span class="mlabel">${label}</span>
@@ -1100,12 +1102,57 @@ function renderMap() {
       }
       const fieldName = RES_LABELS[t.field] || '';
       const owner = t.occupiedByMe ? 'ليك' : t.occupiedByOther ? 'محتلة' : '';
-      return `<button class="marker ${t.type}" style="left:${left}%;top:${top}%" data-tile="${t.id}">
+      return `<button class="marker ${t.type}${edge}" style="left:${left}%;top:${top}%" data-tile="${t.id}">
           <span class="dot"><svg class="ic"><use href="#${RES_ICONS[t.field]}"/></svg></span>
           ${fieldName ? `<span class="flabel">${fieldName}${owner ? ` · ${owner}` : ''}</span>` : ''}
         </button>`;
     })
     .join('');
+
+  const myTile = w.map.tiles.find((t) => t.mine);
+  const distOf = (t) => Math.max(Math.abs(t.x - myTile.x), Math.abs(t.y - myTile.y));
+  let targets = [];
+  if (myTile) {
+    const cities = w.map.tiles
+      .filter((t) => t.city && !t.city.mine)
+      .map((t) => ({ tile: t, dist: distOf(t) }))
+      .sort((a, b) => a.dist - b.dist);
+    const fields = w.map.tiles
+      .filter((t) => t.field && !t.occupiedByMe)
+      .map((t) => ({ tile: t, dist: distOf(t) }))
+      .sort((a, b) => a.dist - b.dist);
+    // هدف مدينة قريب + حقول متنوعة، مش تلات حقول ذهب ورا بعض
+    if (cities[0]) targets.push(cities[0]);
+    for (const f of fields) {
+      if (targets.length >= 3) break;
+      if (!targets.some((p) => p.tile.field === f.tile.field)) targets.push(f);
+    }
+    for (const f of fields) {
+      if (targets.length >= 3) break;
+      if (!targets.includes(f)) targets.push(f);
+    }
+    targets.sort((a, b) => a.dist - b.dist);
+  }
+  const targetsHtml = targets.length
+    ? `<div class="card near-targets">
+        <div class="section-head" style="margin:0 0 8px"><h2>أقرب أهداف</h2><span class="hint">من مدينتك</span></div>
+        ${targets
+          .map(({ tile, dist }) => {
+            const isCity = !!tile.city;
+            const name = isCity
+              ? `${tile.city.name}${tile.city.tag ? ` [${tile.city.tag}]` : ''}`
+              : `${RES_LABELS[tile.field] || 'حقل'}${tile.occupiedByOther ? ' · محتلة' : ' · فاضية'}`;
+            const icon = isCity ? 'icon-castle' : RES_ICONS[tile.field] || 'icon-gem';
+            return `<div class="near-row">
+              <span class="near-ic ${isCity ? 'city' : 'field'}"><svg class="ic"><use href="#${icon}"/></svg></span>
+              <span class="near-name">${name}</span>
+              <span class="near-dist">${nf(dist)} خانة</span>
+              <button class="btn ghost small" data-tile="${tile.id}">${isCity ? 'استهدف' : 'احتل'}</button>
+            </div>`;
+          })
+          .join('')}
+      </div>`
+    : '';
 
   const marches = (w.marches || [])
     .map(
@@ -1132,6 +1179,7 @@ function renderMap() {
       <span><i class="lg enemy"></i>أعداء</span>
       <span><i class="lg field"></i>حقول</span>
     </div>
+    ${targetsHtml}
     <p class="fine" style="text-align:center;margin-top:8px">دوس على حقل عشان تحتله، أو على مدينة لاعب عشان تتجسس أو تهجم.</p>
   `;
 }
@@ -1152,7 +1200,16 @@ function openTile(tileId) {
       <div class="sheet-title"><h2 class="modal-title">${tile.city.name}</h2>
         ${tile.city.tag ? `<span class="ally-tag">${tile.city.tag}</span>` : ''}
       </div>
-      <p class="sheet-meta">على بعد ${tile.city.distance} خانة · ${tile.city.shield ? 'محمي (لاعب جديد)' : 'مفتوح للهجوم'}</p>
+      <p class="sheet-meta">على بعد ${tile.city.distance} خانة · الوصول بعد ~${fmtTime(Math.max(3, tile.city.distance * (w.map.travelSecondsPerTile || 8)))} · ${tile.city.shield ? 'محمي (لاعب جديد)' : 'مفتوح للهجوم'}</p>
+      ${
+        typeof tile.city.defensePower === 'number'
+          ? `<div class="target-compare">
+              <span>دفاعهم <b dir="ltr">${nf(tile.city.defensePower)}</b></span>
+              <span class="tc-vs">ضد</span>
+              <span>جيشك <b dir="ltr">${nf((state.army && state.army.power) || 0)}</b></span>
+            </div>`
+          : ''
+      }
       <div class="sheet-actions">
         <button class="btn ghost wide" data-scout="${tile.id}">ابعت جاسوس</button>
         <button class="btn primary wide" data-pvp="${tile.id}" ${tile.city.shield ? 'disabled' : ''}>
@@ -1168,7 +1225,9 @@ function openTile(tileId) {
         : '';
     body = `
       <div class="sheet-title"><h2 class="modal-title">${tile.fieldLabel}</h2>${occupied}</div>
-      <p class="sheet-meta">+${nf(w.fieldOutputPerHour)} ${RES_LABELS[tile.field]} في الساعة طول ما هو محتل.</p>
+      <p class="sheet-meta">+${nf(w.fieldOutputPerHour)} ${RES_LABELS[tile.field]} في الساعة طول ما هو محتل${
+        typeof tile.distance === 'number' ? ` · على بعد ${tile.distance} خانة` : ''
+      }.</p>
       <div class="sheet-actions">
         ${
           tile.occupiedByMe

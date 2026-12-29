@@ -2005,3 +2005,34 @@ main { padding: 0 16px 24px; }
 .rules summary::after { content: '▾'; font-size: 9px; opacity: .8; }
 .rules[open] summary::after { content: '▴'; }
 .rules .fine { margin-top: 6px; }
+
+/* لافتات على حواف الخريطة */
+.marker.edge-l .mlabel { position: absolute; top: 100%; left: -4px; margin-top: 2px; transform: none; }
+.marker.edge-r .mlabel { position: absolute; top: 100%; right: -4px; left: auto; margin-top: 2px; transform: none; }
+.marker.edge-l .flabel { left: -4px; transform: none; }
+.marker.edge-r .flabel { right: -4px; left: auto; transform: none; }
+
+/* أقرب أهداف تحت الخريطة */
+.near-targets { margin-top: 10px; }
+.near-row {
+  display: flex; align-items: center; gap: 8px; padding: 7px 0;
+  border-bottom: 1px solid rgba(226,180,92,.12); font-size: 12px;
+}
+.near-row:last-child { border-bottom: 0; }
+.near-ic {
+  width: 24px; height: 24px; border-radius: 8px; display: grid; place-items: center;
+  color: #1a1208; flex: none;
+}
+.near-ic.city { background: linear-gradient(160deg,#f0a8a2,#c0453c); }
+.near-ic.field { background: linear-gradient(160deg,#b9d98a,#6f9a3a); }
+.near-ic .ic { width: 14px; height: 14px; }
+.near-name { flex: 1; color: #efe2c8; }
+.near-dist { font-size: 11px; color: #c9b48c; }
+.target-compare {
+  display: flex; align-items: center; justify-content: center; gap: 10px;
+  margin: 10px 0 4px; padding: 8px 10px; font-size: 12px; color: #efe2c8;
+  background: rgba(255, 244, 220, 0.04); border: 1px solid rgba(226, 180, 92, 0.18);
+  border-radius: 12px;
+}
+.target-compare b { color: #ffe9b8; font-size: 13px; }
+.target-compare .tc-vs { font-size: 10px; color: #c9b48c; }
