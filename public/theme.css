@@ -1848,3 +1848,22 @@ main { padding: 0 16px 24px; }
 .sk-btn { white-space: nowrap; }
 .sk-max { font-size: 11px; color: #9fdcb0; }
 .skill-row { align-items: flex-start; }
+
+/* ===== صندوق الأبطال ===== */
+.recruit-card { border-color: rgba(150, 110, 220, 0.35); }
+.recruit-odds { display: flex; gap: 6px; flex-wrap: wrap; margin-top: 8px; }
+.ro-chip { font-size: 11px; padding: 3px 8px; border-radius: 999px; background: rgba(255, 255, 255, 0.06); color: var(--muted, #b8a98a); }
+.ro-chip.r-SSS { background: rgba(190, 120, 255, 0.2); color: #e6c8ff; }
+.ro-chip.r-SS { background: rgba(255, 200, 90, 0.18); color: #ffe0a3; }
+.ro-chip.r-S { background: rgba(120, 200, 255, 0.16); color: #cfe9ff; }
+.recruit-reveal { text-align: center; }
+.rr-rarity {
+  display: inline-block; font-size: 12px; font-weight: 800; letter-spacing: 1px;
+  padding: 2px 10px; border-radius: 999px; margin-bottom: 8px;
+  background: rgba(212, 175, 55, 0.85); color: #2a1c05;
+}
+.recruit-reveal.rarity-SSS .rr-rarity { background: linear-gradient(90deg, #d9a7ff, #8a4bd6); color: #fff; }
+.recruit-reveal.rarity-SS .rr-rarity { background: linear-gradient(90deg, #ffe6a1, #c98f22); }
+.rr-portrait { width: 100%; max-height: 240px; object-fit: cover; border-radius: 14px; margin-bottom: 10px; }
+.rr-name { font-size: 20px; font-weight: 800; color: #ffe6a1; margin: 2px 0 6px; }
+.rr-desc { font-size: 13px; color: var(--muted, #b8a98a); }

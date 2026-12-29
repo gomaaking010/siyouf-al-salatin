@@ -948,9 +948,32 @@ function renderArmy() {
        </div>`
     : '';
 
+  const rec = state.recruit || null;
+  const recruitHtml = rec
+    ? `
+    <div class="card recruit-card">
+      <div class="card-top">
+        <div class="build-icon"><svg class="ic big"><use href="#icon-gem"/></svg></div>
+        <div style="flex:1">
+          <p class="build-name">صندوق الأبطال</p>
+          <span class="build-lvl">سحب بطل بـ${compact(rec.cost)} فضة · عندك ${rec.owned}/${rec.total}</span>
+        </div>
+      </div>
+      <div class="recruit-odds">
+        ${Object.entries(rec.odds || {})
+          .map(([rarity, pct]) => `<span class="ro-chip r-${rarity}">${rarity} <b dir="ltr">${pct}%</b></span>`)
+          .join('')}
+      </div>
+      <button class="btn primary wide" data-recruit="1" ${(state.city.silver || 0) < rec.cost ? 'disabled' : ''} style="margin-top:10px">
+        ${(state.city.silver || 0) < rec.cost ? `محتاج ${compact(rec.cost)} فضة` : 'اسحب بطل'}
+      </button>
+    </div>`
+    : '';
+
   $('#screen').innerHTML = `
     <div class="section-head"><h2>الثكنة</h2><span class="hint">قوة الجيش ${nf(state.army.power)}</span></div>
     ${heroHtml}
+    ${recruitHtml}
     ${heroesHtml}
     <div class="card army-summary">
       <div class="sum-item"><span class="sum-label">إجمالي الجنود</span><span class="sum-value">${nf(state.army.total)}</span></div>
@@ -2021,6 +2044,39 @@ function showPrizeModal(label, reward) {
   celebrate();
 }
 
+async function doRecruit() {
+  try {
+    const data = await api('/api/hero/recruit', 'POST', {});
+    applyState(data.state);
+    showRecruitReveal(data);
+    sfx(data.duplicate ? 'coin' : 'win');
+  } catch (err) {
+    toast(err.message, true);
+  }
+}
+
+function showRecruitReveal(data) {
+  const modal = $('#modal');
+  modal.className = 'modal';
+  const art = HERO_ART[data.key] || 'infantry';
+  modal.innerHTML = `
+    <div class="modal-card recruit-reveal rarity-${data.rarity}">
+      <span class="rr-rarity">${data.rarity}</span>
+      <img class="rr-portrait" src="/art/hero-${art}.jpg" alt="${data.name}">
+      <h2 class="modal-title">${data.duplicate ? 'بطل مكرر' : 'بطل جديد!'}</h2>
+      <p class="rr-name">${data.name}</p>
+      <p class="rr-desc">${data.duplicate ? `رجّعنا لك ${nf(data.refund)} فضة مكان المكرر.` : data.desc || ''}</p>
+      <button class="btn primary wide" id="close-modal" style="margin-top:12px">تمام</button>
+    </div>`;
+  modal.classList.remove('hidden');
+  modal.classList.add('show');
+  modal.querySelector('#close-modal').onclick = () => {
+    modal.classList.remove('show');
+    modal.classList.add('hidden');
+  };
+  celebrate();
+}
+
 async function upgradeSkill(heroKey, idx) {
   try {
     const data = await api('/api/hero/skill', 'POST', { key: heroKey, idx: Number(idx) });
@@ -2266,7 +2322,7 @@ function tick() {
 // ---------- events ----------
 
 document.addEventListener('click', (event) => {
-  const target = event.target.closest('[data-build],[data-train],[data-attack],[data-speedup],[data-qty],[data-quest],[data-starter],[data-starter-finish],[data-event-goal],[data-achv],[data-spin],[data-skill],[data-tile],[data-occupy],[data-release],[data-scout],[data-pvp],[data-hero],[data-help],[data-research],[data-traps],[data-support],[data-recall],[data-screen-jump],[data-open],[data-open-hero],.tab');
+  const target = event.target.closest('[data-build],[data-train],[data-attack],[data-speedup],[data-qty],[data-quest],[data-starter],[data-starter-finish],[data-event-goal],[data-achv],[data-spin],[data-skill],[data-recruit],[data-tile],[data-occupy],[data-release],[data-scout],[data-pvp],[data-hero],[data-help],[data-research],[data-traps],[data-support],[data-recall],[data-screen-jump],[data-open],[data-open-hero],.tab');
   if (!target) return;
 
   if (target.dataset.build) sfx('build');
@@ -2294,6 +2350,7 @@ document.addEventListener('click', (event) => {
   if (target.dataset.eventGoal) return doEventGoal();
   if (target.dataset.achv) return doAchievement(target.dataset.achv);
   if (target.dataset.skill) return upgradeSkill(currentHeroKey, target.dataset.skill);
+  if (target.dataset.recruit) return doRecruit();
   if (target.dataset.spin) return doSpin();
   if (target.dataset.build) return doBuild(target.dataset.build);
   if (target.dataset.train) return doTrain(target.dataset.train);
