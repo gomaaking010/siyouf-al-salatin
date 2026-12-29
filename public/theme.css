@@ -2068,3 +2068,19 @@ main { padding: 0 16px 24px; }
 .comp-legend i.archer { background: #6f9a3a; }
 .comp-legend i.cavalry { background: #4b7fb5; }
 .comp-legend b { color: #ffe9b8; }
+
+/* ملخص التقارير والفلاتر */
+.report-summary { margin-bottom: 12px; }
+.rs-row { display: flex; gap: 10px; font-size: 12px; font-weight: 700; }
+.rs-win { color: #b8e0a0; }
+.rs-lose { color: #e8a196; }
+.filter-chips { display: flex; gap: 8px; margin-top: 10px; }
+.chip {
+  flex: 1; font-size: 11px; font-weight: 700; padding: 6px 0; border-radius: 999px;
+  background: rgba(255, 244, 220, 0.05); border: 1px solid rgba(226, 180, 92, 0.22);
+  color: #d9c398; cursor: pointer;
+}
+.chip.on {
+  background: linear-gradient(160deg, #f2d18a, #c8912f); color: #1a1208;
+  border-color: rgba(246, 217, 154, 0.6);
+}

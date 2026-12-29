@@ -7,6 +7,8 @@ let token = localStorage.getItem('swords_token') || '';
 let state = null;
 let screen = 'city';
 let trainQty = { infantry: 10, archer: 5, cavalry: 3 };
+let reportFilter = 'all';
+let currentHeroKey = null;
 let clockOffset = 0;
 
 const $ = (sel) => document.querySelector(sel);
@@ -1932,7 +1934,35 @@ function renderReports() {
       <div class="empty">مفيش معارك لسه. افتح تبويب المعارك واضغط «ابحث عن هدف» — اللعبة هتختار لك هدف على قياس جيشك.</div>`;
     return;
   }
-  const cards = state.reports
+  const allReports = state.reports;
+  const filtered = allReports.filter((r) =>
+    reportFilter === 'all' ? true : reportFilter === 'defense' ? r.kind === 'defense' : r.kind !== 'defense'
+  );
+  const wins = allReports.filter((r) => r.win).length;
+  const losses = allReports.length - wins;
+  const lootTotals = {};
+  for (const r of allReports) {
+    for (const [res, v] of Object.entries(r.loot || {})) lootTotals[res] = (lootTotals[res] || 0) + v;
+  }
+  const lootSummary = Object.entries(lootTotals)
+    .filter(([, v]) => v > 0)
+    .map(([res, v]) => `${nf(v)} ${RES_LABELS[res]}`)
+    .join('، ');
+  const summaryHtml = `
+    <div class="card report-summary">
+      <div class="rs-row">
+        <span class="rs-win">${nf(wins)} انتصار</span>
+        <span class="rs-lose">${nf(losses)} هزيمة</span>
+      </div>
+      ${lootSummary ? `<p class="fine" style="margin:6px 0 0">إجمالي الغنيمة: ${lootSummary}</p>` : ''}
+      <div class="filter-chips">
+        <button class="chip ${reportFilter === 'all' ? 'on' : ''}" data-report-filter="all">الكل</button>
+        <button class="chip ${reportFilter === 'attack' ? 'on' : ''}" data-report-filter="attack">هجومي</button>
+        <button class="chip ${reportFilter === 'defense' ? 'on' : ''}" data-report-filter="defense">دفاعي</button>
+      </div>
+    </div>`;
+
+  const cards = filtered
     .map((r) => {
       const date = new Date(r.ts);
       const time = date.toLocaleString('ar-EG', { day: '2-digit', month: 'short', hour: '2-digit', minute: '2-digit' });
@@ -1954,7 +1984,9 @@ function renderReports() {
         </article>`;
     })
     .join('');
-  $('#screen').innerHTML = `<div class="section-head"><h2>التقارير</h2><span class="hint">آخر ${state.reports.length}</span></div>${cards}`;
+  $('#screen').innerHTML = `<div class="section-head"><h2>التقارير</h2><span class="hint">آخر ${state.reports.length}</span></div>
+    ${summaryHtml}
+    ${cards || '<div class="empty" style="padding:14px">مفيش تقارير في الفلتر ده.</div>'}`;
 }
 
 // ---------- actions ----------
@@ -2129,7 +2161,6 @@ const HERO_ART = {
   hero_watcher_ss: 'watcher',
 };
 
-let currentHeroKey = null;
 function openHeroSheet(key) {
   currentHeroKey = key;
   const hero = (state.heroes || []).find((h) => h.key === key);
@@ -2141,6 +2172,13 @@ function openHeroSheet(key) {
     if (/عين|رصد|جاسوس|كشف|استطلاع/.test(name)) return 'icon-map';
     if (/فرس|حصان|خيل|صهيل/.test(name)) return 'icon-cavalry';
     return 'icon-gem';
+  };
+  const skillEffectText = (skill, effectLabel) => {
+    const pct = (v) => `<bdi dir="ltr">+${v}%</bdi>`;
+    if (!skill.level) return `لسه مش مفعّلة · هتدي ${pct(skill.nextPercent || 0)} ${effectLabel}`;
+    const now = `${pct(skill.percent)} ${effectLabel} دلوقتي`;
+    if (skill.maxed || !(skill.nextPercent > skill.percent)) return now;
+    return `${now} · ${pct(skill.nextPercent)} بعد التطوير`;
   };
   const skills = (hero.skills || [])
     .map((skill) => {
@@ -2155,7 +2193,7 @@ function openHeroSheet(key) {
         <b>${skill.name}</b>
         <i class="build-lvl">${locked ? `يتفتح عند مستوى البطل ${skill.unlockLevel}` : skill.desc}</i>
         ${locked ? '' : `<span class="sk-pips">${pips}</span>
-        <i class="sk-effect">${skill.level ? `+${skill.percent}٪ ${effectLabel} دلوقتي` : 'لسه مش مفعّلة'}</i>`}
+        <i class="sk-effect">${skillEffectText(skill, effectLabel)}</i>`}
       </span>
       ${locked ? '' : skill.maxed
         ? '<span class="sk-max">أقصى مستوى</span>'
@@ -2625,6 +2663,12 @@ function tick() {
 // ---------- events ----------
 
 document.addEventListener('click', (event) => {
+  const filterBtn = event.target.closest('[data-report-filter]');
+  if (filterBtn) {
+    reportFilter = filterBtn.getAttribute('data-report-filter');
+    renderReports();
+    return;
+  }
   const target = event.target.closest('[data-build],[data-train],[data-attack],[data-hunt],[data-speedup],[data-qty],[data-quest],[data-starter],[data-starter-finish],[data-event-goal],[data-achv],[data-spin],[data-skill],[data-recruit],[data-tile],[data-occupy],[data-release],[data-scout],[data-pvp],[data-hero],[data-help],[data-research],[data-traps],[data-support],[data-recall],[data-screen-jump],[data-open],[data-open-hero],.tab');
   if (!target) return;
 
