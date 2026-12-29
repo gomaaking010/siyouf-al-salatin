@@ -430,7 +430,7 @@ const CITY_TIERS = [
   },
   {
     fromLevel: 7,
-    art: 'city-tier4.jpg',
+    art: 'citadel.jpg',
     spots: [
       { key: 'castle', x: 50, y: 25 },
       { key: 'farm', x: 17, y: 42 },
