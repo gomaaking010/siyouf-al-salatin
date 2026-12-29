@@ -1827,3 +1827,15 @@ main { padding: 0 16px 24px; }
 .spot-text { font-size: 13px; line-height: 1.5; color: #e6dcc6; margin: 0 0 10px; }
 .spot-actions { display: flex; gap: 8px; }
 .spot-actions .btn { flex: 1; }
+
+/* ===== مساهمة أعضاء الحرب ===== */
+.war-contrib { margin-top: 10px; padding-top: 8px; border-top: 1px solid rgba(255, 255, 255, 0.07); }
+.wc-head { display: flex; justify-content: space-between; align-items: baseline; font-size: 12px; color: var(--muted, #b8a98a); margin-bottom: 6px; }
+.wc-mine b { color: #ffe6a1; }
+.wc-row { display: flex; align-items: center; gap: 8px; font-size: 12px; padding: 3px 0; }
+.wc-rank {
+  width: 18px; height: 18px; border-radius: 50%; display: grid; place-items: center;
+  background: rgba(212, 175, 55, 0.18); color: #e8c766; font-size: 10px;
+}
+.wc-name { flex: 1; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.wc-pts { color: #ffe6a1; }

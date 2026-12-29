@@ -1285,6 +1285,25 @@ function showTour(force) {
   if (!force) localStorage.setItem(TOUR_KEY, 'done');
 }
 
+function warContribHtml(war, compact) {
+  const rows = (war && war.top) || [];
+  const mine = (war && war.minePoints) || 0;
+  if (!rows.length) {
+    return `<div class="war-contrib"><span class="build-lvl">لسه محدش سجّل نقاط في الحرب. أول انتصار هيظهر هنا.</span></div>`;
+  }
+  const list = rows
+    .map(
+      (r, i) => `<div class="wc-row"><span class="wc-rank">${i + 1}</span><span class="wc-name">${r.name}</span><b class="wc-pts" dir="ltr">${nf(r.points)}</b></div>`
+    )
+    .join('');
+  return `
+    <div class="war-contrib">
+      <div class="wc-head"><span>أعلى مساهمين</span><span class="wc-mine">مساهمتك <b dir="ltr">${nf(mine)}</b></span></div>
+      ${list}
+      ${compact ? '' : '<span class="build-lvl" style="display:block;margin-top:6px">نقاطك بتزيد مع كل انتصار لتحالفك في الحرب.</span>'}
+    </div>`;
+}
+
 function renderAlliance() {
   const w = state.world;
   const ally = w && w.alliance;
@@ -1357,7 +1376,8 @@ function renderAlliance() {
         <span class="build-lvl" style="display:block;margin-top:6px">
           ${total === 0 ? 'الحرب بدأت ولسه محصلش قتال' : (leading ? 'انتوا متقدمين' : 'انتوا متأخرين')} · ${war.opponent ? war.opponent.name : '—'}
         </span>
-        <p class="fine" style="margin-top:6px">كل انتصار في الحرب بيضيف ${nf(warCfg.pointsPerWin || 10)} نقاط، وكل خسارة ${nf(warCfg.pointsPerLoss || 2)}. الفايز بياخد ${nf(warCfg.winnerRewardDollars || 300)} دولار لكل عضو.</p>
+        <p class="fine" style="margin-top:6px">كل انتصار في الحرب بيضيف ${nf(warCfg.pointsPerWin || 10)} نقاط، وكل خسارة ${nf(warCfg.pointsPerLoss || 2)}. الفايز بياخد ${nf(warCfg.winnerRewardDollars || 300)} دولار لكل عضو + ${nf(warCfg.contributionDollarPerPoint || 2)} دولار على كل نقطة مساهمة (لحد ${nf(warCfg.contributionCapDollars || 200)}).</p>
+        ${warContribHtml(war)}
         <button class="btn primary small" data-screen-jump="map" style="margin-top:8px;width:100%">روح للخريطة واهجم على ${war.opponent && war.opponent.tag ? war.opponent.tag : 'الخصم'}</button>
       </div>`;
   } else if (war && war.opponent) {
@@ -1367,7 +1387,8 @@ function renderAlliance() {
         <div class="section-head" style="margin:0"><h2>آخر حرب</h2>
           <span class="hint">${war.opponent.name} · ${war.myScore} - ${war.theirScore}</span></div>
         <span class="pill ${won ? 'win' : ''}" style="margin-top:8px;display:inline-block">${won ? 'كسبناها' : 'خسرناها'}</span>
-        ${won ? `<p class="fine" style="margin-top:6px">اتصرف لكل عضو ${nf((state.config && state.config.economy && state.config.economy.allianceWar && state.config.economy.allianceWar.winnerRewardDollars) || 300)} دولار.</p>` : ''}
+        ${won ? `<p class="fine" style="margin-top:6px">اتصرف لكل عضو ${nf((state.config && state.config.economy && state.config.economy.allianceWar && state.config.economy.allianceWar.winnerRewardDollars) || 300)} دولار + مكافأة على مساهمتك (${nf(war.minePoints || 0)} نقطة).</p>` : `<p class="fine" style="margin-top:6px">مساهمتك في الحرب: ${nf(war.minePoints || 0)} نقطة.</p>`}
+        ${warContribHtml(war, true)}
       </div>`;
   } else if (ally.role === 'owner') {
     warHtml = `
