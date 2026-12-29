@@ -1579,7 +1579,7 @@ function warContribHtml(war, compact) {
     .join('');
   return `
     <div class="war-contrib">
-      <div class="wc-head"><span>أعلى مساهمين</span><span class="wc-mine">مساهمتك <b dir="ltr">${nf(mine)}</b></span></div>
+      <div class="wc-head"><span>أعلى مساهمين</span>${rows.some((r) => r.mine) ? '' : `<span class="wc-mine">مساهمتك <b dir="ltr">${nf(mine)}</b></span>`}</div>
       ${list}
       ${compact ? '' : '<span class="build-lvl" style="display:block;margin-top:6px">نقاطك بتزيد مع كل انتصار لتحالفك في الحرب.</span>'}
     </div>`;
