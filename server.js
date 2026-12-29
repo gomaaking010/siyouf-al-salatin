@@ -308,6 +308,11 @@ const server = http.createServer(async (req, res) => {
       return sendJson(res, 200, { ...result, state: stateFor(account.id) });
     }
 
+    if (pathname === '/api/hunt' && req.method === 'POST') {
+      const account = requireAccount(req, url);
+      return sendJson(res, 200, { ok: true, ...game.huntTargets(db, account.id) });
+    }
+
     if (pathname === '/api/battle' && req.method === 'POST') {
       const account = requireAccount(req, url);
       const body = await readBody(req);

@@ -67,7 +67,7 @@ const BUILDINGS = {
   },
   wall: {
     name: 'السور',
-    desc: 'دفاع مدينتك ضد هجمات اللاعبين +٨٪ لكل مستوى.',
+    desc: 'دفاع مدينتك ضد الغارات +٦٪ لكل مستوى.',
     maxLevel: 12,
     baseCost: { gold: 400, wood: 300 },
     baseTime: 40,
@@ -75,7 +75,7 @@ const BUILDINGS = {
   },
   tower: {
     name: 'الأبراج',
-    desc: 'أبراج مراقبة بتضرب المهاجمين: +٦٠ دفاع لكل مستوى.',
+    desc: 'أبراج مراقبة بتضرب المهاجمين: +٤٪ قوة دفاع لكل مستوى.',
     maxLevel: 12,
     baseCost: { gold: 450, wood: 350 },
     baseTime: 45,
@@ -1240,6 +1240,7 @@ function getState(db, accountId) {
       locked: lockedByCastle,
       lockHint: lockedByCastle ? `محتاج قلعة مستوى ${level + 1}` : null,
       busy: busyBuildings.has(key),
+      gain: buildingGain(key, level, levels),
     };
   });
 
@@ -1301,6 +1302,7 @@ function getState(db, accountId) {
       defensePower: r.defensePower || 0,
     }));
 
+  const buildPaths = buildPlan(db, accountId, levels);
   const targets = TARGETS.map((t) => ({
     id: t.id,
     name: t.name,
@@ -1508,6 +1510,7 @@ function getState(db, accountId) {
     targets,
     reports,
     defensePower,
+    buildPaths,
     raidLog,
     nextRaidIn: nextRaid ? Math.max(0, Math.round((nextRaid - nowMs) / 1000)) : null,
     quests,
@@ -1627,6 +1630,38 @@ function speedUp(db, accountId, jobId) {
   db.prepare('UPDATE jobs SET finish_at = ? WHERE id = ?').run(now, job.id);
   settle(db, accountId, now);
   return { ok: true, message: `خلصت الشغلانة بـ ${cost} دولار.` };
+}
+
+
+function huntTargets(db, accountId) {
+  const levels = buildingLevels(db, accountId);
+  const army = troopCounts(db, accountId);
+  const account = getAccount(db, accountId);
+  const heroRows = heroRowsFor(db, accountId);
+  const bonuses = researchBonuses(db, accountId);
+  const vip = vipLevelFor(account ? account.vip_points || 0 : 0);
+  const skills = heroSkillBonuses(db, accountId);
+  const attackBonus = bonuses.attack + CONFIG.economy.vip.attackPerLevel * vip + skills.attack;
+  const heroLevel = account ? account.hero_level : 1;
+  const rows = TARGETS.map((t) => {
+    const power = effectivePower(army, levels, heroLevel, t.profile, heroRows, attackBonus);
+    const chance = Math.max(0.02, Math.min(0.98, (power / Math.max(1, t.power) - 0.85) / 0.3));
+    const loot = Object.values(t.loot).reduce((sum, n) => sum + n, 0);
+    return {
+      id: t.id,
+      name: t.name,
+      note: t.note,
+      power: t.power,
+      yourPower: power,
+      chance: Math.round(chance * 100),
+      loot,
+      profileName: TROOPS[t.profile].name,
+      advantage: TROOPS[Object.keys(COUNTERS).find((k) => COUNTERS[k] === t.profile)].name,
+    };
+  });
+  const safe = rows.filter((r) => r.chance >= 55).sort((a, b) => b.loot - a.loot);
+  const risky = rows.filter((r) => r.chance < 55).sort((a, b) => b.chance - a.chance);
+  return { picks: safe.slice(0, 3), fallback: risky.slice(0, 2) };
 }
 
 function attack(db, accountId, targetId) {
@@ -1776,6 +1811,55 @@ function attack(db, accountId, targetId) {
   return { ok: true, report: { id: now, ts: now, ...payload } };
 }
 
+
+
+// ---------- مسارات التطوير ----------
+
+const RES_AR = { gold: 'ذهب', food: 'طعام', wood: 'خشب', iron: 'حديد', silver: 'فضة' };
+
+function buildingGain(key, level, levels) {
+  const b = BUILDINGS[key];
+  if (!b || level >= MAX_LEVEL) return [];
+  const castle = levels.castle || 1;
+  const out = [];
+  if (b.produces) {
+    const bonus = 1 + 0.06 * (castle - 1);
+    for (const [res, per] of Object.entries(b.produces)) {
+      out.push(`+${Math.round(per * bonus)} ${RES_AR[res] || res}/ساعة`);
+    }
+  }
+  if (key === 'castle') {
+    out.push('إنتاج كل المباني +٦٪');
+    out.push(`سقف المباني يوصل ${level + 1}`);
+  }
+  if (key === 'barracks') out.push(`تدريب أسرع ${Math.round((0.08 / (1 + 0.08 * (level - 1))) * 100)}٪`);
+  if (key === 'wall') out.push('قوة الدفاع +٦٪');
+  if (key === 'tower') out.push('قوة الدفاع +٤٪');
+  if (key === 'hospital') out.push('علاج +٦٪ من الخسائر');
+  if (key === 'warehouse') {
+    const now = capacityFor({ ...levels, warehouse: level });
+    const next = capacityFor({ ...levels, warehouse: level + 1 });
+    out.push(`سعة المخزن +${Math.round(next - now)}`);
+  }
+  return out;
+}
+
+function buildPlan(db, accountId, levels) {
+  const castleLevel = levels.castle || 1;
+  const rows = [];
+  for (const [key, b] of Object.entries(BUILDINGS)) {
+    const level = levels[key] || 1;
+    if (level >= MAX_LEVEL) continue;
+    if (key !== 'castle' && level >= castleLevel) continue;
+    const cost = upgradeCost(key, level);
+    const total = Object.values(cost).reduce((sum, n) => sum + n, 0);
+    const gain = buildingGain(key, level, levels);
+    if (!gain.length) continue;
+    rows.push({ key, name: b.name, level, cost, total, gain, seconds: upgradeSeconds(key, level) });
+  }
+  rows.sort((a, b) => a.total - b.total);
+  return rows.slice(0, 3);
+}
 
 // ---------- الدفاع والغزوات الجاية عليك ----------
 
@@ -2113,6 +2197,7 @@ module.exports = {
   BUILDINGS,
   TROOPS,
   TARGETS,
+  huntTargets,
   COUNTERS,
   QUEST_DEFS,
   RESOURCES,
