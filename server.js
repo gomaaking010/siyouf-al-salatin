@@ -79,6 +79,20 @@ function requireAccount(req, url) {
   return account;
 }
 
+const zlib = require('zlib');
+const gzipCache = new Map(); // مسار + وقت تعديل => النسخة المضغوطة
+
+function gzipFor(filePath, stat) {
+  const key = filePath + ':' + stat.mtimeMs;
+  const hit = gzipCache.get(key);
+  if (hit) return hit;
+  const raw = fs.readFileSync(filePath);
+  const zipped = zlib.gzipSync(raw, { level: 9 });
+  if (gzipCache.size > 200) gzipCache.clear();
+  gzipCache.set(key, zipped);
+  return zipped;
+}
+
 function serveStatic(req, res, pathname) {
   const rel = pathname === '/' ? 'index.html' : pathname.replace(/^\/+/, '');
   const filePath = path.join(PUBLIC_DIR, rel);
@@ -104,13 +118,19 @@ function serveStatic(req, res, pathname) {
       }
       const ext = path.extname(filePath);
       const isHtml = ext === '.html' || pathname === '/';
-      res.writeHead(200, {
+      const compressible = /^(text\/|application\/(javascript|json)|image\/svg)/.test(MIME[ext] || '') || isHtml;
+      const wantsGzip = compressible && /gzip/.test(String(req.headers['accept-encoding'] || ''));
+      const body = wantsGzip ? gzipFor(filePath, stat) : data;
+      const headers = {
         'content-type': MIME[ext] || 'application/octet-stream',
         etag,
         // الصفحة نفسها بتتأكد كل مرة، والملفات الثابتة بتتكاش ٥ دقايق
         'cache-control': isHtml ? 'no-cache' : 'public, max-age=300',
-      });
-      res.end(data);
+        vary: 'accept-encoding',
+      };
+      if (wantsGzip) headers['content-encoding'] = 'gzip';
+      res.writeHead(200, headers);
+      res.end(body);
     });
   });
 }

@@ -365,6 +365,17 @@ const findJob = (s, kind) => s.jobs.find((j) => j.kind === kind);
   const inAlly = await state(token);
   check('قائمة التحالفات مش ظاهرة للمنضم', inAlly.world.alliances === null, inAlly.world.alliances);
 
+  // ضغط gzip للملفات النصية
+  {
+    const gz = await fetch(BASE + '/main.js', { headers: { 'accept-encoding': 'gzip' } });
+    check('main.js بيتضغط gzip', gz.headers.get('content-encoding') === 'gzip', gz.headers.get('content-encoding'));
+    check('الرد بيعلن إنه بيتغير حسب الترميز', /accept-encoding/.test(gz.headers.get('vary') || ''), gz.headers.get('vary'));
+    const plain = await fetch(BASE + '/main.js', { headers: { 'accept-encoding': 'identity' } });
+    check('بدون gzip مفيش content-encoding', plain.headers.get('content-encoding') === null, plain.headers.get('content-encoding'));
+    const img = await fetch(BASE + '/art/citadel.jpg', { headers: { 'accept-encoding': 'gzip' } });
+    check('الصور ما بتتضغطش', img.headers.get('content-encoding') === null, img.headers.get('content-encoding'));
+  }
+
   // كاش الملفات الثابتة: ETag و ٣٠٤
   {
     const first = await fetch(BASE + '/main.js');
