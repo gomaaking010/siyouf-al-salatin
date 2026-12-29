@@ -551,6 +551,25 @@ function renderCity() {
         .join('')}
     </div>`;
 
+  const paths = state.buildPaths || [];
+  const pathsHtml = paths.length
+    ? `<div class="card paths-card">
+         <div class="section-head" style="margin:0 0 8px"><h2>مسارات التطوير</h2><span class="hint">أرخص اللي فاضل</span></div>
+         ${paths
+           .map(
+             (p) => `
+           <div class="path-row">
+             <div class="path-main">
+               <span class="path-name">${p.name} · مستوى ${p.level}</span>
+               <span class="path-gain">${(p.gain || []).join(' · ')}</span>
+             </div>
+             <button class="btn ghost small" data-open="${p.key}">ترقية · ${fmtTime(p.seconds)}</button>
+           </div>`
+           )
+           .join('')}
+       </div>`
+    : '';
+
   const starterHtml = (() => {
     const st = state.starterChain;
     if (!st || !st.steps || !st.steps.length) return '';
@@ -701,17 +720,17 @@ function renderCity() {
       <button class="def-chip" data-open="wall">
         <svg class="ic"><use href="#icon-shield"/></svg>
         <span>السور <b>${def.wallLevel || 1}</b></span>
-        <i><bdi dir="ltr">+${def.wallBonusPercent || 0}٪</bdi> دفاع</i>
+        <i>${def.wallBonusPercent > 0 ? `<bdi dir="ltr">+${def.wallBonusPercent}٪</bdi> دفاع` : 'زوّده · +6٪ دفاع'}</i>
       </button>
       <button class="def-chip" data-open="tower">
         <svg class="ic"><use href="#icon-flag"/></svg>
         <span>الأبراج <b>${def.towerLevel || 1}</b></span>
-        <i><bdi dir="ltr">+${nf(def.towerPower || 0)}</bdi> قوة</i>
+        <i>${def.towerPower > 0 ? `<bdi dir="ltr">+${nf(def.towerPower)}</bdi> قوة` : 'زوّده · +4٪ دفاع'}</i>
       </button>
       <button class="def-chip traps" data-traps="10">
         <svg class="ic"><use href="#icon-sword"/></svg>
         <span>الفخاخ <b>${nf(trapCount)}</b></span>
-        <i>${trapCount ? 'دوس تزود ١٠' : 'لسه مفيش'}</i>
+        <i>${trapCount ? 'زوّد ١٠ فخ' : 'زوّد أول فخ'}</i>
       </button>
     </div>`;
 
@@ -730,6 +749,7 @@ function renderCity() {
     ${dailyHtml}
     ${eventHtml}
     ${questsHtml}
+    ${pathsHtml}
     ${jobsHtml}
   `;
   preloadCityArt(cityTier(castle.level + 2));
@@ -837,6 +857,7 @@ function openBuildingSheet(key) {
         <span class="pill">مستوى ${b.level}</span>
       </div>
       <p class="sheet-meta">${prodLine}</p>
+      ${!b.maxed && b.gain && b.gain.length ? `<div class="gain-line"><span class="gain-label">المستوى الجاي</span>${b.gain.map((g) => `<span class="gain-chip">${g}</span>`).join('')}</div>` : ''}
       ${b.maxed ? '' : `<div class="cost-line" style="margin:8px 0">${costHtml(b.nextCost)}</div>`}
       <div class="sheet-actions">
         ${
@@ -1734,7 +1755,8 @@ function renderBattle() {
     <div class="card raidlog">
       ${raidRows || '<div class="empty" style="padding:14px">لسه مفيش غزوات. أول ما تهجم أو حد يهجم عليك هتلاقيها هنا.</div>'}
     </div>
-    <div class="card" style="margin:12px 0;font-size:12px;color:var(--muted)">
+    <button class="btn ghost wide" data-hunt="1" style="margin:12px 0">🎯 ابحث عن هدف مناسب لقوتك</button>
+    <div class="card" style="margin:0 0 12px;font-size:12px;color:var(--muted)">
       الهجوم بيشارك فيه كل جنودك. الغنيمة بتتحط في المخزن، ولو المخزن مليان الباقي بيروح.
     </div>
     ${cards}
@@ -2206,6 +2228,44 @@ async function doStarterFinish() {
   }
 }
 
+async function doHunt() {
+  try {
+    const data = await api('/api/hunt', 'POST');
+    const picks = data.picks || [];
+    const fallback = data.fallback || [];
+    const row = (t) => `
+      <div class="hunt-row">
+        <div class="hunt-main">
+          <span class="raid-name">${t.name}</span>
+          <span class="raid-detail">قوتك ضده ${nf(t.yourPower)} · دفاعهم ${nf(t.power)} · غنيمة ${compact(t.loot)}</span>
+          <span class="raid-detail">أغلبه ${t.profileName} · أفضلية ليك: ${t.advantage}</span>
+        </div>
+        <div class="hunt-side">
+          <span class="pill ${t.chance >= 70 ? 'win' : t.chance >= 55 ? 'easy' : 'hard'}">فرصة ${t.chance}٪</span>
+          <button class="btn primary small" data-attack="${t.id}">اهجم</button>
+        </div>
+      </div>`;
+    const modal = $('#modal');
+    modal.className = 'modal';
+    modal.innerHTML = `
+      <div class="modal-card hunt-modal">
+        <h2 class="modal-title">صيد الأهداف</h2>
+        <p class="modal-sub">أهداف فرصتك فيها 55٪ أو أكتر، مرتّبة بأكبر غنيمة.</p>
+        ${picks.length ? picks.map(row).join('') : '<div class="empty" style="padding:10px">مفيش هدف مضمون بقوتك الحالية. جنّد أكتر أو رقّي الثكنة.</div>'}
+        ${fallback.length ? `<p class="modal-sub" style="margin-top:10px">مخاطرة أعلى:</p>${fallback.map(row).join('')}` : ''}
+        <button class="btn ghost wide" id="close-modal" style="margin-top:12px">إغلاق</button>
+      </div>`;
+    modal.classList.remove('hidden');
+    modal.classList.add('show');
+    modal.querySelector('#close-modal').onclick = () => {
+      modal.classList.remove('show');
+      modal.classList.add('hidden');
+    };
+  } catch (err) {
+    toast(err.message, true);
+  }
+}
+
 async function doAttack(targetId) {
   try {
     const data = await api('/api/battle', 'POST', { targetId });
@@ -2402,7 +2462,7 @@ function tick() {
 // ---------- events ----------
 
 document.addEventListener('click', (event) => {
-  const target = event.target.closest('[data-build],[data-train],[data-attack],[data-speedup],[data-qty],[data-quest],[data-starter],[data-starter-finish],[data-event-goal],[data-achv],[data-spin],[data-skill],[data-recruit],[data-tile],[data-occupy],[data-release],[data-scout],[data-pvp],[data-hero],[data-help],[data-research],[data-traps],[data-support],[data-recall],[data-screen-jump],[data-open],[data-open-hero],.tab');
+  const target = event.target.closest('[data-build],[data-train],[data-attack],[data-hunt],[data-speedup],[data-qty],[data-quest],[data-starter],[data-starter-finish],[data-event-goal],[data-achv],[data-spin],[data-skill],[data-recruit],[data-tile],[data-occupy],[data-release],[data-scout],[data-pvp],[data-hero],[data-help],[data-research],[data-traps],[data-support],[data-recall],[data-screen-jump],[data-open],[data-open-hero],.tab');
   if (!target) return;
 
   if (target.dataset.build) sfx('build');
@@ -2434,6 +2494,7 @@ document.addEventListener('click', (event) => {
   if (target.dataset.spin) return doSpin();
   if (target.dataset.build) return doBuild(target.dataset.build);
   if (target.dataset.train) return doTrain(target.dataset.train);
+  if (target.dataset.hunt) return doHunt();
   if (target.dataset.attack) return doAttack(target.dataset.attack);
   if (target.dataset.speedup) return doSpeedUp(Number(target.dataset.speedup));
 
