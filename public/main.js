@@ -1045,8 +1045,10 @@ function renderMap() {
   const markers = w.map.tiles
     .filter((t) => t.field || t.city)
     .map((t) => {
-      const left = ((t.x + 0.5) / w.map.width) * 100;
-      const top = ((t.y + 0.5) / w.map.height) * 100;
+      // نثبّت العلامات جوه حدود الخريطة عشان ما تتقصّش على الحواف
+      const clamp = (v) => Math.max(6.5, Math.min(93.5, v));
+      const left = clamp(((t.x + 0.5) / w.map.width) * 100);
+      const top = clamp(((t.y + 0.5) / w.map.height) * 100);
       if (t.city) {
         const myTag = w.alliance && w.alliance.tag;
         const allied = myTag && t.city.tag === myTag && !t.city.mine;
