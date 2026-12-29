@@ -2280,15 +2280,25 @@ function openTopup() {
     send.onclick = async () => {
       const chosen = (state.topupPacks || []).find((pack) => pack.key === selectedPack);
       const note = chosen ? `${chosen.label} (${chosen.priceLabel})` : $('#topup-note').value.trim();
-      try {
-        const data = await api('/api/topup/request', 'POST', { note, amount: note });
-        applyState(data.state);
-        toast(data.message);
-        openTopup();
-      } catch (err) {
-        toast(err.message, true);
-      }
+      if (!note) return toast('اختار باقة أو اكتب المبلغ اللي عايزه.', true);
+      confirmAction({
+        title: 'تبعت طلب الشحن؟',
+        text: `هنبعت طلب شحن «${note}» للدعم على واتساب، والرصيد بيتضاف بعد ما يتأكد التحويل. الطلب ده مش بيسحب فلوس منك لوحده.`,
+        cta: 'ابعت الطلب',
+        onYes: () => sendTopup(note),
+      });
     };
+  }
+}
+
+async function sendTopup(note) {
+  try {
+    const data = await api('/api/topup/request', 'POST', { note, amount: note });
+    applyState(data.state);
+    toast(data.message);
+    openTopup();
+  } catch (err) {
+    toast(err.message, true);
   }
 }
 
@@ -2431,7 +2441,17 @@ async function post(path, body) {
 }
 
 const doOccupy = (tileId) => post('/api/map/occupy', { tileId }).then((d) => d && closeModal());
-const doRelease = (tileId) => post('/api/map/release', { tileId }).then((d) => d && closeModal());
+const doRelease = (tileId) => {
+  const tile = ((state.world && state.world.map && state.world.map.tiles) || []).find((t) => t.id === tileId);
+  const gain = tile && tile.field ? `+${nf(state.world.fieldOutputPerHour)} ${RES_LABELS[tile.field] || ''} في الساعة` : 'إنتاجك من الحقل';
+  return confirmAction({
+    title: 'تسيب الحقل؟',
+    text: `هتخسر ${gain}، والحقل هيرجع فاضي لأي حد تاني.`,
+    cta: 'سيب الحقل',
+    danger: true,
+    onYes: () => post('/api/map/release', { tileId }).then((d) => d && closeModal()),
+  });
+};
 const doScout = (tileId) => post('/api/pvp/scout', { tileId }).then((d) => d && closeModal());
 const doPvpAttack = (tileId) => post('/api/pvp/attack', { tileId, troops: null }).then((d) => d && closeModal());
 async function doHeroUpgrade(key) {
