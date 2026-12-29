@@ -1432,6 +1432,7 @@ function renderAlliance() {
         <span>${m.name}</span>
         ${m.role === 'owner' ? '<span class="role-badge">قائد</span>' : ''}
         ${m.mine ? '<span class="role-badge">انت</span>' : ''}
+        <span class="member-stats" dir="ltr">${nf(m.power || 0)} · ${nf(m.warPoints || 0)} نقطة</span>
       </div>
       <span style="display:flex;gap:6px;align-items:center">
         ${
@@ -1470,7 +1471,10 @@ function renderAlliance() {
         <span class="build-lvl" style="display:block;margin-top:6px">
           ${total === 0 ? 'الحرب بدأت ولسه محصلش قتال' : (leading ? 'انتوا متقدمين' : 'انتوا متأخرين')} · ${war.opponent ? war.opponent.name : '—'}
         </span>
-        <p class="fine" style="margin-top:6px">كل انتصار في الحرب بيضيف ${nf(warCfg.pointsPerWin || 10)} نقاط، وكل خسارة ${nf(warCfg.pointsPerLoss || 2)}. الفايز بياخد ${nf(warCfg.winnerRewardDollars || 300)} دولار لكل عضو + ${nf(warCfg.contributionDollarPerPoint || 2)} دولار على كل نقطة مساهمة (لحد ${nf(warCfg.contributionCapDollars || 200)}).</p>
+        <details class="rules">
+          <summary>قوانين الحرب والمكافآت</summary>
+          <p class="fine">كل انتصار في الحرب بيضيف ${nf(warCfg.pointsPerWin || 10)} نقاط، وكل خسارة ${nf(warCfg.pointsPerLoss || 2)}. الفايز بياخد ${nf(warCfg.winnerRewardDollars || 300)} دولار لكل عضو + ${nf(warCfg.contributionDollarPerPoint || 2)} دولار على كل نقطة مساهمة (لحد ${nf(warCfg.contributionCapDollars || 200)}).</p>
+        </details>
         ${warContribHtml(war)}
         <button class="btn primary small" data-screen-jump="map" style="margin-top:8px;width:100%">روح للخريطة واهجم على ${war.opponent && war.opponent.tag ? war.opponent.tag : 'الخصم'}</button>
       </div>`;
@@ -1511,12 +1515,30 @@ function renderAlliance() {
         <img class="ally-banner" src="${bannerFor(ally.tag + ally.name)}" alt="راية التحالف">
         <div>
           <h2 style="margin:0;font-size:16px">${ally.name}</h2>
-          <span class="build-lvl">${ally.members.length} عضو</span>
+          <span class="build-lvl">${ally.members.length} عضو${
+            ally.rank && ally.rank.position ? ` · المركز <bdi dir="ltr">#${ally.rank.position}</bdi> من ${nf(ally.rank.total)}` : ''
+          }</span>
         </div>
       </div>
       <span class="ally-tag">${ally.tag}</span>
     </div>
     ${warHtml}
+    ${
+      ally.history && ally.history.length
+        ? `<div class="card" style="margin-bottom:12px">
+      <div class="section-head" style="margin:0 0 8px"><h2>سجل الحروب</h2><span class="hint">آخر ${ally.history.length}</span></div>
+      ${ally.history
+        .map(
+          (h) => `<div class="history-row">
+        <span class="hist-res ${h.won ? 'win' : 'lose'}">${h.won ? 'كسبنا' : 'خسرنا'}</span>
+        <span class="hist-name">${h.opponent}</span>
+        <span class="hist-score" dir="ltr">${nf(h.myScore)} - ${nf(h.theirScore)}</span>
+      </div>`
+        )
+        .join('')}
+    </div>`
+        : ''
+    }
     <div class="card" style="margin-bottom:12px">${members}</div>
     <div class="card">
       <div class="section-head" style="margin:0 0 10px"><h2>شات التحالف</h2></div>
@@ -2346,14 +2368,17 @@ function playBattleScene(report, done) {
   overlay.className = 'battle-overlay';
   overlay.innerHTML = `
     <div class="battle-stage ${report.win ? 'is-win' : 'is-lose'}">
-      <div class="battle-title">${report.targetName}</div>
+      <div class="battle-top">
+        <span class="bt-name">${report.targetName}</span>
+        <span class="bt-vs">ضد</span>
+      </div>
       <div class="battle-side mine">
-        <span class="battle-side-label">جيشك</span>
+        <span class="side-head">جيشك <b dir="ltr">${nf(atkPower)}</b></span>
         ${rows('infantry', sent.infantry || 0)}${rows('archer', sent.archer || 0)}${rows('cavalry', sent.cavalry || 0)}
       </div>
       <div class="battle-clash">⚔</div>
       <div class="battle-side theirs">
-        <span class="battle-side-label">العدو</span>
+        <span class="side-head">العدو <b dir="ltr">${nf(defPower)}</b></span>
         ${['infantry', 'archer', 'cavalry']
           .map(
             (type) =>
@@ -2364,8 +2389,6 @@ function playBattleScene(report, done) {
       <div class="arrows">${'<i class="arrow"></i>'.repeat(arrowCount)}</div>
       <div class="battle-damage" dir="ltr">-${nf(report.lostTotal || 0)}</div>
       <div class="floaters">
-        <span class="floater atk" dir="ltr">${nf(atkPower)}</span>
-        <span class="floater def" dir="ltr">${nf(defPower)}</span>
         ${report.lostTotal ? `<span class="floater loss" dir="ltr">-${nf(report.lostTotal)}</span>` : ''}
       </div>
       <div class="battle-stamp">${report.win ? 'انتصار' : 'هزيمة'}</div>

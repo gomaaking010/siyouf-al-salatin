@@ -1962,3 +1962,46 @@ main { padding: 0 16px 24px; }
   flex-shrink: 0; font-size: 12px; font-weight: 700; color: #1a1208;
   background: linear-gradient(160deg, #f2d18a, #c8912f); border-radius: 999px; padding: 6px 12px;
 }
+
+/* مشهد المعركة: هيدر واضح وأرقام قوة في مكانها */
+.battle-top {
+  display: flex; align-items: center; justify-content: center; gap: 8px;
+  margin: -6px 0 10px;
+}
+.bt-name { font-size: 14px; font-weight: 800; color: #f6efe2; text-shadow: 0 2px 12px rgba(0,0,0,.9); }
+.bt-vs {
+  font-size: 10px; font-weight: 700; color: #1a1208; background: linear-gradient(160deg,#f2d18a,#c8912f);
+  border-radius: 999px; padding: 2px 7px;
+}
+.side-head {
+  display: flex; align-items: center; gap: 6px; font-size: 11px; font-weight: 700;
+  color: #efe2c8; text-shadow: 0 2px 8px rgba(0,0,0,.9); margin-bottom: 4px;
+}
+.battle-side.theirs .side-head { color: #f3c9c2; }
+.side-head b { font-size: 13px; color: #ffe9b8; }
+.battle-side.theirs .side-head b { color: #f0a8a2; }
+.battle-side.mine { align-items: flex-end; }
+.battle-side.theirs { align-items: flex-start; }
+.battle-top { grid-column: 1 / -1; margin: -10px 0 6px; }
+
+/* التحالف: إحصاءات العضو وسجل الحروب */
+.member-stats { font-size: 10px; color: #c9b48c; opacity: .85; margin-inline-start: 6px; }
+.history-row {
+  display: flex; align-items: center; gap: 8px; padding: 7px 0;
+  border-bottom: 1px solid rgba(226,180,92,.12); font-size: 12px;
+}
+.history-row:last-child { border-bottom: 0; }
+.hist-res { font-size: 10px; font-weight: 800; border-radius: 999px; padding: 2px 8px; }
+.hist-res.win { color: #1a1208; background: linear-gradient(160deg,#f2d18a,#c8912f); }
+.hist-res.lose { color: #ffd7cf; background: rgba(120,40,32,.55); }
+.hist-name { flex: 1; color: #efe2c8; }
+.hist-score { color: #c9b48c; font-variant-numeric: tabular-nums; }
+.rules { margin-top: 8px; }
+.rules summary {
+  font-size: 11px; color: #d9c398; cursor: pointer; list-style: none;
+  display: inline-flex; align-items: center; gap: 4px;
+}
+.rules summary::-webkit-details-marker { display: none; }
+.rules summary::after { content: '▾'; font-size: 9px; opacity: .8; }
+.rules[open] summary::after { content: '▴'; }
+.rules .fine { margin-top: 6px; }
