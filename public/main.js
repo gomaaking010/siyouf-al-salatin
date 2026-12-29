@@ -1429,6 +1429,16 @@ function showBattleModal(report) {
         .join('، ')
     : 'مفيش';
 
+  const lootChips = report.loot
+    ? Object.entries(report.loot)
+        .filter(([, v]) => v > 0)
+        .map(
+          ([res, v]) =>
+            `<span class="reward-chip"><svg class="ic"><use href="#${RES_ICONS[res]}"/></svg><b>${compact(v)}</b></span>`
+        )
+        .join('')
+    : '';
+
   const lossLines = Object.entries(report.losses)
     .filter(([, v]) => v > 0)
     .map(([key, v]) => {
@@ -1450,9 +1460,10 @@ function showBattleModal(report) {
         <div class="vs-cell"><div class="vs-label">دفاع العدو</div><div class="vs-value">${nf(report.defensePower)}</div></div>
       </div>
 
+      ${lootChips ? `<div class="reward-row">${lootChips}</div>` : ''}
       <div class="stat-grid">
         <div class="stat-box"><div class="k">خسائرك</div><div class="v" style="color:var(--red)">${nf(report.lostTotal)}</div></div>
-        <div class="stat-box loot-box"><div class="k">الغنيمة</div><div class="v" style="color:var(--green);font-size:12.5px">${loot}</div></div>
+        <div class="stat-box loot-box"><div class="k">خبرة القائد</div><div class="v" style="color:var(--gold-2)">+${nf(report.xpGain || 0)}${report.heroLevel ? ` · مستوى ${report.heroLevel}` : ''}</div></div>
       </div>
 
       <ul class="log-lines">
@@ -1460,11 +1471,21 @@ function showBattleModal(report) {
         <li>الخسائر بالتفصيل: ${lossLines}</li>
       </ul>
 
-      <button class="btn primary wide" id="close-modal">تمام</button>
+      <div class="modal-actions">
+        ${report.targetId ? `<button class="btn ghost" id="rematch">اهجم تاني</button>` : ''}
+        <button class="btn primary" id="close-modal">تمام</button>
+      </div>
     </div>`;
   modal.className = 'modal';
   modal.classList.remove('hidden');
   $('#close-modal').onclick = closeModal;
+  const rematch = $('#rematch');
+  if (rematch) {
+    rematch.onclick = () => {
+      closeModal();
+      doAttack(report.targetId);
+    };
+  }
 }
 
 // ---------- live ticking ----------
