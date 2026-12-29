@@ -1745,3 +1745,14 @@ main { padding: 0 16px 24px; }
 .ss-hint { display: block; font-size: 12px; color: var(--muted, #b8a98a); margin-top: 2px; text-align: right; }
 .ss-count { font-size: 12px; color: var(--muted, #b8a98a); direction: ltr; }
 .starter-finish-btn { margin-top: 10px; }
+
+/* ===== هدف الحدث اليومي ===== */
+.event-goal { margin: 10px 0 4px; }
+.event-goal-head { display: flex; justify-content: space-between; align-items: baseline; font-size: 12px; color: var(--muted, #b8a98a); margin-bottom: 6px; }
+.event-goal-head b { color: var(--text, #f5ead2); font-size: 13px; }
+.event-goal-reward { color: #e8c766; }
+.event-goal-note { display: block; font-size: 12px; color: #9fdcb0; margin-top: 6px; }
+.event-week { display: flex; gap: 6px; overflow-x: auto; margin-top: 10px; padding-top: 8px; border-top: 1px solid rgba(255, 255, 255, 0.06); }
+.ew-chip { flex: 0 0 auto; font-size: 11px; padding: 4px 8px; border-radius: 999px; background: rgba(255, 255, 255, 0.05); color: var(--muted, #b8a98a); }
+.ew-chip i { display: block; font-style: normal; font-size: 10px; opacity: 0.7; }
+.ss-now { font-style: normal; font-size: 10px; padding: 1px 6px; border-radius: 999px; background: rgba(212, 175, 55, 0.85); color: #2a1c05; margin-inline-start: 6px; }

@@ -566,7 +566,7 @@ function renderCity() {
         <div class="starter-step ${step.claimed ? 'done' : ready ? 'ready' : ''}">
           <span class="ss-dot">${step.claimed ? '<svg class="ic"><use href="#icon-gem"/></svg>' : i + 1}</span>
           <div class="ss-body">
-            <span class="ss-title">${step.title}</span>
+            <span class="ss-title">${step.title}${st.next && st.next.key === step.key && !step.done ? ' <em class="ss-now">دلوقتي</em>' : ''}</span>
             ${step.claimed ? '<span class="ss-hint">تم ✓</span>' : ready ? `<span class="ss-hint">المكافأة: ${rewards}</span>` : `<span class="ss-hint">${step.hint}</span>`}
             ${!step.claimed && !ready ? `<div class="bar" style="margin-top:6px"><span style="width:${Math.round((step.progress / step.target) * 100)}%"></span></div>` : ''}
           </div>
@@ -590,20 +590,44 @@ function renderCity() {
   })();
 
   const eventHtml = state.event
-    ? `
+    ? (() => {
+        const ev = state.event;
+        const goal = ev.goal || null;
+        const goalPct = goal ? Math.round((goal.progress / goal.target) * 100) : 0;
+        const goalReady = goal && goal.done && !goal.claimed;
+        const goalBlock = goal
+          ? `
+      <div class="event-goal">
+        <div class="event-goal-head">
+          <span>هدف اليوم: <b>${goal.progress}/${goal.target}</b></span>
+          <span class="event-goal-reward">+<bdi dir="ltr">${nf(goal.reward)}</bdi> دولار زيادة</span>
+        </div>
+        <div class="bar"><span style="width:${goalPct}%"></span></div>
+        ${goal.claimed ? '<span class="event-goal-note">خدت مكافأة الهدف ✓</span>' : goalReady ? '<button class="btn primary small wide" data-event-goal="1" style="margin-top:8px">استلم مكافأة الهدف</button>' : ''}
+      </div>`
+          : '';
+        const upcoming = (ev.upcoming || []).length
+          ? `<div class="event-week">${ev.upcoming
+              .map((u) => `<span class="ew-chip"><i>${u.label}</i>${u.title}</span>`)
+              .join('')}</div>`
+          : '';
+        return `
     <div class="card event-card">
       <div class="card-top">
         <div class="build-icon"><svg class="ic big"><use href="#icon-sword"/></svg></div>
         <div style="flex:1">
-          <p class="build-name">${state.event.title}</p>
-          <span class="build-lvl">${state.event.desc}</span>
+          <p class="build-name">${ev.title}</p>
+          <span class="build-lvl">${ev.desc}</span>
         </div>
       </div>
+      ${goalBlock}
       <div class="event-foot">
-        <span class="event-task">${state.event.actionLabel} وتاخد <b>${nf(state.event.reward)} دولار</b></span>
-        <span class="pill ${state.event.claimed ? 'win' : ''}">${state.event.claimed ? 'خدت المكافأة' : 'مستنية'}</span>
+        <span class="event-task">${ev.actionLabel} وتاخد <b>${nf(ev.reward)} دولار</b></span>
+        <span class="pill ${ev.claimed ? 'win' : ''}">${ev.claimed ? 'خدت المكافأة' : 'مستنية'}</span>
       </div>
-    </div>`
+      ${upcoming}
+    </div>`;
+      })()
     : '';
 
   const dailyHtml = `
@@ -1728,6 +1752,18 @@ async function doStarter(key) {
   }
 }
 
+async function doEventGoal() {
+  try {
+    const data = await api('/api/event/goal', 'POST', {});
+    applyState(data.state);
+    toast(data.message);
+    sfx('win');
+    celebrate();
+  } catch (err) {
+    toast(err.message, true);
+  }
+}
+
 async function doStarterFinish() {
   try {
     const data = await api('/api/starter/finish', 'POST', {});
@@ -1936,7 +1972,7 @@ function tick() {
 // ---------- events ----------
 
 document.addEventListener('click', (event) => {
-  const target = event.target.closest('[data-build],[data-train],[data-attack],[data-speedup],[data-qty],[data-quest],[data-starter],[data-starter-finish],[data-tile],[data-occupy],[data-release],[data-scout],[data-pvp],[data-hero],[data-help],[data-research],[data-traps],[data-support],[data-recall],[data-screen-jump],[data-open],[data-open-hero],.tab');
+  const target = event.target.closest('[data-build],[data-train],[data-attack],[data-speedup],[data-qty],[data-quest],[data-starter],[data-starter-finish],[data-event-goal],[data-tile],[data-occupy],[data-release],[data-scout],[data-pvp],[data-hero],[data-help],[data-research],[data-traps],[data-support],[data-recall],[data-screen-jump],[data-open],[data-open-hero],.tab');
   if (!target) return;
 
   if (target.dataset.build) sfx('build');
@@ -1961,6 +1997,7 @@ document.addEventListener('click', (event) => {
   if (target.dataset.quest) return doQuest(target.dataset.quest);
   if (target.dataset.starter) return doStarter(target.dataset.starter);
   if (target.dataset.starterFinish) return doStarterFinish();
+  if (target.dataset.eventGoal) return doEventGoal();
   if (target.dataset.build) return doBuild(target.dataset.build);
   if (target.dataset.train) return doTrain(target.dataset.train);
   if (target.dataset.attack) return doAttack(target.dataset.attack);
