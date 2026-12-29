@@ -192,6 +192,13 @@ const server = http.createServer(async (req, res) => {
       return sendJson(res, 200, { ...result, state: stateFor(account.id) });
     }
 
+    if (pathname === '/api/battle/preview' && req.method === 'POST') {
+      const account = requireAccount(req, url);
+      const body = await readBody(req);
+      const result = game.previewAttack(db, account.id, String(body.targetId || ''));
+      return sendJson(res, 200, result);
+    }
+
     if (pathname === '/api/chapter/claim' && req.method === 'POST') {
       const account = requireAccount(req, url);
       const body = await readBody(req);

@@ -1777,6 +1777,44 @@ function huntTargets(db, accountId) {
   return { picks: safe.slice(0, 3), fallback: risky.slice(0, 2) };
 }
 
+// معاينة الهجوم: نفس حساب القوة بتاع المعركة من غير ما نرسل جيش
+function previewAttack(db, accountId, targetId) {
+  settle(db, accountId);
+  const target = TARGETS.find((t) => t.id === targetId);
+  if (!target) throw new GameError('الهدف مش موجود.');
+  const account = getAccount(db, accountId);
+  const levels = buildingLevels(db, accountId);
+  const army = troopCounts(db, accountId);
+  const total = Object.values(army).reduce((a, b) => a + b, 0);
+  if (total <= 0) throw new GameError('مفيش جنود عندك. جنّد من الثكنة الأول.');
+  const heroLevel = account.hero_level || 1;
+  const heroRows = heroRowsFor(db, accountId);
+  const bonuses = researchBonuses(db, accountId);
+  const accountVip = vipLevelFor(account.vip_points || 0);
+  const heroSkills = heroSkillBonuses(db, accountId);
+  const attackBonus = bonuses.attack + CONFIG.economy.vip.attackPerLevel * accountVip + heroSkills.attack;
+  const base = effectivePower(army, levels, heroLevel, target.profile, heroRows, attackBonus);
+  const low = Math.round(base * 0.92);
+  const high = Math.round(base * 1.08);
+  const def = target.power;
+  const chance = def <= low ? 100 : def >= high ? 0 : Math.round(((high - def) / Math.max(1, high - low)) * 100);
+  const lossAt = (power) => {
+    const win = power >= def;
+    const ratio = win ? def / Math.max(1, power) : power / Math.max(1, def);
+    const raw = win ? Math.min(0.6, 0.03 + 0.15 * ratio) : Math.min(0.95, 0.5 + 0.35 * (1 - ratio));
+    return Math.max(0, Math.round(raw * (1 - (heroSkills.loss || 0)) * total));
+  };
+  return {
+    target: { id: target.id, name: target.name, power: def, profile: target.profile, note: target.note },
+    army: total,
+    power: { low, high },
+    chance,
+    losses: { win: lossAt(high), lose: lossAt(low) },
+    loot: target.loot || {},
+    beaten: !!target.beaten,
+  };
+}
+
 function attack(db, accountId, targetId) {
   const now = Date.now();
   settle(db, accountId, now);
@@ -2326,6 +2364,7 @@ module.exports = {
   trainTroops,
   speedUp,
   attack,
+  previewAttack,
   claimQuest,
   claimStarter,
   claimEventGoal,

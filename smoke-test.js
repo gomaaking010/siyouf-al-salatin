@@ -360,6 +360,16 @@ const findJob = (s, kind) => s.jobs.find((j) => j.kind === kind);
   const finishEarly = await call('/api/starter/finish', { method: 'POST', token: freshToken, body: {} });
   check('صندوق البداية مقفول قبل إتمام السلسلة', finishEarly.status === 400, finishEarly.data.error);
 
+  // معاينة الهجوم قبل ما الجيش يمشي
+  const tgtState = await state(token);
+  const tgt = tgtState.targets && tgtState.targets[0];
+  const preview = await call('/api/battle/preview', { method: 'POST', token, body: { targetId: tgt.id } });
+  check('معاينة الهجوم بترجع فرصة وخسائر', preview.status === 200 && typeof preview.data.chance === 'number' && preview.data.losses && typeof preview.data.losses.win === 'number', preview.data.chance);
+  check('فرصة الفوز بين ٠ و١٠٠', preview.data.chance >= 0 && preview.data.chance <= 100, preview.data.chance);
+  check('المعاينة ما بتستهلكش جنود', (await state(token)).army.total === tgtState.army.total, [(await state(token)).army.total, tgtState.army.total]);
+  const previewBad = await call('/api/battle/preview', { method: 'POST', token, body: { targetId: 'nope' } });
+  check('معاينة هدف مش موجود بترفض', previewBad.status === 400, previewBad.data.error);
+
   // الفصل الجاي بعد خط البداية
   check('الفصل الجاي مقفول قبل إتمام خط البداية', freshState.chapter && freshState.chapter.active === false, freshState.chapter);
   const chapterEarly = await call('/api/chapter/claim', { method: 'POST', token: freshToken, body: { key: 'c-castle' } });
