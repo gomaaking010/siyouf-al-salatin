@@ -1842,7 +1842,9 @@ const HERO_ART = {
   hero_guard_a: 'guard',
 };
 
+let currentHeroKey = null;
 function openHeroSheet(key) {
+  currentHeroKey = key;
   const hero = (state.heroes || []).find((h) => h.key === key);
   if (!hero) return;
   const skillIcon = (name) => {
@@ -1854,16 +1856,27 @@ function openHeroSheet(key) {
     return 'icon-gem';
   };
   const skills = (hero.skills || [])
-    .map(
-      (skill) => `
-    <div class="skill-row ${hero.level < skill.level ? 'skill-locked' : ''}">
+    .map((skill) => {
+      const locked = !skill.open;
+      const pips = Array.from({ length: skill.max }, (_, i) => `<i class="sk-pip ${i < skill.level ? 'on' : ''}"></i>`).join('');
+      const effectLabel = skill.effect === 'defense' ? 'دفاع المدينة' : skill.effect === 'loss' ? 'تقليل الخسائر' : 'هجوم';
+      const canBuy = skill.open && !skill.maxed && (state.city.silver || 0) >= skill.cost;
+      return `
+    <div class="skill-row ${locked ? 'skill-locked' : ''}">
       <span class="skill-emblem"><svg class="ic"><use href="#${skillIcon(skill.name)}"/></svg></span>
       <span class="skill-text">
         <b>${skill.name}</b>
-        <i class="build-lvl">${hero.level < skill.level ? `يتفتح مستوى ${skill.level}` : skill.desc}</i>
+        <i class="build-lvl">${locked ? `يتفتح عند مستوى البطل ${skill.unlockLevel}` : skill.desc}</i>
+        ${locked ? '' : `<span class="sk-pips">${pips}</span>
+        <i class="sk-effect">${skill.level ? `+${skill.percent}٪ ${effectLabel} دلوقتي` : 'لسه مش مفعّلة'}</i>`}
       </span>
-    </div>`
-    )
+      ${locked ? '' : skill.maxed
+        ? '<span class="sk-max">أقصى مستوى</span>'
+        : `<button class="btn ${canBuy ? 'primary' : 'ghost'} small sk-btn" data-skill="${skill.idx}" ${canBuy ? '' : 'disabled'}>
+             ${skill.level ? 'طوّر' : 'فعّل'} · ${compact(skill.cost)} فضة
+           </button>`}
+    </div>`;
+    })
     .join('');
   const xpPct = Math.max(0, Math.min(100, Math.round((hero.xp / Math.max(1, hero.xpForNext)) * 100)));
   const modal = $('#modal');
@@ -2006,6 +2019,19 @@ function showPrizeModal(label, reward) {
     modal.classList.add('hidden');
   };
   celebrate();
+}
+
+async function upgradeSkill(heroKey, idx) {
+  try {
+    const data = await api('/api/hero/skill', 'POST', { key: heroKey, idx: Number(idx) });
+    applyState(data.state);
+    toast(data.message);
+    sfx('coin');
+    const hero = (state.heroes || []).find((h) => h.key === heroKey);
+    if (hero) openHeroSheet(heroKey);
+  } catch (err) {
+    toast(err.message, true);
+  }
 }
 
 async function doAchievement(key) {
@@ -2240,7 +2266,7 @@ function tick() {
 // ---------- events ----------
 
 document.addEventListener('click', (event) => {
-  const target = event.target.closest('[data-build],[data-train],[data-attack],[data-speedup],[data-qty],[data-quest],[data-starter],[data-starter-finish],[data-event-goal],[data-achv],[data-spin],[data-tile],[data-occupy],[data-release],[data-scout],[data-pvp],[data-hero],[data-help],[data-research],[data-traps],[data-support],[data-recall],[data-screen-jump],[data-open],[data-open-hero],.tab');
+  const target = event.target.closest('[data-build],[data-train],[data-attack],[data-speedup],[data-qty],[data-quest],[data-starter],[data-starter-finish],[data-event-goal],[data-achv],[data-spin],[data-skill],[data-tile],[data-occupy],[data-release],[data-scout],[data-pvp],[data-hero],[data-help],[data-research],[data-traps],[data-support],[data-recall],[data-screen-jump],[data-open],[data-open-hero],.tab');
   if (!target) return;
 
   if (target.dataset.build) sfx('build');
@@ -2267,6 +2293,7 @@ document.addEventListener('click', (event) => {
   if (target.dataset.starterFinish) return doStarterFinish();
   if (target.dataset.eventGoal) return doEventGoal();
   if (target.dataset.achv) return doAchievement(target.dataset.achv);
+  if (target.dataset.skill) return upgradeSkill(currentHeroKey, target.dataset.skill);
   if (target.dataset.spin) return doSpin();
   if (target.dataset.build) return doBuild(target.dataset.build);
   if (target.dataset.train) return doTrain(target.dataset.train);
