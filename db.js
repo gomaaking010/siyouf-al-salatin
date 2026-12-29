@@ -205,6 +205,11 @@ CREATE TABLE IF NOT EXISTS event_claims (
   PRIMARY KEY (account_id, day, event_key)
 );
 
+CREATE TABLE IF NOT EXISTS raid_clock (
+  account_id TEXT PRIMARY KEY,
+  next_at    INTEGER NOT NULL
+);
+
 CREATE TABLE IF NOT EXISTS settings (
   key   TEXT PRIMARY KEY,
   value TEXT NOT NULL
