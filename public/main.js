@@ -630,6 +630,21 @@ function renderCity() {
       })()
     : '';
 
+  const firstBattleHtml =
+    !state.battlesWon && state.army && state.army.total >= 15
+      ? `
+    <div class="card first-battle">
+      <div class="card-top">
+        <div class="build-icon"><svg class="ic big"><use href="#icon-sword"/></svg></div>
+        <div style="flex:1">
+          <p class="build-name">معركتك الأولى مستنياك</p>
+          <span class="build-lvl">جيشك جاهز. اهجم على معسكر ضعيف على الخريطة وخد غنيمة وخبرة لأبطالك.</span>
+        </div>
+      </div>
+      <button class="btn primary wide" data-screen-jump="map" style="margin-top:10px">روح للخريطة واختار هدف</button>
+    </div>`
+      : '';
+
   const dailyHtml = `
     <div class="daily-banner ${state.daily.grantedNow ? 'fresh' : ''}">
       <svg class="ic"><use href="#icon-gem"/></svg>
@@ -692,6 +707,7 @@ function renderCity() {
     </div>
     ${defStrip}
     ${starterHtml}
+    ${firstBattleHtml}
     ${dailyHtml}
     ${eventHtml}
     ${questsHtml}
