@@ -3227,7 +3227,7 @@ function showScoutModal(report) {
 }
 
 function bidiNums(text) {
-  return String(text).replace(/(\d[\d,]*)/g, '<bdi dir="ltr">$1</bdi>');
+  return String(text).replace(/([+\-\u2212]?\d[\d,]*(?:\.\d+)?(?:\s*%)?)/g, '<bdi dir="ltr">$1</bdi>');
 }
 
 function showBattleModal(report) {
