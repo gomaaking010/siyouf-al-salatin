@@ -1931,11 +1931,11 @@ function attack(db, accountId, targetId) {
   for (const key of Object.keys(TROOPS)) survivors[key] = Math.max(0, (army[key] || 0) - losses[key]);
 
   const lines = [
-    `قوة هجومك: ${attackPower} مقابل دفاع الهدف: ${defensePower}`,
+    `قوة هجومك: ${fmtNum(attackPower)} مقابل دفاع الهدف: ${fmtNum(defensePower)}`,
     win ? 'الجيش اخترق الدفاعات وانتصر.' : 'الدفاعات صمدت والجيش انسحب.',
     lostTotal > 0 ? `خسرت ${arCount(lostTotal, TROOP_FORMS)}.` : 'مخسرتش ولا جندي.',
     healed > 0 ? `المستشفى عالج ${arCount(healed, TROOP_FORMS)} ورجعوا الخدمة.` : '',
-    `القائد خد ${xpGain} خبرة.` + (leveled ? ` وطلع مستوى ${newLevel}!` : ''),
+    `القائد خد ${fmtNum(xpGain)} خبرة.` + (leveled ? ` وطلع مستوى ${fmtNum(newLevel)}!` : ''),
   ];
 
   const payload = {
@@ -2134,15 +2134,15 @@ function maybeIncomingRaid(db, accountId, now) {
 
   const lines = win
     ? [
-        `دفاعك ${defense} صد هجوم ${name} بقوة ${attackerPower}.`,
+        `دفاعك ${fmtNum(defense)} صد هجوم ${name} بقوة ${fmtNum(attackerPower)}.`,
         `خسرت ${arCount(lostTotal, TROOP_FORMS)} في الصد.`,
-        stolen.gold > 0 ? `جمعت ${stolen.gold} ذهب من المهاجمين.` : '',
+        stolen.gold > 0 ? `جمعت ${fmtNum(stolen.gold)} ذهب من المهاجمين.` : '',
       ].filter(Boolean)
     : [
-        `دفاعك ${defense} مقابل هجوم ${name} بقوة ${attackerPower}.`,
+        `دفاعك ${fmtNum(defense)} مقابل هجوم ${name} بقوة ${fmtNum(attackerPower)}.`,
         'المهاجمين كسبوا ونهبوا من المخزن.',
         stolen.gold + stolen.food + stolen.wood > 0
-          ? `اتنهب ${stolen.gold} ذهب و${stolen.food} طعام و${stolen.wood} خشب.`
+          ? `اتنهب ${fmtNum(stolen.gold)} ذهب و${fmtNum(stolen.food)} طعام و${fmtNum(stolen.wood)} خشب.`
           : '',
         lostTotal > 0 ? `خسرت ${arCount(lostTotal, TROOP_FORMS)}.` : '',
         healed > 0 ? `المستشفى رجّع ${arCount(healed, TROOP_FORMS)}.` : '',
@@ -2358,9 +2358,13 @@ function arCount(n, forms) {
   return `${v.toLocaleString('en-US')} ${forms[3]}`;
 }
 const TROOP_FORMS = ['جندي واحد', 'جنديين', 'جنود', 'جندي'];
+function fmtNum(n) {
+  return Math.round(Number(n) || 0).toLocaleString('en-US');
+}
 
 module.exports = {
   arCount,
+  fmtNum,
   TROOP_FORMS,
   BUILDINGS,
   TROOPS,
