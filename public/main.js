@@ -2210,7 +2210,7 @@ function renderMore() {
       <div class="rank-row ${row.mine ? 'mine' : ''}">
         <span class="rank-pos">${index + 1}</span>
         <span style="flex:1">${row.name}${row.tag ? ` [${row.tag}]` : ''}</span>
-        <span class="rank-score">${nf(row.score)}</span>
+        <span class="rank-score"><bdi dir="ltr">${nf(row.score)}</bdi><i class="rank-unit">قوة</i></span>
       </div>`
         )
         .join('')
@@ -2349,7 +2349,11 @@ function renderMore() {
     ${aboutHtml}
 
     <div class="section-head" style="margin-top:14px"><h2>الترتيب</h2><span class="hint">${rank ? (rank.myRank ? `مركزك <bdi dir="ltr">${rank.myRank}</bdi> من <bdi dir="ltr">${rank.total}</bdi>` : 'لسه مش متصنّف') : ''}</span></div>
-    <div class="card">${rankRows || '<div class="empty" style="padding:14px">لسه مفيش غيرك على الخريطة. أول ما تظهر مملكة تانية هتلاقيها هنا.</div>'}</div>
+    <div class="card">${rankRows || '<div class="empty" style="padding:14px">لسه مفيش غيرك على الخريطة. أول ما تظهر مملكة تانية هتلاقيها هنا.</div>'}${
+      rank && rank.top && rank.top.length === 1
+        ? '<p class="fine" style="margin:10px 2px 0;text-align:center">الساحة فيها مملكتك لوحدها دلوقتي. أول ما يدخل لاعب تاني هيظهر هنا وتحته مركزك.</p>'
+        : ''
+    }</div>
   `;
 }
 
