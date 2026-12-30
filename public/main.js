@@ -2334,7 +2334,7 @@ function renderMore() {
       </div>
     </div>
 
-    <div class="section-head" style="margin-top:14px"><h2>حول اللعبة</h2><span class="hint">نسخة 0.1</span></div>
+    <div class="section-head" id="sec-about" style="margin-top:14px"><h2>حول اللعبة</h2><span class="hint">نسخة 0.1</span></div>
     <div class="card about-card">
       <p class="about-text">سيوف السلاطين — لعبة حربية عربية من صنع خاص، مبنية من الصفر: كود وأصوات وفن أصلي، من غير أي أصول من أي لعبة تانية.</p>
       <div class="stats" style="margin-top:8px">
@@ -2358,7 +2358,7 @@ function renderMore() {
   const achv = state.achievements || { items: [], unlocked: 0, claimable: 0, total: 0 };
   const awardsHtml = achv.items.length
     ? `
-    <div class="section-head" style="margin-top:14px"><h2>أوسمتي</h2><span class="hint"><bdi dir="ltr">${achv.unlocked}</bdi> من <bdi dir="ltr">${achv.total}</bdi> مفتوحة${achv.claimable ? ` · ${achv.claimable} جاهز` : ''}</span></div>
+    <div class="section-head" id="sec-awards" style="margin-top:14px"><h2>أوسمتي</h2><span class="hint"><bdi dir="ltr">${achv.unlocked}</bdi> من <bdi dir="ltr">${achv.total}</bdi> مفتوحة${achv.claimable ? ` · ${achv.claimable} جاهز` : ''}</span></div>
     <div class="awards-grid">
       ${achv.items
         .map((a) => {
@@ -2389,7 +2389,7 @@ function renderMore() {
     { ic: 'icon-alliance', title: 'التحالف', text: 'دعم من زمايلك وحروب جماعية ونقاط بترفع ترتيبك.', screen: 'alliance', cta: 'التحالف' },
   ];
   const guideHtml = `
-    <div class="section-head" style="margin-top:2px"><h2>دليل سريع</h2><span class="hint">5 حاجات بتكوّن اللعبة</span></div>
+    <div class="section-head" id="sec-guide" style="margin-top:2px"><h2>دليل سريع</h2><span class="hint">5 حاجات بتكوّن اللعبة</span></div>
     <button class="btn ghost wide" id="guide-full" style="margin-bottom:10px">دليل اللعبة الكامل · 10 أقسام</button>
     <div class="card guide-card">
       ${GUIDE_ROWS.map(
@@ -2407,6 +2407,14 @@ function renderMore() {
 
   $('#screen').innerHTML = `
     <div class="section-head"><h2>المزيد</h2><span class="hint">قوتك ${nf((state.rank && state.rank.score) || 0)}</span></div>
+    <div class="jump-row">
+      <button class="jump-chip" data-jump="sec-guide">الدليل</button>
+      <button class="jump-chip" data-jump="sec-defense">الدفاعات</button>
+      <button class="jump-chip" data-jump="sec-awards">الأوسمة</button>
+      <button class="jump-chip" data-jump="sec-research">البحث</button>
+      <button class="jump-chip" data-jump="sec-about">حول اللعبة</button>
+      <button class="jump-chip" data-jump="sec-rank">الترتيب</button>
+    </div>
     ${guideHtml}
 
     <div class="card" style="margin-bottom:12px">
@@ -2428,7 +2436,7 @@ function renderMore() {
       <span class="build-lvl">أصوات قصيرة للأزرار والترقية والمعارك، بتتولّد في المتصفح بدون ملفات.</span>
     </div>
 
-    <div class="card" style="margin-bottom:12px">
+    <div class="card" id="sec-defense" style="margin-bottom:12px">
       <div class="section-head" style="margin:0 0 8px"><h2>الدفاعات</h2><span class="hint">السور مستوى <bdi dir="ltr">${defense.wallLevel}</bdi> · الأبراج مستوى <bdi dir="ltr">${defense.towerLevel}</bdi></span></div>
       <div class="def-row">
         <div class="def-tile"><img src="/art/def-wall.jpg" alt="السور" loading="lazy" decoding="async"><span>السور مستوى <bdi dir="ltr">${defense.wallLevel}</bdi></span></div>
@@ -2453,12 +2461,12 @@ function renderMore() {
 
     ${awardsHtml}
 
-    <div class="section-head" style="margin-top:14px"><h2>البحث</h2><span class="hint">مكافآت دائمة</span></div>
+    <div class="section-head" id="sec-research" style="margin-top:14px"><h2>البحث</h2><span class="hint">مكافآت دائمة</span></div>
     ${researchHtml}
 
     ${aboutHtml}
 
-    <div class="section-head" style="margin-top:14px"><h2>الترتيب</h2><span class="hint">${rank ? (rank.myRank ? `مركزك <bdi dir="ltr">${rank.myRank}</bdi> من <bdi dir="ltr">${rank.total}</bdi>` : 'لسه مش متصنّف') : ''}</span></div>
+    <div class="section-head" id="sec-rank" style="margin-top:14px"><h2>الترتيب</h2><span class="hint">${rank ? (rank.myRank ? `مركزك <bdi dir="ltr">${rank.myRank}</bdi> من <bdi dir="ltr">${rank.total}</bdi>` : 'لسه مش متصنّف') : ''}</span></div>
     <div class="card">${rankRows || '<div class="empty" style="padding:14px">لسه مفيش غيرك على الخريطة. أول ما تظهر مملكة تانية هتلاقيها هنا.</div>'}${
       rank && rank.top && rank.top.length === 1
         ? '<p class="fine" style="margin:10px 2px 0;text-align:center">الساحة فيها مملكتك لوحدها دلوقتي. أول ما يدخل لاعب تاني هيظهر هنا وتحته مركزك.</p>'
@@ -3677,6 +3685,14 @@ document.addEventListener('click', (event) => {
   }
   if (event.target.closest('#support-btn')) {
     openTopup();
+    return;
+  }
+  if (event.target.closest('[data-jump]')) {
+    const target = document.getElementById(event.target.closest('[data-jump]').dataset.jump);
+    if (target) {
+      const top = target.getBoundingClientRect().top + window.scrollY - 74;
+      window.scrollTo({ top: Math.max(0, top), behavior: 'smooth' });
+    }
     return;
   }
   if (event.target.closest('#keep-btn')) {
