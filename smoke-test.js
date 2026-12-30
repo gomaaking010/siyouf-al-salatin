@@ -168,6 +168,32 @@ const findJob = (s, kind) => s.jobs.find((j) => j.kind === kind);
   const logRow = raw.prepare("SELECT amount, source FROM wallet_log WHERE account_id = ? AND source = 'daily'").get(reg.data.accountId);
   check('الرصيد اليومي مسجّل في سجل المحفظة', !!logRow && logRow.amount === 40, logRow);
 
+  // ---- لوحة الإدارة: باسورد أول مرة بدل التوكن ----
+  const st0 = await call('/api/admin/status');
+  check('حالة الإدارة بتقول مش متظبطة في الأول', st0.data.ok && st0.data.configured === false, st0.data);
+  const shortPw = await call('/api/admin/setup', { method: 'POST', body: { password: '123' } });
+  check('باسورد قصير بيترفض', shortPw.status === 400 && shortPw.data.ok === false, shortPw.data);
+  const noSession = await call('/api/admin/accounts');
+  check('الحسابات مقفولة من غير جلسة', noSession.status === 403, noSession.data);
+  const setup = await call('/api/admin/setup', { method: 'POST', body: { password: 'smoke-pass-1' } });
+  check('أول تظبيط بيرجّع جلسة', setup.data.ok === true && typeof setup.data.token === 'string' && setup.data.token.length > 20, setup.data);
+  const sess = setup.data.token;
+  const withSession = await call('/api/admin/accounts', { headers: { authorization: 'Bearer ' + sess } });
+  check('الجلسة بتفتح الحسابات', withSession.status === 200 && Array.isArray(withSession.data.accounts), withSession.data);
+  const dupSetup = await call('/api/admin/setup', { method: 'POST', body: { password: 'another-pass' } });
+  check('التظبيط التاني بيترفض', dupSetup.data.ok === false, dupSetup.data);
+  const loginBad = await call('/api/admin/login', { method: 'POST', body: { password: 'wrong-pass' } });
+  check('دخول بباسورد غلط بيترفض', loginBad.data.ok === false, loginBad.data);
+  const loginOk = await call('/api/admin/login', { method: 'POST', body: { password: 'smoke-pass-1' } });
+  check('دخول بالباسورد الصح بيشتغل', loginOk.data.ok === true && !!loginOk.data.token, loginOk.data);
+  await call('/api/admin/logout', { method: 'POST', headers: { authorization: 'Bearer ' + sess } });
+  const afterLogout = await call('/api/admin/accounts', { headers: { authorization: 'Bearer ' + sess } });
+  check('الخروج بيقفل الجلسة', afterLogout.status === 403, afterLogout.data);
+  const resetNoAuth = await call('/api/admin/reset', { method: 'POST' });
+  check('إلغاء التظبيط محتاج توكن السيرفر', resetNoAuth.status === 403, resetNoAuth.data);
+  const resetOk = await call('/api/admin/reset', { method: 'POST', headers: { 'x-admin-token': 'smoke-admin' } });
+  check('إلغاء التظبيط بيرجّع حالة أول مرة', resetOk.data.ok === true && (await call('/api/admin/status')).data.configured === false, resetOk.data);
+
   // ---- إعدادات الإدارة ----
   const adminCfg = await call('/api/admin/config', { headers: { 'x-admin-token': 'smoke-admin' } });
   check('الإدارة تقرأ الإعدادات', adminCfg.status === 200 && adminCfg.data.config.castleRewardDollars === 10, adminCfg.data);
