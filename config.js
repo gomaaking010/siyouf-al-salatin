@@ -33,9 +33,9 @@ const ECONOMY = {
 
   // باقات الشحن (الأسعار نص للعرض — الشحن يدوي من صاحب اللعبة)
   topupPacks: [
-    { key: 'small', label: 'باقة صغيرة', priceLabel: '١٠ ريال', dollars: 500, bonus: { gold: 20000, food: 2000000 } },
-    { key: 'medium', label: 'باقة وسط', priceLabel: '٣٠ ريال', dollars: 1800, bonus: { gold: 60000, food: 6000000, wood: 6000000 } },
-    { key: 'large', label: 'باقة كبيرة', priceLabel: '٧٠ ريال', dollars: 5000, bonus: { gold: 200000, food: 20000000, wood: 20000000, iron: 8000000, silver: 4000000 } },
+    { key: 'small', label: 'باقة صغيرة', priceLabel: '10 ريال', dollars: 500, bonus: { gold: 20000, food: 2000000 } },
+    { key: 'medium', label: 'باقة وسط', priceLabel: '30 ريال', dollars: 1800, bonus: { gold: 60000, food: 6000000, wood: 6000000 } },
+    { key: 'large', label: 'باقة كبيرة', priceLabel: '70 ريال', dollars: 5000, bonus: { gold: 200000, food: 20000000, wood: 20000000, iron: 8000000, silver: 4000000 } },
   ],
 
   // هدية البداية: بتتاخد مرة واحدة لكل حساب أول ما اللاعب يدخل
@@ -109,13 +109,13 @@ const ECONOMY = {
     costFactor: 1.55,
     maxLevel: 10,
     trees: {
-      economy: { name: 'الاقتصاد', desc: 'إنتاج الموارد +٥٪ لكل مستوى.', perLevel: 0.05, effect: 'production', icon: 'icon-gold' },
-      military: { name: 'التسليح', desc: 'قوة الهجوم +٥٪ لكل مستوى.', perLevel: 0.05, effect: 'attack', icon: 'icon-sword' },
-      defense: { name: 'التحصين', desc: 'دفاع المدينة +٦٪ لكل مستوى.', perLevel: 0.06, effect: 'defense', icon: 'icon-shield' },
-      logistics: { name: 'اللوجستيات', desc: 'سرعة التدريب +٤٪ وسعة المخزن +٨٪ لكل مستوى.', perLevel: 0.04, effect: 'logistics', icon: 'icon-warehouse' },
+      economy: { name: 'الاقتصاد', desc: 'إنتاج الموارد +5٪ لكل مستوى.', perLevel: 0.05, effect: 'production', icon: 'icon-gold' },
+      military: { name: 'التسليح', desc: 'قوة الهجوم +5٪ لكل مستوى.', perLevel: 0.05, effect: 'attack', icon: 'icon-sword' },
+      defense: { name: 'التحصين', desc: 'دفاع المدينة +6٪ لكل مستوى.', perLevel: 0.06, effect: 'defense', icon: 'icon-shield' },
+      logistics: { name: 'اللوجستيات', desc: 'سرعة التدريب +4٪ وسعة المخزن +8٪ لكل مستوى.', perLevel: 0.04, effect: 'logistics', icon: 'icon-warehouse' },
       masonry: {
         name: 'البناء',
-        desc: 'وقت الترقية -٤٪ لكل مستوى.',
+        desc: 'وقت الترقية -4٪ لكل مستوى.',
         perLevel: 0.04,
         effect: 'build',
         icon: 'icon-castle',
@@ -123,7 +123,7 @@ const ECONOMY = {
       },
       plunder: {
         name: 'السلب',
-        desc: 'غنيمة المعارك +٥٪ لكل مستوى.',
+        desc: 'غنيمة المعارك +5٪ لكل مستوى.',
         perLevel: 0.05,
         effect: 'loot',
         icon: 'icon-gem',
@@ -131,7 +131,7 @@ const ECONOMY = {
       },
       drill: {
         name: 'التدريب المكثف',
-        desc: 'سرعة التدريب +٥٪ لكل مستوى.',
+        desc: 'سرعة التدريب +5٪ لكل مستوى.',
         perLevel: 0.05,
         effect: 'drill',
         icon: 'icon-infantry',
@@ -139,7 +139,7 @@ const ECONOMY = {
       },
       granary: {
         name: 'الصوامع',
-        desc: 'سعة المخزن +١٠٪ لكل مستوى.',
+        desc: 'سعة المخزن +10٪ لكل مستوى.',
         perLevel: 0.1,
         effect: 'storage',
         icon: 'icon-warehouse',
@@ -147,7 +147,7 @@ const ECONOMY = {
       },
       siege: {
         name: 'الحصار',
-        desc: 'قوة الهجوم +٤٪ لكل مستوى.',
+        desc: 'قوة الهجوم +4٪ لكل مستوى.',
         perLevel: 0.04,
         effect: 'attack',
         icon: 'icon-sword',
@@ -155,7 +155,7 @@ const ECONOMY = {
       },
       ramparts: {
         name: 'الأسوار',
-        desc: 'دفاع المدينة +٥٪ لكل مستوى.',
+        desc: 'دفاع المدينة +5٪ لكل مستوى.',
         perLevel: 0.05,
         effect: 'defense',
         icon: 'icon-shield',
@@ -204,9 +204,9 @@ const ECONOMY = {
 // سلسلة مهام أول اللعب — بتفضل ظاهرة لحد ما تخلص كلها
 const STARTER_QUESTS = [
   { key: 's-build', title: 'رقّي مبنى مرة', hint: 'دوس على أي مبنى في المدينة ورقّيه.', target: 1, reward: { gold: 800, wood: 400 } },
-  { key: 's-train', title: 'درّب ١٠ جنود', hint: 'الثكنة ← اختار الجنود ودرّبهم.', target: 10, reward: { food: 600, gold: 400 } },
+  { key: 's-train', title: 'درّب 10 جنود', hint: 'الثكنة ← اختار الجنود ودرّبهم.', target: 10, reward: { food: 600, gold: 400 } },
   { key: 's-research', title: 'ابدأ بحث', hint: 'شاشة البحث ← الاقتصاد ← ابدأ بحث.', target: 1, reward: { gold: 1000 } },
-  { key: 's-traps', title: 'اصنع ٥ فخاخ', hint: 'الدفاعات ← اصنع فخاخ.', target: 5, reward: { gold: 600, wood: 600 } },
+  { key: 's-traps', title: 'اصنع 5 فخاخ', hint: 'الدفاعات ← اصنع فخاخ.', target: 5, reward: { gold: 600, wood: 600 } },
   { key: 's-battle', title: 'اكسب أول معركة', hint: 'الخريطة ← اهجم على معسكر ضعيف.', target: 1, reward: { gold: 1500, food: 800 } },
 ];
 // مكافأة إتمام السلسلة كلها
@@ -214,9 +214,9 @@ const STARTER_FINISH = { dollars: 2, gold: 5000, food: 3000, wood: 3000 };
 
 // الفصل الجاي — أهداف بعد خط البداية، بتتحسب من حالة المملكة نفسها (مش محتاجة عدّاد جديد)
 const CHAPTER_TWO = [
-  { key: 'c-castle', title: 'قلعتك توصل مستوى ٣', hint: 'دوس على القلعة في المدينة ورقّيها — بتفتح مباني وحدود أعلى.', metric: 'castle', target: 3, reward: { gold: 2000, wood: 1200 } },
-  { key: 'c-army', title: 'جيشك يوصل ١٢٠ جندي', hint: 'الثكنة ← درّب مشاة ورماة وفرسان.', metric: 'army', target: 120, reward: { food: 2000, gold: 1500 } },
-  { key: 'c-wins', title: 'اكسب ٥ معارك', hint: 'المعارك ← «ابحث عن هدف» ← اهجم. المعسكرات أرخص هدف في الأول.', metric: 'wins', target: 5, reward: { gold: 2500 } },
+  { key: 'c-castle', title: 'قلعتك توصل مستوى 3', hint: 'دوس على القلعة في المدينة ورقّيها — بتفتح مباني وحدود أعلى.', metric: 'castle', target: 3, reward: { gold: 2000, wood: 1200 } },
+  { key: 'c-army', title: 'جيشك يوصل 120 جندي', hint: 'الثكنة ← درّب مشاة ورماة وفرسان.', metric: 'army', target: 120, reward: { food: 2000, gold: 1500 } },
+  { key: 'c-wins', title: 'اكسب 5 معارك', hint: 'المعارك ← «ابحث عن هدف» ← اهجم. المعسكرات أرخص هدف في الأول.', metric: 'wins', target: 5, reward: { gold: 2500 } },
   { key: 'c-alliance', title: 'انضم لتحالف', hint: 'تبويب التحالف ← اختار تحالف مناسب وانضم.', metric: 'alliance', target: 1, reward: { gold: 1500, food: 1000 } },
 ];
 const CHAPTER_TWO_FINISH = { dollars: 3, gold: 6000, food: 4000, wood: 4000 };
@@ -224,15 +224,15 @@ const CHAPTER_TWO_FINISH = { dollars: 3, gold: 6000, food: 4000, wood: 4000 };
 // أوسمة دائمة على مستوى الحساب (مش يومية)
 const ACHIEVEMENTS = [
   { key: 'a-first-blood', title: 'أول دم', desc: 'اكسب أول معركة ليك.', stat: 'battles', target: 1, icon: 'icon-sword', reward: { dollars: 5 } },
-  { key: 'a-warrior', title: 'سيف لا يهدأ', desc: 'اكسب ١٠ معارك.', stat: 'battles', target: 10, icon: 'icon-sword', reward: { dollars: 25 } },
-  { key: 'a-builder', title: 'باني المملكة', desc: 'وصّل القلعة للمستوى ٣.', stat: 'castle', target: 3, icon: 'icon-castle', reward: { dollars: 15, gold: 4000 } },
-  { key: 'a-scholar', title: 'عالم البلاط', desc: 'افتح ٥ مستويات بحث.', stat: 'research', target: 5, icon: 'icon-scroll', reward: { dollars: 15, gold: 3000 } },
-  { key: 'a-army', title: 'جيش جرار', desc: 'جمّع ١٠٠ جندي في الثكنة.', stat: 'army', target: 100, icon: 'icon-barracks', reward: { dollars: 15, food: 5000 } },
-  { key: 'a-heroes', title: 'حلقة الأبطال', desc: 'اجمع ٣ أبطال.', stat: 'heroes', target: 3, icon: 'icon-flag', reward: { dollars: 20 } },
-  { key: 'a-fortress', title: 'قلعة من حديد', desc: 'انشر ١٠٠ فخ حول مدينتك.', stat: 'traps', target: 100, icon: 'icon-shield', reward: { dollars: 10, wood: 5000 } },
+  { key: 'a-warrior', title: 'سيف لا يهدأ', desc: 'اكسب 10 معارك.', stat: 'battles', target: 10, icon: 'icon-sword', reward: { dollars: 25 } },
+  { key: 'a-builder', title: 'باني المملكة', desc: 'وصّل القلعة للمستوى 3.', stat: 'castle', target: 3, icon: 'icon-castle', reward: { dollars: 15, gold: 4000 } },
+  { key: 'a-scholar', title: 'عالم البلاط', desc: 'افتح 5 مستويات بحث.', stat: 'research', target: 5, icon: 'icon-scroll', reward: { dollars: 15, gold: 3000 } },
+  { key: 'a-army', title: 'جيش جرار', desc: 'جمّع 100 جندي في الثكنة.', stat: 'army', target: 100, icon: 'icon-barracks', reward: { dollars: 15, food: 5000 } },
+  { key: 'a-heroes', title: 'حلقة الأبطال', desc: 'اجمع 3 أبطال.', stat: 'heroes', target: 3, icon: 'icon-flag', reward: { dollars: 20 } },
+  { key: 'a-fortress', title: 'قلعة من حديد', desc: 'انشر 100 فخ حول مدينتك.', stat: 'traps', target: 100, icon: 'icon-shield', reward: { dollars: 10, wood: 5000 } },
   { key: 'a-alliance', title: 'يد واحدة', desc: 'انضم لتحالف.', stat: 'alliance', target: 1, icon: 'icon-alliance', reward: { dollars: 20 } },
-  { key: 'a-power', title: 'هيبة السلطان', desc: 'وصلت قوة مملكتك ٥٠٠٠.', stat: 'power', target: 5000, icon: 'icon-gem', reward: { dollars: 30 } },
-  { key: 'a-loyal', title: 'وفيّ للعرش', desc: '٣ أيام من اللعب.', stat: 'days', target: 3, icon: 'icon-scroll', reward: { dollars: 20 } },
+  { key: 'a-power', title: 'هيبة السلطان', desc: 'وصلت قوة مملكتك 5000.', stat: 'power', target: 5000, icon: 'icon-gem', reward: { dollars: 30 } },
+  { key: 'a-loyal', title: 'وفيّ للعرش', desc: '3 أيام من اللعب.', stat: 'days', target: 3, icon: 'icon-scroll', reward: { dollars: 20 } },
 ];
 
 // عجلة الحظ اليومية — دورة واحدة كل يوم
@@ -250,7 +250,7 @@ const EVENTS = [
   {
     key: 'loot',
     title: 'يوم الغنائم',
-    desc: 'غنيمة المعارك +٥٠٪ النهارده.',
+    desc: 'غنيمة المعارك +50٪ النهارده.',
     effect: 'loot',
     lootMultiplier: 1.5,
     action: 'battle',
@@ -261,7 +261,7 @@ const EVENTS = [
   {
     key: 'build',
     title: 'يوم البناء',
-    desc: 'وقت ترقية المباني -٣٥٪ النهارده.',
+    desc: 'وقت ترقية المباني -35٪ النهارده.',
     effect: 'build',
     buildTimeMultiplier: 0.65,
     action: 'build',
@@ -272,7 +272,7 @@ const EVENTS = [
   {
     key: 'harvest',
     title: 'يوم الحصاد',
-    desc: 'إنتاج الطعام +٥٠٪ النهارده.',
+    desc: 'إنتاج الطعام +50٪ النهارده.',
     effect: 'harvest',
     productionMultipliers: { food: 1.5 },
     action: 'train',
@@ -283,7 +283,7 @@ const EVENTS = [
   {
     key: 'research',
     title: 'يوم البحث',
-    desc: 'وقت البحث -٣٥٪ النهارده.',
+    desc: 'وقت البحث -35٪ النهارده.',
     effect: 'research',
     researchTimeMultiplier: 0.65,
     action: 'research',
@@ -294,7 +294,7 @@ const EVENTS = [
   {
     key: 'defense',
     title: 'يوم التحصين',
-    desc: 'دفاع مدينتك +٢٥٪ النهارده ضد هجمات اللاعبين.',
+    desc: 'دفاع مدينتك +25٪ النهارده ضد هجمات اللاعبين.',
     effect: 'defense',
     defenseMultiplier: 1.25,
     action: 'build',
@@ -305,7 +305,7 @@ const EVENTS = [
   {
     key: 'market',
     title: 'يوم السوق',
-    desc: 'إنتاج الذهب والفضة +٤٠٪ النهارده.',
+    desc: 'إنتاج الذهب والفضة +40٪ النهارده.',
     effect: 'harvest',
     productionMultipliers: { gold: 1.4, silver: 1.4 },
     action: 'battle',
@@ -316,7 +316,7 @@ const EVENTS = [
   {
     key: 'siege',
     title: 'يوم الحصار',
-    desc: 'وقت البناء -٢٥٪ ووقت البحث -٢٥٪ النهارده.',
+    desc: 'وقت البناء -25٪ ووقت البحث -25٪ النهارده.',
     effect: 'build',
     buildTimeMultiplier: 0.75,
     researchTimeMultiplier: 0.75,
@@ -328,7 +328,7 @@ const EVENTS = [
   {
     key: 'plunder',
     title: 'يوم السلب',
-    desc: 'غنيمة المعارك +٧٥٪ النهارده.',
+    desc: 'غنيمة المعارك +75٪ النهارده.',
     effect: 'loot',
     lootMultiplier: 1.75,
     action: 'battle',
@@ -339,7 +339,7 @@ const EVENTS = [
   {
     key: 'train',
     title: 'يوم التدريب',
-    desc: 'وقت تدريب الجنود -٣٥٪ النهارده.',
+    desc: 'وقت تدريب الجنود -35٪ النهارده.',
     effect: 'train',
     trainTimeMultiplier: 0.65,
     action: 'train',

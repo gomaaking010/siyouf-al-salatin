@@ -105,7 +105,7 @@ function serveStatic(req, res, pathname) {
       res.writeHead(404, { 'content-type': 'text/plain; charset=utf-8' }).end('not found');
       return;
     }
-    // ETag بسيط من وقت التعديل والحجم: المتصفح بيسأل، والسيرفر بيرد ٣٠٤ من غير ما يبعت الملف تاني
+    // ETag بسيط من وقت التعديل والحجم: المتصفح بيسأل، والسيرفر بيرد 304 من غير ما يبعت الملف تاني
     const etag = 'W/"' + stat.mtimeMs.toString(36) + '-' + stat.size.toString(36) + '"';
     if (req.headers['if-none-match'] === etag) {
       res.writeHead(304, { etag, 'cache-control': 'public, max-age=300' }).end();
@@ -124,7 +124,7 @@ function serveStatic(req, res, pathname) {
       const headers = {
         'content-type': MIME[ext] || 'application/octet-stream',
         etag,
-        // الصفحة نفسها بتتأكد كل مرة، والملفات الثابتة بتتكاش ٥ دقايق
+        // الصفحة نفسها بتتأكد كل مرة، والملفات الثابتة بتتكاش 5 دقايق
         'cache-control': isHtml ? 'no-cache' : 'public, max-age=300',
         vary: 'accept-encoding',
       };
