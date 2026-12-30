@@ -89,6 +89,44 @@ function isAdmin(req) {
   return sessionValid(bearer(req));
 }
 
+// حد لمحاولات الدخول على الإدارة: 8 محاولات كل 10 دقايق لكل IP
+const ADMIN_TRIES = new Map();
+const ADMIN_WINDOW_MS = 10 * 60 * 1000;
+const ADMIN_MAX_TRIES = 8;
+
+function clientIp(req) {
+  const fwd = String(req.headers['x-forwarded-for'] || '').split(',')[0].trim();
+  return fwd || (req.socket && req.socket.remoteAddress) || 'unknown';
+}
+
+function adminThrottled(req) {
+  const ip = clientIp(req);
+  const now = Date.now();
+  const row = ADMIN_TRIES.get(ip);
+  if (!row || row.resetAt <= now) return false;
+  return row.count >= ADMIN_MAX_TRIES;
+}
+
+function noteAdminTry(req) {
+  const ip = clientIp(req);
+  const now = Date.now();
+  const row = ADMIN_TRIES.get(ip);
+  if (!row || row.resetAt <= now) {
+    ADMIN_TRIES.set(ip, { count: 1, resetAt: now + ADMIN_WINDOW_MS });
+    if (ADMIN_TRIES.size > 500) {
+      for (const [key, value] of ADMIN_TRIES) {
+        if (value.resetAt <= now) ADMIN_TRIES.delete(key);
+      }
+    }
+    return;
+  }
+  row.count += 1;
+}
+
+function adminClearTries(req) {
+  ADMIN_TRIES.delete(clientIp(req));
+}
+
 // حالة كاملة: اللعبة + العالم، وبتحل المسيرات اللي وصلت الأول
 function stateFor(accountId) {
   world.resolveMarches(db);
@@ -479,20 +517,31 @@ const server = http.createServer(async (req, res) => {
 
     // أول مرة: اللاعب-المالك بيختار باسورد الإدارة بنفسه
     if (pathname === '/api/admin/setup' && req.method === 'POST') {
+      if (adminThrottled(req)) {
+        return sendJson(res, 429, { ok: false, error: 'محاولات كتير. استنى 10 دقايق وجرب تاني.' });
+      }
       if (adminPasswordRow()) return sendJson(res, 400, { ok: false, error: 'الإدارة متظبطة خلاص — ادخل بالباسورد.' });
       const body = await readBody(req);
       const password = String(body.password || '');
-      if (password.length < 6) return sendJson(res, 400, { ok: false, error: 'الباسورد لازم 6 حروف على الأقل.' });
+      if (password.length < 6) {
+        noteAdminTry(req);
+        return sendJson(res, 400, { ok: false, error: 'الباسورد لازم 6 حروف على الأقل.' });
+      }
       setAdminPassword(password);
       return sendJson(res, 200, { ok: true, token: createAdminSession() });
     }
 
     if (pathname === '/api/admin/login' && req.method === 'POST') {
+      if (adminThrottled(req)) {
+        return sendJson(res, 429, { ok: false, error: 'محاولات كتير. استنى 10 دقايق وجرب تاني.' });
+      }
       const body = await readBody(req);
       if (!adminPasswordRow()) return sendJson(res, 400, { ok: false, error: 'الإدارة لسه مش متظبطة — اختار باسورد الأول.' });
       if (!checkAdminPassword(String(body.password || ''))) {
+        noteAdminTry(req);
         return sendJson(res, 403, { ok: false, error: 'الباسورد غلط.' });
       }
+      adminClearTries(req);
       return sendJson(res, 200, { ok: true, token: createAdminSession() });
     }
 

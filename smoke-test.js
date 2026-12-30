@@ -186,6 +186,12 @@ const findJob = (s, kind) => s.jobs.find((j) => j.kind === kind);
   check('دخول بباسورد غلط بيترفض', loginBad.data.ok === false, loginBad.data);
   const loginOk = await call('/api/admin/login', { method: 'POST', body: { password: 'smoke-pass-1' } });
   check('دخول بالباسورد الصح بيشتغل', loginOk.data.ok === true && !!loginOk.data.token, loginOk.data);
+  let throttleHit = false;
+  for (let i = 0; i < 12; i += 1) {
+    const attempt = await call('/api/admin/login', { method: 'POST', body: { password: 'wrong-' + i } });
+    if (attempt.status === 429) { throttleHit = true; break; }
+  }
+  check('محاولات الدخول الكتير بتتقفل بـ 429', throttleHit, { throttleHit });
   await call('/api/admin/logout', { method: 'POST', headers: { authorization: 'Bearer ' + sess } });
   const afterLogout = await call('/api/admin/accounts', { headers: { authorization: 'Bearer ' + sess } });
   check('الخروج بيقفل الجلسة', afterLogout.status === 403, afterLogout.data);
