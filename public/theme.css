@@ -2296,3 +2296,15 @@ main { padding: 0 16px 24px; }
 /* شرائح التحالفات اللي ينفع تعلن عليها حرب */
 .rival-chips { display: flex; flex-wrap: wrap; gap: 6px; margin-bottom: 8px; }
 .rival-chip { font-size: 11px; }
+
+/* نصيحة لف الموبايل طولي (شاشات قصيرة بالعرض) */
+.rotate-hint { display: none; position: fixed; inset: 0; z-index: 400; background: rgba(8,6,4,.92); align-items: center; justify-content: center; padding: 18px; backdrop-filter: blur(3px); }
+.rotate-card { max-width: 360px; text-align: center; }
+.rotate-icon { width: 54px; height: 54px; margin: 0 auto 10px; border-radius: 16px; display: grid; place-items: center; background: rgba(212,175,55,.12); border: 1px solid rgba(212,175,55,.3); }
+.rotate-icon .ic { width: 26px; height: 26px; color: var(--gold-2); }
+.rotate-card h2 { font-size: 17px; margin: 0 0 6px; color: #f3e6c4; }
+.rotate-card p { font-size: 12.5px; color: var(--muted); margin: 0 0 14px; line-height: 1.7; }
+@media (orientation: landscape) and (max-height: 520px) {
+  .rotate-hint { display: flex; }
+  body.rotate-off .rotate-hint { display: none; }
+}
