@@ -1649,7 +1649,7 @@ function renderAlliance() {
         <span>${m.name}</span>
         ${m.role === 'owner' ? '<span class="role-badge">قائد</span>' : ''}
         ${m.mine ? '<span class="role-badge">انت</span>' : ''}
-        <span class="member-stats" dir="ltr">${nf(m.power || 0)} · ${nf(m.warPoints || 0)} نقطة</span>
+        <span class="member-stats">قوة <bdi dir="ltr">${nf(m.power || 0)}</bdi> · <bdi dir="ltr">${nf(m.warPoints || 0)}</bdi> نقطة حرب</span>
       </div>
       <span style="display:flex;gap:6px;align-items:center">
         ${
@@ -1706,9 +1706,16 @@ function renderAlliance() {
         ${warContribHtml(war, true)}
       </div>`;
   } else if (ally.role === 'owner') {
+    const rivals = (w.alliances || []).filter((a) => a.tag !== ally.tag).slice(0, 6);
     warHtml = `
       <div class="card" style="margin-bottom:12px">
         <div class="section-head" style="margin:0 0 8px"><h2>أعلن حرب</h2><span class="hint">800 دولار · 48 ساعة</span></div>
+        <p class="fine" style="margin:0 0 8px">الحرب بتتحسب بالنقاط: كل انتصار لأعضاء التحالفين بيضيف نقاط، والفايز بياخد دولارات لكل عضو. اختار خصم من اللي تحت أو اكتب تاجه.</p>
+        ${rivals.length
+          ? `<div class="rival-chips">${rivals
+              .map((a) => `<button class="chip rival-chip" data-rival="${a.tag}"><bdi dir="ltr">${a.tag}</bdi> · ${a.name}</button>`)
+              .join('')}</div>`
+          : '<p class="fine" style="margin:0 0 8px">مفيش تحالفات تانية دلوقتي. أول ما يظهر تحالف جديد هتلاقيه هنا.</p>'}
         <div class="chat-input">
           <input id="war-tag" type="text" maxlength="5" placeholder="تاج التحالف الخصم">
           <button class="btn ghost" id="war-declare">أعلن</button>
@@ -2081,7 +2088,7 @@ function renderBattle() {
     <div class="card raidlog">
       ${raidRows || '<div class="empty" style="padding:14px">لسه مفيش غزوات. أول ما تهجم أو حد يهجم عليك هتلاقيها هنا.</div>'}
     </div>
-    <button class="btn ghost wide" data-hunt="1" style="margin:12px 0">🎯 ابحث عن هدف مناسب لقوتك</button>
+    <button class="btn ghost wide" data-hunt="1" style="margin:12px 0"><svg class="ic" style="width:16px;height:16px"><use href="#icon-map"/></svg> ابحث عن هدف مناسب لقوتك</button>
     <div class="card" style="margin:0 0 12px;font-size:12px;color:var(--muted)">
       الهجوم بيشارك فيه كل جنودك. الغنيمة بتتحط في المخزن، ولو المخزن مليان الباقي بيروح.
     </div>
@@ -3011,7 +3018,7 @@ document.addEventListener('click', (event) => {
     renderReports();
     return;
   }
-  const target = event.target.closest('[data-build],[data-train],[data-attack],[data-hunt],[data-speedup],[data-qty],[data-quest],[data-starter],[data-starter-finish],[data-chapter],[data-chapter-finish],[data-confirm-attack],[data-event-goal],[data-achv],[data-spin],[data-skill],[data-recruit],[data-tile],[data-occupy],[data-release],[data-scout],[data-pvp],[data-hero],[data-help],[data-research],[data-traps],[data-support],[data-recall],[data-screen-jump],[data-open],[data-open-hero],[data-ally-join],.tab');
+  const target = event.target.closest('[data-build],[data-train],[data-attack],[data-hunt],[data-speedup],[data-qty],[data-quest],[data-starter],[data-starter-finish],[data-chapter],[data-chapter-finish],[data-confirm-attack],[data-event-goal],[data-achv],[data-spin],[data-skill],[data-recruit],[data-tile],[data-occupy],[data-release],[data-scout],[data-pvp],[data-hero],[data-help],[data-research],[data-traps],[data-support],[data-recall],[data-screen-jump],[data-open],[data-open-hero],[data-ally-join],[data-rival],.tab');
   if (!target) return;
 
   if (target.dataset.build) sfx('build');
@@ -3046,6 +3053,15 @@ document.addEventListener('click', (event) => {
   if (target.dataset.chapterFinish) return doChapterFinish();
   if (target.dataset.confirmAttack) return runAttack(target.dataset.confirmAttack);
   if (target.dataset.allyJoin) return doAllianceJoin(target.dataset.allyJoin);
+  if (target.dataset.rival) {
+    const tagInput = $('#war-tag');
+    if (tagInput) {
+      tagInput.value = target.dataset.rival;
+      tagInput.focus();
+      sfx('tap');
+    }
+    return;
+  }
   if (target.dataset.eventGoal) return doEventGoal();
   if (target.dataset.achv) return doAchievement(target.dataset.achv);
   if (target.dataset.skill) return upgradeSkill(currentHeroKey, target.dataset.skill);

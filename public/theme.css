@@ -2222,3 +2222,7 @@ main { padding: 0 16px 24px; }
 /* سطر مكافأة الوسام */
 .award-reward { display: block; font-size: 10.5px; color: #d8b56a; margin-top: 4px; }
 .award.got .award-reward { color: #8f8264; }
+
+/* شرائح التحالفات اللي ينفع تعلن عليها حرب */
+.rival-chips { display: flex; flex-wrap: wrap; gap: 6px; margin-bottom: 8px; }
+.rival-chip { font-size: 11px; }
