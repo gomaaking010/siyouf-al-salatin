@@ -1626,7 +1626,7 @@ function renderAlliance() {
         <div class="field-form">
           <label>اسم التحالف</label>
           <input id="ally-name" type="text" maxlength="28" placeholder="مثال: فرسان النخيل">
-          <label>التاج (2-5 حروف)</label>
+          <label>التاج (من 2 لـ 5 حروف)</label>
           <input id="ally-tag" type="text" maxlength="5" placeholder="مثال: NKH">
           <button class="btn primary wide" id="ally-create">افتح التحالف</button>
           <p class="fine" style="margin:2px 0 0">التحالف بيديك دعم عسكري من زمايلك، حروب تحالفات بمكافآت دولارات، وشات للتنسيق.</p>
@@ -1710,7 +1710,7 @@ function renderAlliance() {
         </div>
         <div class="war-bar"><span style="width:${myPct}%"></span></div>
         <span class="build-lvl" style="display:block;margin-top:6px">
-          ${total === 0 ? 'الحرب بدأت ولسه محصلش قتال' : (leading ? 'انتوا متقدمين' : 'انتوا متأخرين')} · ${war.opponent ? war.opponent.name : '—'}
+          ${total === 0 ? 'الحرب بدأت ولسه محصلش قتال' : (leading ? `انتوا متقدمين على «${war.opponent ? war.opponent.name : 'الخصم'}»` : `انتوا متأخرين عن «${war.opponent ? war.opponent.name : 'الخصم'}»`)}
         </span>
         <details class="rules">
           <summary>قوانين الحرب والمكافآت</summary>
@@ -1724,7 +1724,7 @@ function renderAlliance() {
     warHtml = `
       <div class="card" style="margin-bottom:12px">
         <div class="section-head" style="margin:0"><h2>آخر حرب</h2>
-          <span class="hint">${war.opponent.name} · ${war.myScore} - ${war.theirScore}</span></div>
+          <span class="hint">${war.opponent.name} · <bdi dir="ltr">${nf(war.myScore)}</bdi> ليك · <bdi dir="ltr">${nf(war.theirScore)}</bdi> لهم</span></div>
         <span class="pill ${won ? 'win' : ''}" style="margin-top:8px;display:inline-block">${won ? 'كسبناها' : 'خسرناها'}</span>
         ${won ? `<p class="fine" style="margin-top:6px">اتصرف لكل عضو ${nf((state.config && state.config.economy && state.config.economy.allianceWar && state.config.economy.allianceWar.winnerRewardDollars) || 300)} دولار + مكافأة على مساهمتك (${nf(war.minePoints || 0)} نقطة).</p>` : `<p class="fine" style="margin-top:6px">مساهمتك في الحرب: ${nf(war.minePoints || 0)} نقطة.</p>`}
         ${warContribHtml(war, true)}
@@ -1774,13 +1774,13 @@ function renderAlliance() {
     ${
       ally.history && ally.history.length
         ? `<div class="card" style="margin-bottom:12px">
-      <div class="section-head" style="margin:0 0 8px"><h2>سجل الحروب</h2><span class="hint">آخر ${ally.history.length}</span></div>
+      <div class="section-head" style="margin:0 0 8px"><h2>سجل الحروب</h2><span class="hint">آخر ${arCount(ally.history.length, ['حرب واحدة', 'حربين', 'حروب', 'حرب'])}</span></div>
       ${ally.history
         .map(
           (h) => `<div class="history-row">
         <span class="hist-res ${h.won ? 'win' : 'lose'}">${h.won ? 'كسبنا' : 'خسرنا'}</span>
         <span class="hist-name">${h.opponent}</span>
-        <span class="hist-score" dir="ltr">${nf(h.myScore)} - ${nf(h.theirScore)}</span>
+        <span class="hist-score"><bdi dir="ltr">${nf(h.myScore)}</bdi> ليك · <bdi dir="ltr">${nf(h.theirScore)}</bdi> لهم</span>
       </div>`
         )
         .join('')}
