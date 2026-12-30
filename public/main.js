@@ -820,12 +820,12 @@ function renderCity() {
       <button class="def-chip" data-open="wall">
         <svg class="ic"><use href="#icon-shield"/></svg>
         <span>السور <b>${def.wallLevel || 1}</b></span>
-        <i>${def.wallBonusPercent > 0 ? `<bdi dir="ltr">+${def.wallBonusPercent}٪</bdi> دفاع` : 'زوّده · +6٪ دفاع'}</i>
+        <i>${def.wallBonusPercent > 0 ? `<bdi dir="ltr">+${def.wallBonusPercent}%</bdi> دفاع` : 'زوّده · +6% دفاع'}</i>
       </button>
       <button class="def-chip" data-open="tower">
         <svg class="ic"><use href="#icon-flag"/></svg>
         <span>الأبراج <b>${def.towerLevel || 1}</b></span>
-        <i>${def.towerPower > 0 ? `<bdi dir="ltr">+${nf(def.towerPower)}</bdi> قوة` : 'زوّده · +4٪ دفاع'}</i>
+        <i>${def.towerPower > 0 ? `<bdi dir="ltr">+${nf(def.towerPower)}</bdi> قوة` : 'زوّده · +4% دفاع'}</i>
       </button>
       <button class="def-chip traps" data-traps="10">
         <svg class="ic"><use href="#icon-sword"/></svg>
@@ -1034,11 +1034,11 @@ function renderArmy() {
               </div>
             </div>
           </div>
-          <p class="troop-desc">${t.desc}</p>
+          <p class="troop-desc">${ltrFix(t.desc)}</p>
           <div class="stats">
             <span>هجوم ${t.atk}</span>
             <span>دفاع ${t.def}</span>
-            <span>${t.secondsPerUnit} ث/جندي</span>
+            <span>تدريب <bdi dir="ltr">${t.secondsPerUnit}</bdi> ث/جندي</span>
           </div>
           <div class="stats" style="margin-top:-4px">
             <span class="beats">يقوّي على ${t.beatsName}</span>
@@ -1067,11 +1067,11 @@ function renderArmy() {
         <div class="build-icon hero-icon"><svg class="ic big"><use href="#icon-sword"/></svg></div>
         <div style="flex:1">
           <p class="build-name">القائد · مستوى ${hero.level}</p>
-          <span class="build-lvl">+${hero.bonusPercent}% قوة هجوم للجيش كله</span>
+          <span class="build-lvl"><bdi dir="ltr">+${hero.bonusPercent}%</bdi> قوة هجوم للجيش كله</span>
         </div>
       </div>
       <div class="bar" style="margin-top:10px"><span style="width:${heroPct}%"></span></div>
-      <span class="build-lvl" style="display:block;margin-top:5px">خبرة ${nf(hero.xp)} / ${nf(hero.xpForNext)}</span>
+      <span class="build-lvl" style="display:block;margin-top:5px">خبرة <bdi dir="ltr">${nf(hero.xp)}</bdi> من <bdi dir="ltr">${nf(hero.xpForNext)}</bdi></span>
     </div>`;
 
   const heroes = state.heroes || [];
@@ -1097,9 +1097,9 @@ function renderArmy() {
                </div>
              </div>
              <div class="hero-bonus-bar"><span style="width:${Math.round((h.bonusPercent / bestBonus) * 100)}%"></span></div>
-             <p class="troop-desc" style="margin:6px 0 0">${h.desc}</p>
+             <p class="troop-desc" style="margin:6px 0 0">${ltrFix(h.desc)}</p>
              <div class="train-row" style="margin-top:8px">
-               <span class="build-lvl" style="flex:1">مستوى ${h.level} · +${h.bonusPercent}% · خبرة ${nf(h.xp)}/${nf(h.xpForNext)}</span>
+               <span class="build-lvl" style="flex:1">مستوى ${h.level} · <bdi dir="ltr">+${h.bonusPercent}%</bdi> · خبرة <bdi dir="ltr">${nf(h.xp)}</bdi> من <bdi dir="ltr">${nf(h.xpForNext)}</bdi></span>
                <button class="btn ghost small" data-hero="${h.key}">
                  ترقية · ${compact(h.upgradeCost)} فضة
                </button>
@@ -1892,7 +1892,7 @@ function renderMore() {
       </div>
       <div class="stats" style="margin-top:10px">
         <span>غنائمك: ${nf(st.loot.gold)} ذهب · ${nf(st.loot.food)} طعام · ${nf(st.loot.wood)} خشب</span>
-        <span>أكبر غنيمة: ${nf(st.biggestWin)}</span>
+        <span>أكبر غنيمة في معركة: <bdi dir="ltr">${nf(st.biggestWin)}</bdi> مورد</span>
       </div>
     </div>
 
@@ -1963,7 +1963,7 @@ function renderMore() {
         <div class="build-icon"><svg class="ic big"><use href="#icon-gem"/></svg></div>
         <div style="flex:1">
           <p class="build-name">VIP مستوى ${vip.level}</p>
-          <span class="build-lvl">+${vip.productionPercent}% إنتاج · +${vip.attackPercent}% هجوم</span>
+          <span class="build-lvl">${ltrFix(`+${vip.productionPercent}% إنتاج · +${vip.attackPercent}% هجوم`)}</span>
         </div>
         <span class="tree-level">${nf(vip.points)} نقطة</span>
       </div>
@@ -2396,6 +2396,11 @@ const HERO_ART = {
   hero_watcher_ss: 'watcher',
 };
 
+const LTR_PCT = /([+\-\u2212]?\d[\d.,]*\s*%)/g;
+function ltrFix(text) {
+  return String(text == null ? '' : text).replace(LTR_PCT, '<bdi dir="ltr">$1</bdi>');
+}
+
 function openHeroSheet(key) {
   currentHeroKey = key;
   const hero = (state.heroes || []).find((h) => h.key === key);
@@ -2411,7 +2416,7 @@ function openHeroSheet(key) {
   const skillEffectText = (skill, effectLabel) => {
     const pct = (v) => `<bdi dir="ltr">+${v}%</bdi>`;
     if (!skill.level) return `لسه مش مفعّلة · هتدي ${pct(skill.nextPercent || 0)} ${effectLabel}`;
-    const now = `${pct(skill.percent)} ${effectLabel} دلوقتي`;
+    const now = `${pct(skill.percent)} ${effectLabel}`;
     if (skill.maxed || !(skill.nextPercent > skill.percent)) return now;
     return `${now} · ${pct(skill.nextPercent)} بعد التطوير`;
   };
@@ -2426,7 +2431,7 @@ function openHeroSheet(key) {
       <span class="skill-emblem"><svg class="ic"><use href="#${skillIcon(skill.name)}"/></svg></span>
       <span class="skill-text">
         <b>${skill.name}</b>
-        <i class="build-lvl">${locked ? `يتفتح عند مستوى البطل ${skill.unlockLevel}` : skill.desc}</i>
+        <i class="build-lvl">${locked ? `يتفتح عند مستوى البطل ${skill.unlockLevel}` : ltrFix(skill.desc)}</i>
         ${locked ? '' : `<span class="sk-pips">${pips}</span>
         <i class="sk-effect">${skillEffectText(skill, effectLabel)}</i>`}
       </span>
@@ -2452,10 +2457,10 @@ function openHeroSheet(key) {
         <h2 class="modal-title">${hero.name}</h2>
         <span class="rarity">${hero.rarity}</span>
       </div>
-      <p class="sheet-meta">${hero.desc}</p>
-      <p class="sheet-meta" style="color:#cdbfa6">${hero.story || ''}</p>
+      <p class="sheet-meta">${ltrFix(hero.desc)}</p>
+      <p class="sheet-meta" style="color:#cdbfa6">${ltrFix(hero.story || '')}</p>
       <div class="hero-xp"><span style="width:${xpPct}%"></span></div>
-      <span class="build-lvl" style="display:block;margin:4px 0 8px">خبرة ${nf(hero.xp)} / ${nf(hero.xpForNext)} · +${hero.bonusPercent}% هجوم</span>
+      <span class="build-lvl" style="display:block;margin:4px 0 8px">خبرة <bdi dir="ltr">${nf(hero.xp)}</bdi> من <bdi dir="ltr">${nf(hero.xpForNext)}</bdi> · <bdi dir="ltr">+${hero.bonusPercent}%</bdi> هجوم</span>
       ${skills}
       <div class="sheet-actions">
         <button class="btn primary wide" data-hero="${hero.key}">ترقية · ${compact(hero.upgradeCost)} فضة</button>
@@ -2722,7 +2727,7 @@ async function doHunt() {
           <span class="raid-detail">أغلبه ${t.profileName} · أفضلية ليك: ${t.advantage}</span>
         </div>
         <div class="hunt-side">
-          <span class="pill ${t.chance >= 70 ? 'win' : t.chance >= 55 ? 'easy' : 'hard'}">فرصة ${t.chance}٪</span>
+          <span class="pill ${t.chance >= 70 ? 'win' : t.chance >= 55 ? 'easy' : 'hard'}">فرصة ${t.chance}%</span>
           <button class="btn primary small" data-attack="${t.id}">اهجم</button>
         </div>
       </div>`;
@@ -2731,7 +2736,7 @@ async function doHunt() {
     modal.innerHTML = `
       <div class="modal-card hunt-modal">
         <h2 class="modal-title">صيد الأهداف</h2>
-        <p class="modal-sub">أهداف فرصتك فيها 55٪ أو أكتر، مرتّبة بأكبر غنيمة.</p>
+        <p class="modal-sub">أهداف فرصتك فيها 55% أو أكتر، مرتّبة بأكبر غنيمة.</p>
         ${picks.length ? picks.map(row).join('') : '<div class="empty" style="padding:10px">مفيش هدف مضمون بقوتك الحالية. جنّد أكتر أو رقّي الثكنة.</div>'}
         ${fallback.length ? `<p class="modal-sub" style="margin-top:10px">مخاطرة أعلى:</p>${fallback.map(row).join('')}` : ''}
         <button class="btn ghost wide" id="close-modal" style="margin-top:12px">إغلاق</button>
