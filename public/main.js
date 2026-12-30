@@ -391,6 +391,39 @@ function armMusic() {
   });
 }
 
+function keepLink() {
+  const base = location.origin + '/';
+  return token ? base + '?t=' + token : base;
+}
+
+async function copyKeepLink() {
+  const link = keepLink();
+  let ok = false;
+  try {
+    await navigator.clipboard.writeText(link);
+    ok = true;
+  } catch (err) {
+    ok = false;
+  }
+  if (!ok) {
+    try {
+      const ta = document.createElement('textarea');
+      ta.value = link;
+      ta.setAttribute('readonly', '');
+      ta.style.position = 'fixed';
+      ta.style.top = '-100px';
+      document.body.appendChild(ta);
+      ta.select();
+      ok = document.execCommand('copy');
+      ta.remove();
+    } catch (err) {
+      ok = false;
+    }
+  }
+  if (ok) toast('اتنسخ — احفظه في الملاحظات أو في ملف عندك.');
+  else toast('النسخ مش متاح في المتصفح ده — اضغط مطوّل على الرابط وانسخه.', true);
+}
+
 function toast(message, isError) {
   const el = $('#toast');
   // لو فيه نافذة أو كارت جولة مفتوح، بنرفع التوست فوق عشان ما يغطيش الأزرار
@@ -2253,6 +2286,12 @@ function renderMore() {
         <span>الدعم والمشاكل: من جوه اللعبة — ابعت طلب وصاحب اللعبة هيشوفه.</span>
       </div>
       <button class="btn ghost wide" id="support-btn" style="margin-top:10px">كلّم الدعم</button>
+      <div class="keep-box">
+        <div class="keep-head">حسابك</div>
+        <p class="about-text">مملكتك متخزنة في المتصفح ده. لو مسحت بيانات المتصفح أو غيّرت الموبايل، مش هترجع لوحدها — احفظ رابط الدخول ده في الملاحظات.</p>
+        <div class="keep-link">${keepLink()}</div>
+        <button class="btn ghost wide" id="keep-btn" style="margin-top:8px">انسخ رابط الدخول</button>
+      </div>
     </div>`
     : '';
 
@@ -3578,6 +3617,10 @@ document.addEventListener('click', (event) => {
   }
   if (event.target.closest('#support-btn')) {
     openTopup();
+    return;
+  }
+  if (event.target.closest('#keep-btn')) {
+    copyKeepLink();
     return;
   }
   if (event.target.closest('#guide-full')) {
