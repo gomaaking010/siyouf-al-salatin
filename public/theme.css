@@ -1919,6 +1919,7 @@ main { padding: 0 16px 24px; }
 .sg-item .sg-win { color: #9fdcb0; }
 .about-card .about-text { font-size: 13px; line-height: 1.6; color: #e6dcc6; margin: 0; }
 .keep-box { margin-top: 12px; padding-top: 10px; border-top: 1px solid rgba(255, 255, 255, 0.08); }
+.keep-invite { margin-top: 14px; padding-top: 10px; border-top: 1px dashed rgba(255, 255, 255, 0.12); }
 .keep-head { font-size: 13px; font-weight: 700; color: #f0d48a; margin-bottom: 4px; }
 .keep-link {
   direction: ltr;
