@@ -38,6 +38,15 @@ function fmtTime(seconds) {
 }
 
 // «خانة» بالعربي الصح حسب الرقم
+function trapLabel(n) {
+  const v = Math.max(0, Math.round(n || 0));
+  if (v === 0) return 'مفيش فخاخ';
+  if (v === 1) return 'فخ واحد';
+  if (v === 2) return 'فخين';
+  if (v <= 10) return `${v} فخاخ`;
+  return `${nf(v)} فخ`;
+}
+
 function distLabel(n) {
   const v = Number(n) || 0;
   if (v === 1) return 'خانة واحدة';
@@ -1860,7 +1869,7 @@ function renderMore() {
       </div>
       <div class="tree-bar"><span style="width:${Math.round((tree.level / cap) * 100)}%"></span></div>
       ${locked
-        ? `<span class="build-lvl" style="display:block;margin-top:8px">مقفول · محتاج ${tree.requireText} (عندك <bdi dir="ltr">${tree.requireProgress}</bdi>)</span>`
+        ? `<span class="build-lvl" style="display:block;margin-top:8px">مقفول · محتاج «${tree.requireName || tree.requireText}» مستوى <bdi dir="ltr">${tree.requireLevel || '-'}</bdi> · عندك <bdi dir="ltr">${tree.requireProgress}</bdi></span>`
         : maxed
         ? `<div class="cost-line" style="margin-top:8px"><span>وصلت لأقصى مستوى في الفرع ده</span></div>
       <button class="btn ghost wide" style="margin-top:8px" disabled>مكتمل</button>`
@@ -1939,11 +1948,12 @@ function renderMore() {
           <span class="award-title">${a.title}</span>
           <span class="award-desc">${a.desc}</span>
           ${rewardText ? `<span class="award-reward">المكافأة: ${rewardText}</span>` : ''}
-          ${a.claimed ? '<span class="award-note">مفتوح ✓</span>' : a.done ? `<button class="btn primary small wide" data-achv="${a.key}">استلم</button>` : `<div class="bar" style="margin-top:6px"><span style="width:${pct}%"></span></div><span class="award-count"><bdi dir="ltr">${nf(a.value)}</bdi> من <bdi dir="ltr">${nf(a.target)}</bdi></span>`}
+          ${a.claimed ? '<span class="award-note">استلمت مكافأتها ✓</span>' : a.done ? `<button class="btn primary small wide" data-achv="${a.key}">استلم</button>` : `<div class="bar" style="margin-top:6px"><span style="width:${pct}%"></span></div><span class="award-count"><bdi dir="ltr">${nf(a.value)}</bdi> من <bdi dir="ltr">${nf(a.target)}</bdi></span>`}
         </div>`;
         })
         .join('')}
-    </div>`
+    </div>
+    ${achv.unlocked === achv.total && !achv.claimable ? '<p class="build-lvl" style="text-align:center;margin-top:8px">خدت كل الأوسمة المتاحة دلوقتي. أوسمة جديدة بتنزل مع تحديثات اللعبة.</p>' : ''}`
     : '';
 
   const GUIDE_ROWS = [
@@ -1993,22 +2003,24 @@ function renderMore() {
     </div>
 
     <div class="card" style="margin-bottom:12px">
-      <div class="section-head" style="margin:0 0 8px"><h2>الدفاعات</h2><span class="hint">السور مستوى ${defense.wallLevel} · الأبراج ${defense.towerLevel}</span></div>
+      <div class="section-head" style="margin:0 0 8px"><h2>الدفاعات</h2><span class="hint">السور مستوى <bdi dir="ltr">${defense.wallLevel}</bdi> · الأبراج مستوى <bdi dir="ltr">${defense.towerLevel}</bdi></span></div>
       <div class="def-row">
-        <div class="def-tile"><img src="/art/def-wall.jpg" alt="السور" loading="lazy" decoding="async"><span>السور ${defense.wallLevel}</span></div>
-        <div class="def-tile"><img src="/art/def-tower.jpg" alt="الأبراج" loading="lazy" decoding="async"><span>الأبراج ${defense.towerLevel}</span></div>
-        <div class="def-tile"><img src="/art/def-trap.jpg" alt="فخاخ" loading="lazy" decoding="async"><span>${nf(defense.traps)} فخ</span></div>
+        <div class="def-tile"><img src="/art/def-wall.jpg" alt="السور" loading="lazy" decoding="async"><span>السور مستوى <bdi dir="ltr">${defense.wallLevel}</bdi></span></div>
+        <div class="def-tile"><img src="/art/def-tower.jpg" alt="الأبراج" loading="lazy" decoding="async"><span>الأبراج مستوى <bdi dir="ltr">${defense.towerLevel}</bdi></span></div>
+        <div class="def-tile"><img src="/art/def-trap.jpg" alt="فخاخ" loading="lazy" decoding="async"><span>${trapLabel(defense.traps)}</span></div>
       </div>
       <div class="stats" style="margin-bottom:8px">
         <span>دفاع السور <bdi dir="ltr">+${defense.wallBonusPercent}%</bdi></span>
         <span>قوة الأبراج <bdi dir="ltr">+${nf(defense.towerPower)}</bdi></span>
-        <span>فخاخ ${nf(defense.traps)}</span>
+        <span>${trapLabel(defense.traps)}</span>
       </div>
       <div class="stats" style="margin-bottom:10px">
-        <span>المستشفى مستوى ${defense.hospitalLevel} · بيعالج <bdi dir="ltr">${defense.hospitalHealPercent}%</bdi> من الخسائر</span>
+        <span>المستشفى مستوى <bdi dir="ltr">${defense.hospitalLevel}</bdi> · بيعالج <bdi dir="ltr">${defense.hospitalHealPercent}%</bdi> من الخسائر</span>
       </div>
       <div class="train-row">
-        <button class="btn ghost small" data-traps="10">اصنع 10 فخاخ</button>
+        ${(defense.traps || 0) >= (defense.trapMax || 200)
+          ? `<button class="btn ghost small" disabled>الفخاخ على أقصاها (<bdi dir="ltr">${nf(defense.trapMax || 200)}</bdi>)</button>`
+          : `<button class="btn ghost small" data-traps="10">اصنع 10 فخاخ</button>`}
         <button class="btn ghost small" data-screen-jump="city">رقّي السور والأبراج</button>
       </div>
     </div>
@@ -2020,8 +2032,8 @@ function renderMore() {
 
     ${aboutHtml}
 
-    <div class="section-head" style="margin-top:14px"><h2>الترتيب</h2><span class="hint">${rank ? `مركزك ${rank.myRank || '-'} من ${rank.total}` : ''}</span></div>
-    <div class="card">${rankRows || '<div class="empty" style="padding:14px">لسه مفيش لاعبين.</div>'}</div>
+    <div class="section-head" style="margin-top:14px"><h2>الترتيب</h2><span class="hint">${rank ? (rank.myRank ? `مركزك <bdi dir="ltr">${rank.myRank}</bdi> من <bdi dir="ltr">${rank.total}</bdi>` : 'لسه مش متصنّف') : ''}</span></div>
+    <div class="card">${rankRows || '<div class="empty" style="padding:14px">لسه مفيش غيرك على الخريطة. أول ما تظهر مملكة تانية هتلاقيها هنا.</div>'}</div>
   `;
 }
 
