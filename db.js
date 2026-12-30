@@ -261,12 +261,10 @@ const ID_TABLES = new Set([
   'reports',
   'topup_requests',
   'wallet_log',
-  'hero_skills',
   'alliances',
   'alliance_messages',
   'marches',
   'alliance_wars',
-  'war_points',
   'supports',
 ]);
 
@@ -373,7 +371,17 @@ function openPostgres(url) {
           return res.rows || [];
         },
         run(...params) {
-          const res = call(text, params);
+          let res;
+          try {
+            res = call(text, params);
+          } catch (err) {
+            // شبكة أمان: لو الجدول مفيهوش عمود id، بنعيد من غير RETURNING id
+            if (err && err.code === '42703' && /returning\s+id/i.test(text)) {
+              res = call(text.replace(/\s+returning\s+id/i, ''), params);
+            } else {
+              throw err;
+            }
+          }
           const row = res.rows && res.rows.length ? res.rows[0] : null;
           return {
             changes: res.rowCount || 0,
