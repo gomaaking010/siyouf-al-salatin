@@ -612,7 +612,7 @@ function renderCity() {
               <div class="bar" style="margin-top:6px"><span style="width:${pct}%"></span></div>
             </div>
             <button class="btn ${ready ? 'primary' : 'ghost'} small quest-btn" data-quest="${q.key}" ${ready ? '' : 'disabled'}>
-              ${q.claimed ? 'تم' : ready ? `استلم ${q.reward.dollars}<svg class="ic" style="width:12px;height:12px"><use href="#icon-gem"/></svg>` : `<bdi dir="ltr">${q.progress}/${q.target}</bdi>`}
+              ${q.claimed ? 'تم' : ready ? `استلم ${q.reward.dollars}<svg class="ic" style="width:12px;height:12px"><use href="#icon-gem"/></svg>` : `<bdi dir="ltr">${q.progress}</bdi> من <bdi dir="ltr">${q.target}</bdi>`}
             </button>
           </div>`;
         })
@@ -658,7 +658,7 @@ function renderCity() {
             ${step.claimed ? '<span class="ss-hint">تم ✓</span>' : ready ? `<span class="ss-hint">المكافأة: ${rewards}</span>` : `<span class="ss-hint">${step.hint}</span>`}
             ${!step.claimed && !ready ? `<div class="bar" style="margin-top:6px"><span style="width:${Math.round((step.progress / step.target) * 100)}%"></span></div>` : ''}
           </div>
-          ${ready ? `<button class="btn primary small" data-starter="${step.key}">استلم</button>` : `<span class="ss-count"><bdi dir="ltr">${step.progress}/${step.target}</bdi></span>`}
+          ${ready ? `<button class="btn primary small" data-starter="${step.key}">استلم</button>` : `<span class="ss-count"><bdi dir="ltr">${step.progress}</bdi> من <bdi dir="ltr">${step.target}</bdi></span>`}
         </div>`;
       })
       .join('');
@@ -695,7 +695,7 @@ function renderCity() {
             ${g.claimed ? '<span class="ss-hint">تم ✓</span>' : ready ? `<span class="ss-hint">المكافأة: ${rewards}</span>` : `<span class="ss-hint">${g.hint}</span>`}
             ${!g.claimed && !ready ? `<div class="bar" style="margin-top:6px"><span style="width:${Math.round((g.progress / g.target) * 100)}%"></span></div>` : ''}
           </div>
-          ${ready ? `<button class="btn primary small" data-chapter="${g.key}">استلم</button>` : `<span class="ss-count"><bdi dir="ltr">${g.progress}/${g.target}</bdi></span>`}
+          ${ready ? `<button class="btn primary small" data-chapter="${g.key}">استلم</button>` : `<span class="ss-count"><bdi dir="ltr">${g.progress}</bdi> من <bdi dir="ltr">${g.target}</bdi></span>`}
         </div>`;
       })
       .join('');
@@ -725,7 +725,7 @@ function renderCity() {
           ? `
       <div class="event-goal">
         <div class="event-goal-head">
-          <span>هدف اليوم: <b><bdi dir="ltr">${goal.progress}/${goal.target}</bdi></b></span>
+          <span>هدف اليوم: <b><bdi dir="ltr">${goal.progress}</bdi> من <bdi dir="ltr">${goal.target}</bdi></b></span>
           <span class="event-goal-reward">+<bdi dir="ltr">${nf(goal.reward)}</bdi> دولار زيادة</span>
         </div>
         <div class="bar"><span style="width:${goalPct}%"></span></div>
@@ -1128,7 +1128,7 @@ function renderArmy() {
         <div class="build-icon"><svg class="ic big"><use href="#icon-gem"/></svg></div>
         <div style="flex:1">
           <p class="build-name">صندوق الأبطال</p>
-          <span class="build-lvl">سحب بطل بـ${compact(rec.cost)} فضة · عندك ${rec.owned}/${rec.total}</span>
+          <span class="build-lvl">سحب بطل بـ${compact(rec.cost)} فضة · عندك <bdi dir="ltr">${rec.owned}</bdi> من <bdi dir="ltr">${rec.total}</bdi></span>
         </div>
       </div>
       <div class="recruit-odds">
@@ -1284,14 +1284,14 @@ function renderMap() {
     </div>`;
   } else if (fieldsFull) {
     fieldCard = `<div class="card field-hint-card">
-      <div class="section-head" style="margin:0 0 6px"><h2>وصلت لحد الحقول</h2><span class="hint"><bdi dir="ltr">${myFields}/${w.map.maxFields}</bdi></span></div>
+      <div class="section-head" style="margin:0 0 6px"><h2>وصلت لحد الحقول</h2><span class="hint"><bdi dir="ltr">${myFields}</bdi> من <bdi dir="ltr">${w.map.maxFields}</bdi></span></div>
       <p class="sheet-meta">مش هتقدر تحتل حقل جديد غير لما ترقّي قلعتك — كل مستوى بيفتح حقول أكتر.</p>
       <button class="btn ghost wide" data-screen-jump="city" data-jump-sel=".city-scene">رقّي القلعة</button>
     </div>`;
   }
 
   $('#screen').innerHTML = `
-    <div class="section-head"><h2>الخريطة</h2><span class="hint">حقولك <bdi dir="ltr">${myFields}/${w.map.maxFields}</bdi></span></div>
+    <div class="section-head"><h2>الخريطة</h2><span class="hint">حقولك <bdi dir="ltr">${myFields}</bdi> من <bdi dir="ltr">${w.map.maxFields}</bdi></span></div>
     ${fieldCard}
     ${marches}
     <div class="world-map">
@@ -1783,7 +1783,7 @@ function renderAlliance() {
       </div>
     </div>
     <div class="card" style="margin-top:12px">
-      <div class="section-head" style="margin:0 0 8px"><h2>الدعم العسكري</h2><span class="hint"><bdi dir="ltr">${support.received}/${support.limit}</bdi></span></div>
+      <div class="section-head" style="margin:0 0 8px"><h2>الدعم العسكري</h2><span class="hint"><bdi dir="ltr">${support.received}</bdi> من <bdi dir="ltr">${support.limit}</bdi></span></div>
       <div class="stats" style="margin-bottom:8px"><span>عندك ${nf(support.received)} جندي دعم · بعت ${nf(support.sent)}</span></div>
       <button class="btn ghost small" data-recall="1">رجّع الدعم اللي بعته</button>
     </div>
@@ -1919,7 +1919,7 @@ function renderMore() {
   const achv = state.achievements || { items: [], unlocked: 0, claimable: 0, total: 0 };
   const awardsHtml = achv.items.length
     ? `
-    <div class="section-head" style="margin-top:14px"><h2>أوسمتي</h2><span class="hint"><bdi dir="ltr">${achv.unlocked}/${achv.total}</bdi> مفتوح${achv.claimable ? ` · ${achv.claimable} جاهز` : ''}</span></div>
+    <div class="section-head" style="margin-top:14px"><h2>أوسمتي</h2><span class="hint"><bdi dir="ltr">${achv.unlocked}</bdi> من <bdi dir="ltr">${achv.total}</bdi> مفتوح${achv.claimable ? ` · ${achv.claimable} جاهز` : ''}</span></div>
     <div class="awards-grid">
       ${achv.items
         .map((a) => {
@@ -1934,7 +1934,7 @@ function renderMore() {
           <span class="award-title">${a.title}</span>
           <span class="award-desc">${a.desc}</span>
           ${rewardText ? `<span class="award-reward">المكافأة: ${rewardText}</span>` : ''}
-          ${a.claimed ? '<span class="award-note">مفتوح ✓</span>' : a.done ? `<button class="btn primary small wide" data-achv="${a.key}">استلم</button>` : `<div class="bar" style="margin-top:6px"><span style="width:${pct}%"></span></div><span class="award-count" dir="ltr">${nf(a.value)}/${nf(a.target)}</span>`}
+          ${a.claimed ? '<span class="award-note">مفتوح ✓</span>' : a.done ? `<button class="btn primary small wide" data-achv="${a.key}">استلم</button>` : `<div class="bar" style="margin-top:6px"><span style="width:${pct}%"></span></div><span class="award-count"><bdi dir="ltr">${nf(a.value)}</bdi> من <bdi dir="ltr">${nf(a.target)}</bdi></span>`}
         </div>`;
         })
         .join('')}
