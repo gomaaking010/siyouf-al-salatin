@@ -1962,6 +1962,13 @@ main { padding: 0 16px 24px; }
 .gain-line { display: flex; flex-wrap: wrap; gap: 6px; align-items: center; margin: 8px 0; justify-content: flex-end; }
 .gain-label { font-size: 11px; color: var(--muted); }
 .gain-chip { font-size: 11px; padding: 3px 8px; border-radius: 999px; background: rgba(201,162,39,.14); color: #e8c766; }
+.away-block { display: flex; flex-direction: column; gap: 6px; margin: 10px 0 0; padding: 10px 12px; border-radius: 12px; background: rgba(255,255,255,.03); border: 1px solid rgba(255,255,255,.06); }
+.away-label { font-size: 11.5px; color: var(--muted); }
+.away-value { font-size: 13px; color: #f0e6d2; }
+.away-chips { display: flex; flex-wrap: wrap; gap: 6px; justify-content: flex-end; }
+.away-chip { display: inline-flex; align-items: center; gap: 4px; font-size: 12px; padding: 4px 9px; border-radius: 999px; background: rgba(201,162,39,.14); color: #e8c766; }
+.away-chip .ic { width: 13px; height: 13px; }
+
 .hunt-modal { max-height: 70vh; overflow-y: auto; }
 .modal-sub { font-size: 12px; color: var(--muted); margin: 2px 0 10px; }
 .hunt-row { display: flex; align-items: center; justify-content: space-between; gap: 10px; padding: 9px 0; border-bottom: 1px solid rgba(255,255,255,.07); text-align: right; }
