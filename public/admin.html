@@ -46,7 +46,7 @@
     <a class="back-link" href="/">رجوع للعبة ←</a>
   </div>
   <h1>لوحة إدارة سيوف السلاطين</h1>
-  <p class="sub">تشحن اللاعبين، تشوف طلبات الشحن، وتتابع الحسابات. أول مرة تختار باسورد، وبعدها تدخل بيه من أي موبايل.</p>
+  <p class="sub" id="page-sub">تشحن اللاعبين، تشوف طلبات الشحن، وتتابع الحسابات. أول مرة تختار باسورد، وبعدها تدخل بيه من أي موبايل.</p>
 
   <div class="card" id="auth-card">
     <div id="setup-box" class="hide">
@@ -65,13 +65,15 @@
         <button id="logout" class="ghost">خروج</button>
       </div>
     </div>
-    <div id="msg"></div>
   </div>
+
+  <div id="msg"></div>
 
   <div class="tabs hide" id="tabs">
     <button data-tab="accounts" class="on">الحسابات</button>
     <button data-tab="requests">طلبات الشحن</button>
     <button data-tab="grant">شحن حساب</button>
+    <button data-tab="pass">الباسورد</button>
   </div>
 
   <div class="card hide" id="pane-accounts">
@@ -112,6 +114,17 @@
     <button id="do-grant">اشحن الحساب</button>
   </div>
 
+  <div class="card hide" id="pane-pass">
+    <p class="sub" style="margin:0 0 10px">تغيير باسورد الإدارة من أي موبايل. لازم تكتب الباسورد الحالي الأول، وبعد التغيير أي جهاز تاني كان داخل اللوحة بيخرج لوحده.</p>
+    <label for="cur-pass">الباسورد الحالي</label>
+    <input id="cur-pass" type="password" placeholder="الباسورد اللي بتدخل بيه" autocomplete="current-password">
+    <label for="next-pass">الباسورد الجديد</label>
+    <input id="next-pass" type="password" placeholder="6 حروف على الأقل" autocomplete="new-password">
+    <label for="next-pass2">تأكيد الباسورد الجديد</label>
+    <input id="next-pass2" type="password" placeholder="اكتبه تاني" autocomplete="new-password">
+    <button id="do-change-pass">غيّر الباسورد</button>
+  </div>
+
 <script>
 const API = '';
 const KEY = 'swords_admin_session';
@@ -136,7 +149,7 @@ async function call(path, options) {
 
 function showPanel(on) {
   $('#tabs').classList.toggle('hide', !on);
-  ['accounts', 'requests', 'grant'].forEach((name) => {
+  ['accounts', 'requests', 'grant', 'pass'].forEach((name) => {
     $('#pane-' + name).classList.toggle('hide', !on || current !== name);
   });
 }
@@ -252,6 +265,7 @@ async function enterPanel(session) {
   token = session;
   localStorage.setItem(KEY, session);
   $('#auth-card').classList.add('hide');
+  $('#page-sub').textContent = 'تشحن اللاعبين، تشوف طلبات الشحن، وتتابع الحسابات. وتقدر تغيّر باسوردك من تاب «الباسورد».';
   setTab('accounts');
 }
 
@@ -262,6 +276,9 @@ async function authState() {
     $('#setup-box').classList.toggle('hide', !!data.configured);
     $('#login-box').classList.toggle('hide', !data.configured);
     $('#auth-card').classList.remove('hide');
+    $('#page-sub').textContent = data.configured
+      ? 'تشحن اللاعبين، تشوف طلبات الشحن، وتتابع الحسابات. ادخل بباسوردك من أي موبايل.'
+      : 'تشحن اللاعبين، تشوف طلبات الشحن، وتتابع الحسابات. أول مرة تختار باسورد، وبعدها تدخل بيه من أي موبايل.';
     if (!data.configured) $('#new-pass').focus();
     else $('#pass').focus();
     return data;
@@ -311,6 +328,23 @@ $('#refresh-requests').onclick = loadRequests;
 $('#search').oninput = renderAccounts;
 $('#req-status').onchange = loadRequests;
 $('#do-grant').onclick = doGrant;
+$('#do-change-pass').onclick = async () => {
+  const cur = $('#cur-pass').value;
+  const next = $('#next-pass').value;
+  const again = $('#next-pass2').value;
+  if (!cur) return msg('اكتب الباسورد الحالي', true);
+  if (next.length < 6) return msg('الباسورد الجديد لازم 6 حروف على الأقل', true);
+  if (next !== again) return msg('التأكيد مش زي الباسورد الجديد', true);
+  try {
+    const data = await call('/api/admin/change-password', { method: 'POST', body: JSON.stringify({ current: cur, next: next }) });
+    $('#cur-pass').value = '';
+    $('#next-pass').value = '';
+    $('#next-pass2').value = '';
+    msg(data.message || 'اتغير الباسورد');
+  } catch (err) {
+    msg(err.message, true);
+  }
+};
 document.querySelectorAll('#tabs button').forEach((b) => { b.onclick = () => setTab(b.dataset.tab); });
 
 (async () => {
