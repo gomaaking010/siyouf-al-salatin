@@ -561,6 +561,35 @@ const server = http.createServer(async (req, res) => {
       return sendJson(res, 200, { ok: true });
     }
 
+    // تغيير باسورد الإدارة من جوه اللوحة: محتاج جلسة شغالة + الباسورد الحالي
+    if (pathname === '/api/admin/change-password' && req.method === 'POST') {
+      if (adminThrottled(req)) {
+        return sendJson(res, 429, { ok: false, error: 'محاولات كتير. استنى 10 دقايق وجرب تاني.' });
+      }
+      const session = bearer(req);
+      if (!sessionValid(session)) {
+        return sendJson(res, 403, { ok: false, error: 'الجلسة انتهت — ادخل بالباسورد من جديد.' });
+      }
+      const body = await readBody(req);
+      const currentPass = String(body.current || '');
+      const nextPass = String(body.next || '');
+      if (!checkAdminPassword(currentPass)) {
+        noteAdminTry(req);
+        return sendJson(res, 403, { ok: false, error: 'الباسورد الحالي غلط.' });
+      }
+      if (nextPass.length < 6) {
+        return sendJson(res, 400, { ok: false, error: 'الباسورد الجديد لازم 6 حروف على الأقل.' });
+      }
+      if (nextPass === currentPass) {
+        return sendJson(res, 400, { ok: false, error: 'الباسورد الجديد زي القديم — اختار واحد تاني.' });
+      }
+      setAdminPassword(nextPass);
+      adminClearTries(req);
+      // أي جلسة تانية تتقفل، والجلسة اللي بيغيّر منها تفضل شغالة
+      db.prepare('DELETE FROM admin_sessions WHERE token != ?').run(session);
+      return sendJson(res, 200, { ok: true, message: 'اتغير الباسورد. أي جلسة تانية كانت مفتوحة اتقفلت.' });
+    }
+
     if (pathname === '/api/admin/accounts' && req.method === 'GET') {
       if (!isAdmin(req)) {
         return sendJson(res, 403, { ok: false, error: 'مش مصرّح' });
