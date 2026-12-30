@@ -3483,7 +3483,7 @@ function showBattleModal(report) {
         <div class="vs-cell"><div class="vs-label">${isDef ? 'دفاعك' : 'دفاع العدو'}</div><div class="vs-value">${nf(report.defensePower)}</div></div>
       </div>
 
-      ${lootChips ? `<div class="reward-row">${lootChips}</div>` : ''}
+      ${lootChips ? `<div class="reward-label">${isDef ? 'اللي اتاخد منك' : 'الغنيمة'}</div><div class="reward-row">${lootChips}</div>` : ''}
       <div class="stat-grid">
         <div class="stat-box"><div class="k">خسائرك</div><div class="v" style="color:var(--red)">${nf(report.lostTotal)}</div></div>
         ${isDef
