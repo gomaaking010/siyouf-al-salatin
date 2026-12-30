@@ -71,7 +71,12 @@ body {
   backdrop-filter: blur(6px);
 }
 
-.brand { display: flex; align-items: center; gap: 10px; min-width: 0; }
+.brand { display: flex; align-items: center; gap: 10px; min-width: 0; flex: 1 1 auto; }
+
+/* الاسم ما يتكسرش على سطرين لما الرصيد يكبر — بنقصّ النص بدل ما نكسر السطر */
+.brand-text { min-width: 0; overflow: hidden; }
+.brand-text h1 { white-space: nowrap; text-overflow: ellipsis; overflow: hidden; }
+.brand-text p { white-space: nowrap; text-overflow: ellipsis; overflow: hidden; }
 
 .brand-mark {
   width: 38px;
@@ -86,7 +91,7 @@ body {
 
 .brand-text h1 {
   margin: 0;
-  font-size: 17px;
+  font-size: 16px;
   font-weight: 700;
   letter-spacing: 0.2px;
 }
@@ -103,8 +108,9 @@ body {
   cursor: pointer;
   display: flex;
   align-items: center;
-  gap: 6px;
-  padding: 7px 12px;
+  gap: 5px;
+  padding: 7px 10px;
+  flex: 0 0 auto;
   border-radius: 999px;
   border: 1px solid rgba(226, 180, 92, 0.35);
   background: rgba(226, 180, 92, 0.09);
