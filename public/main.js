@@ -456,6 +456,19 @@ async function copyKeepLink() {
   else toast('النسخ مش متاح في المتصفح ده — اضغط مطوّل على الرابط وانسخه.', true);
 }
 
+// لو نافذة اتفتحت والتوست كان ظاهر من قبلها، بنشيله عشان ما يغطّيش كارت النافذة
+(function watchModalForToast() {
+  const modalEl = $('#modal');
+  if (!modalEl) return;
+  new MutationObserver(() => {
+    const t = $('#toast');
+    if (!t || !t.classList.contains('show')) return;
+    if (modalEl.classList.contains('hidden')) return;
+    t.classList.remove('show');
+    t.classList.remove('toast-high');
+  }).observe(modalEl, { attributes: true, attributeFilter: ['class'] });
+})();
+
 function toast(message, isError) {
   const el = $('#toast');
   // لو فيه نافذة أو كارت جولة مفتوح، بنرفع التوست فوق عشان ما يغطيش الأزرار
