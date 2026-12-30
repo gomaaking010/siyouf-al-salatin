@@ -1062,7 +1062,7 @@ function renderArmy() {
           <div class="stats">
             <span>هجوم ${t.atk}</span>
             <span>دفاع ${t.def}</span>
-            <span>تدريب <bdi dir="ltr">${t.secondsPerUnit}</bdi> ثانية للجندي</span>
+            <span>تدريب ${arCount(t.secondsPerUnit, ['ثانية واحدة', 'ثانيتين', 'ثواني', 'ثانية'])} للجندي</span>
           </div>
           <div class="stats" style="margin-top:-4px">
             <span class="beats">يقوّي على ${t.beatsName}</span>
@@ -1992,8 +1992,8 @@ function renderMore() {
       <div class="card-top">
         <div class="build-icon"><svg class="ic big"><use href="#icon-gem"/></svg></div>
         <div style="flex:1">
-          <p class="build-name">VIP مستوى ${vip.level}</p>
-          <span class="build-lvl">${ltrFix(`+${vip.productionPercent}% إنتاج · +${vip.attackPercent}% هجوم`)}</span>
+          <p class="build-name">${vip.level ? `VIP مستوى ${vip.level}` : 'VIP لسه مش متفعل'}</p>
+          <span class="build-lvl">${vip.level ? ltrFix(`+${vip.productionPercent}% إنتاج · +${vip.attackPercent}% هجوم`) : `اجمع ${nf(vip.nextLevelPoints)} نقطة وتفتح أول مستوى`}</span>
         </div>
         <span class="tree-level">${nf(vip.points)} نقطة</span>
       </div>
