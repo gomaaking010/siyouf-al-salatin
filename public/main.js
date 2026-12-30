@@ -517,6 +517,8 @@ function maybeWelcomeBack() {
     .filter((row) => row.value > 0);
   const newReports = (state.reports || []).filter((r) => (r.ts || 0) > (prev.reports || 0)).length;
   const raidIn = Number(state.nextRaidIn);
+  const cap = Number(city.capacity) || 0;
+  const full = ['gold', 'food', 'wood'].filter((key) => cap > 0 && (city[key] || 0) >= cap);
 
   const rows = [];
   if (gained.length) {
@@ -525,6 +527,12 @@ function maybeWelcomeBack() {
       <div class="away-chips">${gained
         .map((row) => `<span class="away-chip"><svg class="ic"><use href="#${RES_ICONS[row.key]}"/></svg><bdi dir="ltr">+${nf(row.value)}</bdi> ${RES_LABELS[row.key]}</span>`)
         .join('')}</div>
+    </div>`);
+  }
+  if (full.length) {
+    rows.push(`<div class="away-block away-warn">
+      <span class="away-label">المخزن كان مليان</span>
+      <span class="away-value">الإنتاج وقف عند السقف (${full.map((key) => RES_LABELS[key]).join('، ')}). رقّي المخزن أو اصرف اللي عندك عشان الإنتاج يرجع.</span>
     </div>`);
   }
   if (newReports > 0) {
