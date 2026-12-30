@@ -1604,12 +1604,12 @@ function warContribHtml(war, compact) {
   }
   const list = rows
     .map(
-      (r, i) => `<div class="wc-row"><span class="wc-rank">${i + 1}</span><span class="wc-name">${r.name}</span><b class="wc-pts" dir="ltr">${nf(r.points)}</b></div>`
+      (r, i) => `<div class="wc-row"><span class="wc-rank">${i + 1}</span><span class="wc-name">${r.name}</span><b class="wc-pts"><bdi dir="ltr">${nf(r.points)}</bdi> نقطة</b></div>`
     )
     .join('');
   return `
     <div class="war-contrib">
-      <div class="wc-head"><span>أعلى مساهمين</span>${rows.some((r) => r.mine) ? '' : `<span class="wc-mine">مساهمتك <b dir="ltr">${nf(mine)}</b></span>`}</div>
+      <div class="wc-head"><span>أعلى مساهمين</span>${rows.some((r) => r.mine) ? '' : `<span class="wc-mine">مساهمتك <bdi dir="ltr">${nf(mine)}</bdi> نقطة</span>`}</div>
       ${list}
       ${compact ? '' : '<span class="build-lvl" style="display:block;margin-top:6px">نقاطك بتزيد مع كل انتصار لتحالفك في الحرب.</span>'}
     </div>`;
@@ -1798,7 +1798,7 @@ function renderAlliance() {
     </div>
     <div class="card" style="margin-top:12px">
       <div class="section-head" style="margin:0 0 8px"><h2>الدعم العسكري</h2><span class="hint"><bdi dir="ltr">${support.received}</bdi> من <bdi dir="ltr">${support.limit}</bdi></span></div>
-      <div class="stats" style="margin-bottom:8px"><span>عندك ${nf(support.received)} جندي دعم · بعت ${nf(support.sent)}</span></div>
+      <div class="stats" style="margin-bottom:8px"><span>عندك ${arCount(support.received, ['جندي دعم واحد', 'جنديين دعم', 'جنود دعم', 'جندي دعم'])} · بعت ${arCount(support.sent, ['جندي واحد', 'جنديين', 'جنود', 'جندي'])}</span></div>
       <button class="btn ghost small" data-recall="1">رجّع الدعم اللي بعته</button>
     </div>
     <button class="btn ghost wide" id="ally-leave" style="margin-top:12px">اخرج من التحالف</button>`;
