@@ -421,6 +421,84 @@ const server = http.createServer(async (req, res) => {
       return sendJson(res, 200, { ok: true, accounts: rows });
     }
 
+    // تنظيف حسابات الفحص (أسماء السكربتات بس، وآخر 24 ساعة) — dryRun افتراضيًا
+    if (pathname === '/api/admin/purge' && req.method === 'POST') {
+      if ((req.headers['x-admin-token'] || '') !== ADMIN_TOKEN) {
+        return sendJson(res, 403, { ok: false, error: 'مش مصرّح' });
+      }
+      const body = await readBody(req);
+      const dryRun = body.dryRun !== false;
+      const hours = Number(body.hours) > 0 ? Number(body.hours) : 24;
+      const since = Date.now() - hours * 3600 * 1000;
+      const patterns = [
+        'فحص %', 'فرسان %', 'رامي %', 'عدو %', 'لسه بيدور %',
+        'إمارة النخيل%', 'إمارة البداية%', 'إمارة الخصم%', 'إمارة العدو%',
+      ];
+      const where = patterns.map(() => 'name LIKE ?').join(' OR ');
+      const rows = db
+        .prepare(`SELECT id, name, created_at FROM accounts WHERE created_at >= ? AND (${where}) ORDER BY created_at`)
+        .all(since, ...patterns);
+      const ids = rows.map((row) => row.id);
+
+      if (!ids.length) return sendJson(res, 200, { ok: true, dryRun, accounts: [], alliances: [] });
+
+      const marks = ids.map(() => '?').join(',');
+      const perAccount = [
+        'cities', 'buildings', 'troops', 'reports', 'quests', 'daily_claims',
+        'topup_requests', 'wallet_log', 'heroes', 'hero_skills', 'research',
+        'occupations', 'event_claims', 'raid_clock', 'alliance_messages',
+        'war_points', 'alliance_members',
+      ];
+      const emptyAlliances = db
+        .prepare(
+          `SELECT al.id, al.tag, al.name FROM alliances al
+            WHERE NOT EXISTS (SELECT 1 FROM alliance_members m WHERE m.alliance_id = al.id AND m.account_id NOT IN (${marks}))`
+        )
+        .all(...ids);
+
+      if (dryRun) {
+        const counts = {};
+        for (const table of perAccount) {
+          counts[table] = db.prepare(`SELECT COUNT(*) AS n FROM ${table} WHERE account_id IN (${marks})`).get(...ids).n;
+        }
+        counts.jobs = db.prepare(`SELECT COUNT(*) AS n FROM jobs WHERE account_id IN (${marks})`).get(...ids).n;
+        counts.marches = db.prepare(`SELECT COUNT(*) AS n FROM marches WHERE attacker_id IN (${marks}) OR defender_id IN (${marks})`).get(...ids, ...ids).n;
+        counts.supports = db.prepare(`SELECT COUNT(*) AS n FROM supports WHERE from_id IN (${marks}) OR to_id IN (${marks})`).get(...ids, ...ids).n;
+        return sendJson(res, 200, { ok: true, dryRun, accounts: rows, alliances: emptyAlliances, counts });
+      }
+
+      const jobIds = db.prepare(`SELECT id FROM jobs WHERE account_id IN (${marks})`).all(...ids).map((r) => r.id);
+      if (jobIds.length) {
+        const jobMarks = jobIds.map(() => '?').join(',');
+        db.prepare(`DELETE FROM job_helps WHERE job_id IN (${jobMarks})`).run(...jobIds);
+      }
+      db.prepare(`DELETE FROM marches WHERE attacker_id IN (${marks}) OR defender_id IN (${marks})`).run(...ids, ...ids);
+      db.prepare(`DELETE FROM supports WHERE from_id IN (${marks}) OR to_id IN (${marks})`).run(...ids, ...ids);
+      for (const table of perAccount) {
+        db.prepare(`DELETE FROM ${table} WHERE account_id IN (${marks})`).run(...ids);
+      }
+      db.prepare(`DELETE FROM jobs WHERE account_id IN (${marks})`).run(...ids);
+
+      const orphanIds = emptyAlliances.map((a) => a.id);
+      if (orphanIds.length) {
+        const aMarks = orphanIds.map(() => '?').join(',');
+        const warIds = db
+          .prepare(`SELECT id FROM alliance_wars WHERE attacker_id IN (${aMarks}) OR defender_id IN (${aMarks})`)
+          .all(...orphanIds, ...orphanIds)
+          .map((r) => r.id);
+        if (warIds.length) {
+          const wMarks = warIds.map(() => '?').join(',');
+          db.prepare(`DELETE FROM war_points WHERE war_id IN (${wMarks})`).run(...warIds);
+          db.prepare(`DELETE FROM alliance_wars WHERE id IN (${wMarks})`).run(...warIds);
+        }
+        db.prepare(`DELETE FROM alliance_messages WHERE alliance_id IN (${aMarks})`).run(...orphanIds);
+        db.prepare(`DELETE FROM alliances WHERE id IN (${aMarks})`).run(...orphanIds);
+      }
+
+      db.prepare(`DELETE FROM accounts WHERE id IN (${marks})`).run(...ids);
+      return sendJson(res, 200, { ok: true, dryRun: false, removedAccounts: rows.length, removedAlliances: orphanIds.length, accounts: rows });
+    }
+
     if (pathname.startsWith('/api/')) {
       return sendJson(res, 404, { ok: false, error: 'مسار غير معروف' });
     }
