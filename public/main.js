@@ -1734,6 +1734,17 @@ document.addEventListener('click', (event) => {
   renderSpotStep();
 });
 
+const ROTATE_KEY = 'swords_rotate_ok';
+function wireRotateHint() {
+  const skip = document.querySelector('#rotate-skip');
+  if (!skip) return;
+  if (localStorage.getItem(ROTATE_KEY) === '1') document.body.classList.add('rotate-off');
+  skip.onclick = () => {
+    document.body.classList.add('rotate-off');
+    localStorage.setItem(ROTATE_KEY, '1');
+  };
+}
+
 const TOUR_KEY = 'swords_tour_v1';
 function showTour(force) {
   const modal = $('#modal');
@@ -3590,6 +3601,7 @@ $('#name-input').addEventListener('keydown', (e) => {
     history.replaceState(null, '', location.pathname);
   }
   armMusic();
+  wireRotateHint();
   loadState();
   // مزامنة خفيفة مع السيرفر: كل حركة من اللاعب بترجّع الحالة الجديدة فورًا،
   // والباكجراوند سينك كل 5 دقايق بس وهو شايف التاب. التاب المخفي مش بيسأل خالص.
