@@ -2331,8 +2331,9 @@ function grantCurrency(db, accountId, dollars, resources, note) {
     const gold = Math.max(0, Math.floor(Number(resources.gold) || 0));
     const food = Math.max(0, Math.floor(Number(resources.food) || 0));
     const wood = Math.max(0, Math.floor(Number(resources.wood) || 0));
-    db.prepare('UPDATE cities SET gold = gold + ?, food = food + ?, wood = wood + ? WHERE account_id = ?')
-      .run(gold, food, wood, accountId);
+    const silver = Math.max(0, Math.floor(Number(resources.silver) || 0));
+    db.prepare('UPDATE cities SET gold = gold + ?, food = food + ?, wood = wood + ?, silver = silver + ? WHERE account_id = ?')
+      .run(gold, food, wood, silver, accountId);
   }
   return { ok: true, accountId, dollars: account.dollars + amount, note: note || null };
 }
