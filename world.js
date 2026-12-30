@@ -910,6 +910,7 @@ function worldState(db, accountId) {
     marches,
     alliance: allianceState,
     alliances: allianceState ? null : browseAlliances(db, accountId),
+    rivals: allianceState ? browseAlliances(db, accountId, allianceState.tag) : null,
     shield: {
       active: shieldOf(db, accountId) > now,
       until: shieldOf(db, accountId),
@@ -924,15 +925,18 @@ function worldState(db, accountId) {
 
 
 // تحالفات مقترحة للاعب اللي لسه مش في تحالف
-function browseAlliances(db) {
-  const rows = db.prepare(
-    `SELECT al.tag, al.name, COUNT(m.account_id) AS members
-       FROM alliances al
-       LEFT JOIN alliance_members m ON m.alliance_id = al.id
-      GROUP BY al.id
-      ORDER BY members DESC, al.created_at ASC
-      LIMIT 8`
-  ).all();
+function browseAlliances(db, excludeTag) {
+  const rows = db
+    .prepare(
+      `SELECT al.tag, al.name, COUNT(m.account_id) AS members
+         FROM alliances al
+         LEFT JOIN alliance_members m ON m.alliance_id = al.id
+        WHERE (? IS NULL OR al.tag <> ?)
+        GROUP BY al.id
+        ORDER BY members DESC, al.created_at ASC
+        LIMIT 8`
+    )
+    .all(excludeTag || null, excludeTag || null);
   return rows.map((row) => ({ tag: row.tag, name: row.name, members: row.members }));
 }
 
