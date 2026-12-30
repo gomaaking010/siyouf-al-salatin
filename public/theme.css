@@ -2348,3 +2348,26 @@ main { padding: 0 16px 24px; }
 .boot-bar { width: 148px; height: 4px; border-radius: 4px; background: rgba(255, 255, 255, 0.08); overflow: hidden; margin-top: 6px; }
 .boot-bar span { display: block; width: 40%; height: 100%; border-radius: 4px; background: linear-gradient(90deg, rgba(240, 212, 138, 0.2), #f0d48a); animation: bootSlide 1.3s ease-in-out infinite; }
 @keyframes bootSlide { 0% { transform: translateX(-120%); } 100% { transform: translateX(320%); } }
+
+/* شريط التنقل السريع في شاشة المزيد */
+.jump-row {
+  display: flex;
+  gap: 6px;
+  overflow-x: auto;
+  padding: 0 2px 10px;
+  margin: -2px -2px 2px;
+  scrollbar-width: none;
+}
+.jump-row::-webkit-scrollbar { display: none; }
+.jump-chip {
+  flex: 0 0 auto;
+  padding: 7px 12px;
+  border-radius: 999px;
+  border: 1px solid rgba(240, 212, 138, 0.28);
+  background: rgba(240, 212, 138, 0.07);
+  color: #f0d48a;
+  font-size: 12px;
+  font-weight: 600;
+  white-space: nowrap;
+}
+.jump-chip:active { background: rgba(240, 212, 138, 0.18); }
