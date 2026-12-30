@@ -206,7 +206,7 @@ const STARTER_QUESTS = [
   { key: 's-build', title: 'رقّي مبنى مرة', hint: 'دوس على أي مبنى في المدينة ورقّيه.', target: 1, reward: { gold: 800, wood: 400 } },
   { key: 's-train', title: 'درّب 10 جنود', hint: 'الثكنة ← اختار الجنود ودرّبهم.', target: 10, reward: { food: 600, gold: 400 } },
   { key: 's-research', title: 'ابدأ بحث', hint: 'المزيد ← البحث ← الاقتصاد ← ابدأ بحث.', target: 1, reward: { gold: 1000 } },
-  { key: 's-traps', title: 'اصنع 5 فخاخ', hint: 'المزيد ← الدفاعات ← اصنع 10 فخاخ.', target: 5, reward: { gold: 600, wood: 600 } },
+  { key: 's-traps', title: 'اصنع فخاخ', hint: 'المزيد ← الدفاعات ← اصنع 10 فخاخ.', target: 5, reward: { gold: 600, wood: 600 } },
   { key: 's-battle', title: 'اكسب أول معركة', hint: 'الخريطة ← اهجم على معسكر ضعيف.', target: 1, reward: { gold: 1500, food: 800 } },
 ];
 // مكافأة إتمام السلسلة كلها

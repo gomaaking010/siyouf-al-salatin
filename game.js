@@ -743,7 +743,7 @@ function claimStarterGift(db, accountId) {
   }
   db.prepare('UPDATE accounts SET starter_claimed = 1 WHERE id = ?').run(accountId);
   walletLog(db, accountId, 0, 'starter', 'هدية البداية', now);
-  return { ok: true, message: 'اتفضلت هدية البداية. أبطال SSS في الثكنة والموارد في المخزن.' };
+  return { ok: true, message: 'اتفضل هديتك يا سلطان: أبطال SSS في الثكنة، والموارد في المخزن.' };
 }
 
 // ---------- طلبات الشحن ----------
