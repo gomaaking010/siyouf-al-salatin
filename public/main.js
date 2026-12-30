@@ -582,13 +582,22 @@ function renderResources() {
   $('#resources').innerHTML = items
     .map((key) => {
       const value = state.city[key];
-      const full = cap > 0 && cappedRes.includes(key) && value >= cap * 0.98;
+      const isCapped = cap > 0 && cappedRes.includes(key);
+      const pct = isCapped ? Math.min(100, Math.round((value / cap) * 100)) : 0;
+      const full = isCapped && value >= cap * 0.98;
+      const near = isCapped && !full && pct >= 80;
       return `
-      <div class="res ${key}${full ? ' res-full' : ''}">
+      <div class="res ${key}${full ? ' res-full' : ''}${near ? ' res-near' : ''}">
         <svg class="ic"><use href="#${RES_ICONS[key]}"/></svg>
         <div class="res-meta">
           <span class="res-value" data-res-key="${key}">${compact(value)}</span>
-          <span class="res-rate">${full ? 'المخزن مليان' : `<bdi dir="ltr">+${compact(state.city.rates[key])}/ساعة</bdi>`}</span>
+          <span class="res-rate">${
+            full
+              ? 'مليان'
+              : near
+                ? `<bdi dir="ltr">${pct}%</bdi> مخزن`
+                : `<bdi dir="ltr">+${compact(state.city.rates[key])}/ساعة</bdi>`
+          }</span>
         </div>
       </div>`;
     })
@@ -1055,6 +1064,7 @@ function openBuildingSheet(key) {
         <span class="pill">مستوى ${b.level}</span>
       </div>
       <p class="sheet-meta">${prodLine}</p>
+      ${key === 'warehouse' ? `<p class="sheet-meta" style="margin-top:2px">سعة مخزنك دلوقتي <bdi dir="ltr">${nf(state.city.capacity)}</bdi> لكل مورد أساسي (ذهب/طعام/خشب).</p>` : ''}
       ${!b.maxed && b.gain && b.gain.length ? `<div class="gain-line"><span class="gain-label">المستوى الجاي</span>${b.gain.map((g) => `<span class="gain-chip">${g}</span>`).join('')}</div>` : ''}
       ${b.maxed ? '' : `<div class="cost-line" style="margin:8px 0">${costHtml(b.nextCost)}</div>`}
       <div class="sheet-actions">
