@@ -1912,6 +1912,7 @@ main { padding: 0 16px 24px; }
 .raidlog { padding: 6px 12px; }
 .raid-row { display: flex; align-items: center; justify-content: space-between; gap: 10px; padding: 9px 0; border-bottom: 1px solid rgba(255,255,255,.06); text-align: right; }
 .raid-row:last-child { border-bottom: 0; }
+.march-card { margin-bottom: 12px; }
 .raid-row[data-report-open] { cursor: pointer; }
 .raid-row[data-report-open]:active { background: rgba(255, 255, 255, 0.04); }
 .raid-main { display: flex; flex-direction: column; gap: 2px; min-width: 0; }

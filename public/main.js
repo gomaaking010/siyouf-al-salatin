@@ -1252,6 +1252,18 @@ function tileClass(tile) {
   return tile.type;
 }
 
+function marchRows(marches) {
+  return (marches || [])
+    .map(
+      (m) => `
+    <div class="march-row ${m.outgoing ? '' : 'incoming'}">
+      <span>${m.outgoing ? (m.kind === 'scout' ? 'جاسوس رايح' : 'جيش رايح') : (m.kind === 'scout' ? 'جاسوس جاي' : 'هجوم جاي')} · ${m.opponent}</span>
+      <span class="job-time" data-countdown="${m.arriveAt}">${fmtTime(m.remaining)}</span>
+    </div>`
+    )
+    .join('');
+}
+
 function renderMap() {
   const w = state.world;
   if (!w) {
@@ -1340,15 +1352,7 @@ function renderMap() {
       </div>`
     : '';
 
-  const marches = (w.marches || [])
-    .map(
-      (m) => `
-    <div class="march-row ${m.outgoing ? '' : 'incoming'}">
-      <span>${m.outgoing ? (m.kind === 'scout' ? 'جاسوس رايح' : 'جيش رايح') : (m.kind === 'scout' ? 'جاسوس جاي' : 'هجوم جاي')} · ${m.opponent}</span>
-      <span class="job-time" data-countdown="${m.arriveAt}">${fmtTime(m.remaining)}</span>
-    </div>`
-    )
-    .join('');
+  const marches = marchRows(w.marches);
 
   const myFields = w.map.fieldsUsed || 0;
   const freeFields = (w.map.tiles || []).filter((t) => t.field && !t.city && !t.occupiedByMe && !t.occupiedByOther);
@@ -2169,8 +2173,17 @@ function renderBattle() {
     })
     .join('');
 
+  const marching = (state.world && state.world.marches) || [];
+  const marchCard = marching.length
+    ? `<div class="card march-card">
+         <div class="section-head" style="margin:0 0 6px"><h2>في الطريق</h2><span class="hint">${arCount(marching.length, ['جيش واحد', 'جيشين', 'جيوش', 'جيش'])}</span></div>
+         ${marchRows(marching)}
+       </div>`
+    : '';
+
   $('#screen').innerHTML = `
     <div class="section-head"><h2>المعارك</h2><span class="hint">قوة جيشك ${nf(state.army.power)}</span></div>
+    ${marchCard}
     <div class="card defense-card">
       <div class="def-top">
         <div>
