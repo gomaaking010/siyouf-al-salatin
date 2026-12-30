@@ -2239,18 +2239,22 @@ function renderReports() {
       const lootText = r.loot
         ? `غنيمة: ${Object.entries(r.loot).filter(([, v]) => v > 0).map(([res, v]) => `${nf(v)} ${RES_LABELS[res]}`).join('، ')}`
         : 'مفيش غنيمة';
+      const isDef = r.kind === 'defense';
       return `
-        <article class="card report-card">
+        <article class="card report-card" data-report-open="${r.id}" role="button" tabindex="0">
           <div class="report-top">
-            <span class="report-name">${r.targetName}</span>
-            <span class="pill ${r.win ? 'win' : 'hard'}">${r.win ? 'انتصار' : 'هزيمة'}</span>
+            <span class="report-name">${isDef ? `هجوم من ${r.targetName}` : r.targetName}</span>
+            <span class="pill ${r.win ? 'win' : 'hard'}">${r.win ? (isDef ? 'صديت' : 'انتصار') : (isDef ? 'اتنهبت' : 'هزيمة')}</span>
           </div>
           <div class="report-stats">
-            <span>هجومك ${nf(r.attackPower)} ضد دفاعهم ${nf(r.defensePower)}</span>
-            <span>· خسائر ${arCount(r.lostTotal, ['جندي واحد', 'جنديين', 'جنود', 'جندي'])}</span>
+            <span>${isDef ? `هجومهم ${nf(r.attackPower)} ضد دفاعك ${nf(r.defensePower)}` : `هجومك ${nf(r.attackPower)} ضد دفاعهم ${nf(r.defensePower)}`}</span>
+            <span>· خسائر ${arCount(r.lostTotal || 0, ['جندي واحد', 'جنديين', 'جنود', 'جندي'])}</span>
           </div>
           <div class="report-stats"><span>${lootText}</span></div>
-          <div class="report-time" style="margin-top:6px">${time}</div>
+          <div class="report-foot">
+            <span class="report-time">${time}</span>
+            <span class="report-more">تفاصيل المعركة ›</span>
+          </div>
         </article>`;
     })
     .join('');
@@ -2990,7 +2994,12 @@ function playBattleScene(report, done) {
   }, 2600);
 }
 
+function bidiNums(text) {
+  return String(text).replace(/(\d[\d,]*)/g, '<bdi dir="ltr">$1</bdi>');
+}
+
 function showBattleModal(report) {
+  const isDef = report.kind === 'defense';
   const loot = report.loot
     ? Object.entries(report.loot)
         .filter(([, v]) => v > 0)
@@ -3008,7 +3017,7 @@ function showBattleModal(report) {
         .join('')
     : '';
 
-  const lossLines = Object.entries(report.losses)
+  const lossLines = Object.entries(report.losses || {})
     .filter(([, v]) => v > 0)
     .map(([key, v]) => {
       const names = { infantry: 'مشاة', archer: 'رماة', cavalry: 'فرسان' };
@@ -3020,23 +3029,25 @@ function showBattleModal(report) {
   modal.innerHTML = `
     <div class="modal-card">
       <span class="result-badge ${report.win ? 'win' : 'lose'}">${report.win ? 'انتصار' : 'هزيمة'}</span>
-      <h2 class="modal-title">${report.targetName}</h2>
-      <p class="modal-sub">تقرير المعركة</p>
+      <h2 class="modal-title">${isDef ? `هجوم من ${report.targetName}` : report.targetName}</h2>
+      <p class="modal-sub">${isDef ? 'تقرير دفاع' : 'تقرير المعركة'}${report.ts ? ` · ${new Date(report.ts).toLocaleString('ar-EG-u-nu-latn', { day: '2-digit', month: 'short', hour: '2-digit', minute: '2-digit' })}` : ''}</p>
 
       <div class="vs-row">
-        <div class="vs-cell"><div class="vs-label">هجومك</div><div class="vs-value" style="color:var(--gold-2)">${nf(report.attackPower)}</div></div>
+        <div class="vs-cell"><div class="vs-label">${isDef ? 'هجوم العدو' : 'هجومك'}</div><div class="vs-value" style="color:var(--gold-2)">${nf(report.attackPower)}</div></div>
         <div class="vs-sep">ضد</div>
-        <div class="vs-cell"><div class="vs-label">دفاع العدو</div><div class="vs-value">${nf(report.defensePower)}</div></div>
+        <div class="vs-cell"><div class="vs-label">${isDef ? 'دفاعك' : 'دفاع العدو'}</div><div class="vs-value">${nf(report.defensePower)}</div></div>
       </div>
 
       ${lootChips ? `<div class="reward-row">${lootChips}</div>` : ''}
       <div class="stat-grid">
         <div class="stat-box"><div class="k">خسائرك</div><div class="v" style="color:var(--red)">${nf(report.lostTotal)}</div></div>
-        <div class="stat-box loot-box"><div class="k">خبرة القائد</div><div class="v" style="color:var(--gold-2)"><bdi dir="ltr">+${nf(report.xpGain || 0)}</bdi>${report.heroLevel ? ` · مستوى ${report.heroLevel}` : ''}</div></div>
+        ${isDef
+          ? `<div class="stat-box loot-box"><div class="k">المستشفى رجّع</div><div class="v" style="color:var(--green)">${nf(report.healed || 0)}</div></div>`
+          : `<div class="stat-box loot-box"><div class="k">خبرة القائد</div><div class="v" style="color:var(--gold-2)"><bdi dir="ltr">+${nf(report.xpGain || 0)}</bdi>${report.heroLevel ? ` · مستوى ${report.heroLevel}` : ''}</div></div>`}
       </div>
 
       <ul class="log-lines">
-        ${report.lines.map((line) => `<li>${line}</li>`).join('')}
+        ${(report.lines || []).map((line) => `<li>${bidiNums(line)}</li>`).join('')}
         <li>الخسائر بالتفصيل: ${lossLines}</li>
       </ul>
 
@@ -3102,6 +3113,13 @@ function tick() {
 // ---------- events ----------
 
 document.addEventListener('click', (event) => {
+  const openReport = event.target.closest('[data-report-open]');
+  if (openReport) {
+    const id = openReport.getAttribute('data-report-open');
+    const rep = state.reports.find((x) => String(x.id) === String(id));
+    if (rep) showBattleModal(rep);
+    return;
+  }
   const filterBtn = event.target.closest('[data-report-filter]');
   if (filterBtn) {
     reportFilter = filterBtn.getAttribute('data-report-filter');

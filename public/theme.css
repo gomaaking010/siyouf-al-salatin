@@ -405,6 +405,10 @@ main { padding: 0 16px 24px; }
 
 /* ---------- reports ---------- */
 .report-card { margin-bottom: 10px; }
+.report-card[data-report-open] { cursor: pointer; }
+.report-card[data-report-open]:active { transform: scale(0.99); }
+.report-foot { display: flex; align-items: center; justify-content: space-between; gap: 8px; margin-top: 8px; }
+.report-more { font-size: 11px; color: var(--gold-2); font-weight: 700; }
 .report-top { display: flex; align-items: center; justify-content: space-between; gap: 8px; }
 .report-name { font-size: 13.5px; font-weight: 700; }
 .report-time { font-size: 11px; color: var(--muted); }
