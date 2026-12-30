@@ -1685,6 +1685,16 @@ function warContribHtml(war, compact) {
     </div>`;
 }
 
+function agoText(ts) {
+  const t = Number(ts || 0);
+  if (!t) return '';
+  const mins = Math.max(0, Math.round((Date.now() - t) / 60000));
+  if (mins < 1) return 'الآن';
+  if (mins < 60) return `قبل ${arCount(mins, ['دقيقة', 'دقيقتين', 'دقايق', 'دقيقة'])}`;
+  if (mins < 1440) return `قبل ${arCount(Math.round(mins / 60), ['ساعة', 'ساعتين', 'ساعات', 'ساعة'])}`;
+  return `قبل ${arCount(Math.round(mins / 1440), ['يوم', 'يومين', 'أيام', 'يوم'])}`;
+}
+
 function renderAlliance() {
   const w = state.world;
   const ally = w && w.alliance;
@@ -1821,7 +1831,7 @@ function renderAlliance() {
     ? ally.messages
         .map(
           (m) => `<div class="chat-msg ${m.mine ? 'mine' : ''}">
-            <span class="chat-name">${m.name}</span>${m.text}
+            <span class="chat-name">${m.name}${m.ts ? ` · ${agoText(m.ts)}` : ''}</span>${m.text}
           </div>`
         )
         .join('')
