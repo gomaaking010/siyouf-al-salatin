@@ -1554,6 +1554,8 @@ function getState(db, accountId) {
           requireText: need
             ? `${(RESEARCH_TREES[need.key] || {}).name || need.key} مستوى ${need.level}`
             : null,
+          requireName: need ? (RESEARCH_TREES[need.key] || {}).name || need.key : null,
+          requireLevel: need ? need.level : null,
           requireProgress: need ? levels[need.key] || 0 : null,
         };
       });
@@ -1588,6 +1590,7 @@ function getState(db, accountId) {
       towerLevel: levels.tower || 1,
       hospitalLevel: levels.hospital || 1,
       traps: city.traps || 0,
+      trapMax: CONFIG.economy.defense.trapMax,
       trapPower: CONFIG.economy.defense.trapPower,
       hospitalHealPercent: Math.round(healSharePercent(levels) * 100),
       wallBonusPercent: Math.round(CONFIG.economy.defense.wallBonusPerLevel * ((levels.wall || 1) - 1) * 100),
