@@ -1830,7 +1830,7 @@ function showTour(force) {
   modal.innerHTML = `
     <div class="modal-card tour-card">
       <h2 class="modal-title">أهلاً يا سلطان</h2>
-      <p class="modal-sub">أربع خطوات وتبقى عندك مملكة</p>
+      <p class="modal-sub">أربع خطوات تعرّفك على اللعبة</p>
       <ol class="tour-steps">
         <li><b>ابنِ ورقّي</b><span>دوس على أي مبنى في المدينة ورقّيه. القلعة بتفتح مباني ومستويات أعلى.</span></li>
         <li><b>درّب جيشك</b><span>من الثكنة درّب مشاة ورماة وفرسان. كل ما الجيش يكبر، الغنيمة تكبر.</span></li>
