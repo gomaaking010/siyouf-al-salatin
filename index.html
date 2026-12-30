@@ -1,0 +1,187 @@
+<!doctype html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#14100b">
+<title>سيوف السلاطين</title>
+<meta name="description" content="لعبة حربية عربية: ابنِ مملكتك، جنّد جيشك، واحتل الحقول.">
+<link rel="manifest" href="/manifest.json">
+<link rel="apple-touch-icon" href="/art/icon-180.png">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="سيوف السلاطين">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<link rel="stylesheet" href="/theme.css">
+</head>
+<body>
+
+<svg class="sprite" aria-hidden="true">
+  <symbol id="icon-castle" viewBox="0 0 24 24">
+    <path d="M4 21V10h3V7h3v3h4V7h3v3h3v11z"/>
+    <path d="M10 21v-5h4v5"/>
+  </symbol>
+  <symbol id="icon-farm" viewBox="0 0 24 24">
+    <path d="M12 21v-9"/>
+    <path d="M12 13c-3 0-4.2-2-4.2-4.2 2.7 0 4.2 1.6 4.2 4.2z"/>
+    <path d="M12 13c3 0 4.2-2 4.2-4.2-2.7 0-4.2 1.6-4.2 4.2z"/>
+    <path d="M7 21h10"/>
+  </symbol>
+  <symbol id="icon-mine" viewBox="0 0 24 24">
+    <path d="M4 20l9-9"/>
+    <path d="M7.5 8.5c3-2.6 7.5-2.4 9.8.6"/>
+    <path d="M13 6l-1.5 3M17 7.5l-2 2.2"/>
+  </symbol>
+  <symbol id="icon-sawmill" viewBox="0 0 24 24">
+    <circle cx="8.5" cy="12" r="4"/>
+    <circle cx="8.5" cy="12" r="1.4"/>
+    <path d="M8.5 8H16a4 4 0 010 8H8.5"/>
+  </symbol>
+  <symbol id="icon-barracks" viewBox="0 0 24 24">
+    <path d="M12 4l8 17H4z"/>
+    <path d="M12 13l2.6 8H9.4z"/>
+  </symbol>
+  <symbol id="icon-warehouse" viewBox="0 0 24 24">
+    <path d="M3 10l9-6 9 6v11H3z"/>
+    <path d="M8 21v-7h8v7"/>
+  </symbol>
+  <symbol id="icon-gold" viewBox="0 0 24 24">
+    <circle cx="12" cy="12" r="7.2"/>
+    <circle cx="12" cy="12" r="3.2"/>
+  </symbol>
+  <symbol id="icon-food" viewBox="0 0 24 24">
+    <path d="M12 21V9"/>
+    <path d="M12 10c-2.6 0-3.8-1.8-3.8-4 2.5 0 3.8 1.5 3.8 4z"/>
+    <path d="M12 10c2.6 0 3.8-1.8 3.8-4-2.5 0-3.8 1.5-3.8 4z"/>
+    <path d="M12 16c-2.6 0-3.8-1.8-3.8-4 2.5 0 3.8 1.5 3.8 4z"/>
+    <path d="M12 16c2.6 0 3.8-1.8 3.8-4-2.5 0-3.8 1.5-3.8 4z"/>
+  </symbol>
+  <symbol id="icon-wood" viewBox="0 0 24 24">
+    <path d="M4 15h16v4H4z"/>
+    <path d="M6 10h13v4H6z"/>
+    <path d="M8 15v4M16 10v4"/>
+  </symbol>
+  <symbol id="icon-iron" viewBox="0 0 24 24">
+    <path d="M4 15h16l-2 5H6z"/>
+    <path d="M7.5 15l2-4h5l2 4"/>
+  </symbol>
+  <symbol id="icon-silver" viewBox="0 0 24 24">
+    <circle cx="9" cy="15" r="4"/>
+    <circle cx="15" cy="9.5" r="4"/>
+  </symbol>
+  <symbol id="icon-foundry" viewBox="0 0 24 24">
+    <path d="M12 3c3 4 5.5 5.5 5.5 9.5a5.5 5.5 0 01-11 0C6.5 10 8 8.5 9 6.5"/>
+    <path d="M12 21v-3"/>
+  </symbol>
+  <symbol id="icon-mint" viewBox="0 0 24 24">
+    <circle cx="12" cy="12" r="7.2"/>
+    <path d="M12 8v8M9 12h6"/>
+  </symbol>
+  <symbol id="icon-gem" viewBox="0 0 24 24">
+    <path d="M12 3.5l6.5 5.5-6.5 11.5L5.5 9z"/>
+    <path d="M5.5 9h13"/>
+  </symbol>
+  <symbol id="icon-sword" viewBox="0 0 24 24">
+    <path d="M12 2.5l2.2 4.2v5.3H9.8V6.7z"/>
+    <path d="M7.5 12h9"/>
+    <path d="M12 12v5"/>
+    <path d="M9.8 19.5h4.4"/>
+  </symbol>
+  <symbol id="icon-infantry" viewBox="0 0 24 24">
+    <path d="M12 3l7 2.5v6c0 4.2-3 7.4-7 9.5-4-2.1-7-5.3-7-9.5v-6z"/>
+    <path d="M12 8.5v6"/>
+  </symbol>
+  <symbol id="icon-archer" viewBox="0 0 24 24">
+    <path d="M5 19a14 14 0 0114-14"/>
+    <path d="M5 19L19 5"/>
+    <path d="M14 5h5v5"/>
+  </symbol>
+  <symbol id="icon-cavalry" viewBox="0 0 24 24">
+    <path d="M7 21v-7a5 5 0 0110 0v7"/>
+    <path d="M5 21h4M15 21h4"/>
+  </symbol>
+  <symbol id="icon-map" viewBox="0 0 24 24">
+    <path d="M3 6l6-2 6 2 6-2v14l-6 2-6-2-6 2z"/>
+    <path d="M9 4v14M15 6v14"/>
+  </symbol>
+  <symbol id="icon-alliance" viewBox="0 0 24 24">
+    <circle cx="9" cy="9" r="3"/>
+    <circle cx="16.5" cy="10" r="2.3"/>
+    <path d="M3.5 20c0-3 2.5-5 5.5-5s5.5 2 5.5 5"/>
+    <path d="M15 20c0-2 1-3.4 3-3.4"/>
+  </symbol>
+  <symbol id="icon-shield" viewBox="0 0 24 24">
+    <path d="M12 3l7 3v6c0 4-3 7-7 9-4-2-7-5-7-9V6z"/>
+    <path d="M9 12l2 2 4-4"/>
+  </symbol>
+  <symbol id="icon-flag" viewBox="0 0 24 24">
+    <path d="M6 21V4"/>
+    <path d="M6 5h11l-2 3.5L17 12H6z"/>
+  </symbol>
+  <symbol id="icon-scroll" viewBox="0 0 24 24">
+    <path d="M6 4h12v16H6z"/>
+    <path d="M9 8h6M9 12h6M9 16h4"/>
+  </symbol>
+</svg>
+
+<div class="phone">
+  <header class="topbar">
+    <div class="brand">
+      <span class="brand-mark"><svg class="ic"><use href="#icon-castle"/></svg></span>
+      <div class="brand-text">
+        <h1>سيوف السلاطين</h1>
+        <p id="city-name">—</p>
+      </div>
+    </div>
+    <button class="help-btn" id="help-btn" type="button" aria-label="دليل اللعبة">؟</button>
+    <button class="wallet" id="wallet-btn" type="button" aria-label="شحن الرصيد">
+      <svg class="ic"><use href="#icon-gem"/></svg>
+      <span id="wallet-amount">0</span>
+      <span class="wallet-plus">+</span>
+      <span class="wallet-dot" id="wallet-dot" hidden></span>
+    </button>
+  </header>
+
+  <section class="resources" id="resources"></section>
+
+  <main id="screen"></main>
+
+  <nav class="tabs" id="tabs">
+    <button class="tab active" data-screen="city"><svg class="ic"><use href="#icon-castle"/></svg><span>المدينة</span></button>
+    <button class="tab" data-screen="army"><svg class="ic"><use href="#icon-barracks"/></svg><span>الثكنة</span></button>
+    <button class="tab" data-screen="map"><svg class="ic"><use href="#icon-map"/></svg><span>الخريطة</span></button>
+    <button class="tab" data-screen="battle"><svg class="ic"><use href="#icon-sword"/></svg><span>المعارك</span></button>
+    <button class="tab" data-screen="alliance"><svg class="ic"><use href="#icon-alliance"/></svg><span>التحالف</span></button>
+    <button class="tab" data-screen="reports"><svg class="ic"><use href="#icon-scroll"/></svg><span>التقارير</span></button>
+    <button class="tab" data-screen="more"><svg class="ic"><use href="#icon-gem"/></svg><span>المزيد</span></button>
+  </nav>
+</div>
+
+<div id="modal" class="modal hidden"></div>
+<div id="boot-error" class="onboarding hidden">
+  <div class="onboarding-card">
+    <div class="onboarding-mark"><svg class="ic"><use href="#icon-castle"/></svg></div>
+    <h2>السيرفر مش بيرد</h2>
+    <p>مملكتك في أمان. السيرفر ساعات بينام وبيصحى على مهله، خد ثانية وجرّب تاني.</p>
+    <button class="btn primary wide" id="boot-retry">جرّب تاني</button>
+    <p class="fine" id="boot-error-msg"></p>
+  </div>
+</div>
+
+<div id="toast" class="toast"></div>
+
+<div id="onboarding" class="onboarding hidden">
+  <div class="onboarding-card">
+    <div class="onboarding-mark"><svg class="ic"><use href="#icon-castle"/></svg></div>
+    <h2>سيوف السلاطين</h2>
+    <p>لعبة استراتيجية عربية. ابدأ بمملكة صغيرة، ابني، جنّد، واخرج على قطّاع الطرق.</p>
+    <label for="name-input">اسم المملكة</label>
+    <input id="name-input" type="text" maxlength="24" placeholder="مثال: إمارة النخيل" autocomplete="off">
+    <button class="btn primary wide" id="start-btn">ابدأ اللعب</button>
+    <p class="fine">النموذج الأولي — الأرقام كلها على سيرفرنا.</p>
+  </div>
+</div>
+
+<script src="/main.js"></script>
+</body>
+</html>
