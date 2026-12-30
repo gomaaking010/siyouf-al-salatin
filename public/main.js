@@ -499,7 +499,7 @@ function renderResources() {
         <svg class="ic"><use href="#${RES_ICONS[key]}"/></svg>
         <div class="res-meta">
           <span class="res-value" data-res-key="${key}">${compact(value)}</span>
-          <span class="res-rate">${full ? 'المخزن مليان' : `+${compact(state.city.rates[key])}/س`}</span>
+          <span class="res-rate">${full ? 'المخزن مليان' : `<bdi dir="ltr">+${compact(state.city.rates[key])}</bdi>/س`}</span>
         </div>
       </div>`;
     })
@@ -820,12 +820,12 @@ function renderCity() {
       <button class="def-chip" data-open="wall">
         <svg class="ic"><use href="#icon-shield"/></svg>
         <span>السور <b>${def.wallLevel || 1}</b></span>
-        <i>${def.wallBonusPercent > 0 ? `<bdi dir="ltr">+${def.wallBonusPercent}%</bdi> دفاع` : 'زوّده · +6% دفاع'}</i>
+        <i>${def.wallBonusPercent > 0 ? `<bdi dir="ltr">+${def.wallBonusPercent}%</bdi> دفاع` : 'زوّده · <bdi dir="ltr">+6%</bdi> دفاع'}</i>
       </button>
       <button class="def-chip" data-open="tower">
         <svg class="ic"><use href="#icon-flag"/></svg>
         <span>الأبراج <b>${def.towerLevel || 1}</b></span>
-        <i>${def.towerPower > 0 ? `<bdi dir="ltr">+${nf(def.towerPower)}</bdi> قوة` : 'زوّده · +4% دفاع'}</i>
+        <i>${def.towerPower > 0 ? `<bdi dir="ltr">+${nf(def.towerPower)}</bdi> قوة` : 'زوّده · <bdi dir="ltr">+4%</bdi> دفاع'}</i>
       </button>
       <button class="def-chip traps" data-traps="10">
         <svg class="ic"><use href="#icon-sword"/></svg>
@@ -952,7 +952,7 @@ function openBuildingSheet(key) {
   if (!b) return;
   const prodLine = b.produces
     ? Object.entries(b.produces)
-        .map(([res, value]) => `<span class="build-prod"><svg class="ic"><use href="#${RES_ICONS[res]}"/></svg>+${nf(value)} ${RES_LABELS[res]}/س</span>`)
+        .map(([res, value]) => `<span class="build-prod"><svg class="ic"><use href="#${RES_ICONS[res]}"/></svg><bdi dir="ltr">+${nf(value)}</bdi> ${RES_LABELS[res]}/س</span>`)
         .join(' ')
     : b.desc;
   const canBuild = !b.maxed && !b.locked && !b.busy && canAfford(b.nextCost);
@@ -1985,12 +1985,12 @@ function renderMore() {
         <div class="def-tile"><img src="/art/def-trap.jpg" alt="فخاخ" loading="lazy" decoding="async"><span>${nf(defense.traps)} فخ</span></div>
       </div>
       <div class="stats" style="margin-bottom:8px">
-        <span>دفاع السور +${defense.wallBonusPercent}%</span>
-        <span>قوة الأبراج +${nf(defense.towerPower)}</span>
+        <span>دفاع السور <bdi dir="ltr">+${defense.wallBonusPercent}%</bdi></span>
+        <span>قوة الأبراج <bdi dir="ltr">+${nf(defense.towerPower)}</bdi></span>
         <span>فخاخ ${nf(defense.traps)}</span>
       </div>
       <div class="stats" style="margin-bottom:10px">
-        <span>المستشفى مستوى ${defense.hospitalLevel} · بيعالج ${defense.hospitalHealPercent}% من الخسائر</span>
+        <span>المستشفى مستوى ${defense.hospitalLevel} · بيعالج <bdi dir="ltr">${defense.hospitalHealPercent}%</bdi> من الخسائر</span>
       </div>
       <div class="train-row">
         <button class="btn ghost small" data-traps="10">اصنع 10 فخاخ</button>
@@ -2267,9 +2267,9 @@ function openTopup() {
       <div class="pack-card ${selected && selected.key === pack.key ? 'selected' : ''}" data-pack="${pack.key}">
         <div>
           <div class="pack-name">${pack.label}</div>
-          <div class="pack-price">${pack.priceLabel}</div>
+          <div class="pack-price">تاخد <bdi dir="ltr">${nf(pack.dollars)}</bdi> دولار</div>
         </div>
-        <div class="pack-dollars">${nf(pack.dollars)} دولار</div>
+        <div class="pack-dollars">${pack.priceLabel}</div>
       </div>`
         )
         .join('')
@@ -2727,7 +2727,7 @@ async function doHunt() {
           <span class="raid-detail">أغلبه ${t.profileName} · أفضلية ليك: ${t.advantage}</span>
         </div>
         <div class="hunt-side">
-          <span class="pill ${t.chance >= 70 ? 'win' : t.chance >= 55 ? 'easy' : 'hard'}">فرصة ${t.chance}%</span>
+          <span class="pill ${t.chance >= 70 ? 'win' : t.chance >= 55 ? 'easy' : 'hard'}">فرصة <bdi dir="ltr">${t.chance}%</bdi></span>
           <button class="btn primary small" data-attack="${t.id}">اهجم</button>
         </div>
       </div>`;
@@ -2736,7 +2736,7 @@ async function doHunt() {
     modal.innerHTML = `
       <div class="modal-card hunt-modal">
         <h2 class="modal-title">صيد الأهداف</h2>
-        <p class="modal-sub">أهداف فرصتك فيها 55% أو أكتر، مرتّبة بأكبر غنيمة.</p>
+        <p class="modal-sub">أهداف فرصتك فيها <bdi dir="ltr">55%</bdi> أو أكتر، مرتّبة بأكبر غنيمة.</p>
         ${picks.length ? picks.map(row).join('') : '<div class="empty" style="padding:10px">مفيش هدف مضمون بقوتك الحالية. جنّد أكتر أو رقّي الثكنة.</div>'}
         ${fallback.length ? `<p class="modal-sub" style="margin-top:10px">مخاطرة أعلى:</p>${fallback.map(row).join('')}` : ''}
         <button class="btn ghost wide" id="close-modal" style="margin-top:12px">إغلاق</button>
@@ -2766,7 +2766,7 @@ function showAttackPreview(p) {
   const modal = $('#modal');
   const chance = p.chance;
   const chanceCls = chance >= 80 ? 'win' : chance >= 45 ? 'medium' : 'hard';
-  const chanceText = chance >= 100 ? 'مضمونة' : chance <= 0 ? 'مستحيلة دلوقتي' : `${chance}%`;
+  const chanceText = chance >= 100 ? 'مضمونة' : chance <= 0 ? 'مستحيلة دلوقتي' : `<bdi dir="ltr">${chance}%</bdi>`;
   const loot = Object.entries(p.loot || {})
     .map(([res, amount]) => `<span><svg class="ic"><use href="#${RES_ICONS[res]}"/></svg><bdi dir="ltr">${nf(amount)}</bdi> ${RES_LABELS[res]}</span>`)
     .join('، ');
@@ -2793,7 +2793,7 @@ function showAttackPreview(p) {
         <div class="vs-cell">
           <span class="vs-label">دفاعهم</span>
           <span class="vs-value"><bdi dir="ltr">${nf(p.target.power)}</bdi></span>
-          <span class="vs-sub">${p.target.profile || ''}</span>
+          <span class="vs-sub">${RES_UNIT_NAMES[p.target.profile] || p.target.profile || ''}</span>
         </div>
       </div>
       <p class="sheet-meta">${advice}</p>
