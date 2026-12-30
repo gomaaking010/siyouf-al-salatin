@@ -1216,6 +1216,7 @@ function renderArmy() {
       <button class="btn primary wide" data-recruit="1" ${(state.city.silver || 0) < rec.cost ? 'disabled' : ''} style="margin-top:10px">
         ${(state.city.silver || 0) < rec.cost ? `محتاج <bdi dir="ltr">${nf(rec.cost)}</bdi> فضة` : 'اسحب بطل'}
       </button>
+      ${(state.city.silver || 0) < rec.cost ? '<p class="fine" style="margin:8px 0 0">الفضة بتيجي من غنائم المعارك ومن المخزن — اهجم على معسكر وهتلاقيها في التقرير.</p>' : ''}
     </div>`
     : '';
 
@@ -2378,7 +2379,7 @@ function openTopup() {
       <div class="sheet-handle"></div>
       <h2 class="modal-title">شحن الرصيد</h2>
       <p class="modal-sub">الشحن بيتم عن طريق صاحب اللعبة. كلّمه على واتساب وهو هيضيف الرصيد لحسابك من لوحة الإدارة.</p>
-      <div class="account-line">رقم حسابك <b dir="ltr">${state.account.id}</b></div>
+      <div class="account-line">رقم حسابك (ابعته مع الطلب عشان يلاقيك) <b dir="ltr">${state.account.id}</b></div>
       ${packsHtml}
       ${selected ? `<p class="fine" style="margin:0 0 10px">الباقة فيها ${nf(selected.dollars)} دولار + هدية: ${Object.entries(selected.bonus).map(([res, amount]) => `${nf(amount)} ${RES_LABELS[res] || res}`).join('، ')}</p>` : ''}
       <a class="btn primary wide" href="${waLink}" target="_blank" rel="noopener">
