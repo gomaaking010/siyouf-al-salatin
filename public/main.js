@@ -2185,7 +2185,7 @@ function renderMore() {
       </div>
       <div class="tree-bar"><span style="width:${Math.round((tree.level / cap) * 100)}%"></span></div>
       ${locked
-        ? `<span class="build-lvl" style="display:block;margin-top:8px">مقفول · محتاج «${tree.requireName || tree.requireText}» مستوى <bdi dir="ltr">${tree.requireLevel || '-'}</bdi> · عندك <bdi dir="ltr">${tree.requireProgress}</bdi></span>`
+        ? `<span class="build-lvl" style="display:block;margin-top:8px">مقفول · محتاج «${tree.requireName || tree.requireText}» مستوى <bdi dir="ltr">${tree.requireLevel || '-'}</bdi> · مستواك <bdi dir="ltr">${tree.requireProgress}</bdi></span>`
         : maxed
         ? `<div class="cost-line" style="margin-top:8px"><span>وصلت لأقصى مستوى في الفرع ده</span></div>
       <button class="btn ghost wide" style="margin-top:8px" disabled>مكتمل</button>`
