@@ -396,6 +396,38 @@ function keepLink() {
   return token ? base + '?t=' + token : base;
 }
 
+function inviteLink() {
+  return location.origin + '/';
+}
+
+async function copyInviteLink() {
+  const link = inviteLink();
+  let ok = false;
+  try {
+    await navigator.clipboard.writeText(link);
+    ok = true;
+  } catch (err) {
+    ok = false;
+  }
+  if (!ok) {
+    try {
+      const ta = document.createElement('textarea');
+      ta.value = link;
+      ta.setAttribute('readonly', '');
+      ta.style.position = 'fixed';
+      ta.style.top = '-100px';
+      document.body.appendChild(ta);
+      ta.select();
+      ok = document.execCommand('copy');
+      ta.remove();
+    } catch (err) {
+      ok = false;
+    }
+  }
+  if (ok) toast('اتنسخ — ابعته لصاحبك وهو يبدأ مملكته.');
+  else toast('النسخ مش متاح في المتصفح ده — الرابط: ' + link, true);
+}
+
 async function copyKeepLink() {
   const link = keepLink();
   let ok = false;
@@ -2291,6 +2323,11 @@ function renderMore() {
         <p class="about-text">مملكتك متخزنة في المتصفح بس. لو مسحت بيانات المتصفح أو غيّرت الموبايل، مش هترجع لوحدها — احفظ رابط الدخول ده في الملاحظات.</p>
         <div class="keep-link">${keepLink()}</div>
         <button class="btn ghost wide" id="keep-btn" style="margin-top:8px">انسخ رابط الدخول</button>
+        <div class="keep-invite">
+          <div class="keep-head">ادعُ صاحبك</div>
+          <p class="about-text">رابط الدعوة بيفتح اللعبة من غير حسابك — صاحبك يبدأ مملكته ويبقى جارك على الخريطة.</p>
+          <button class="btn ghost wide" id="invite-btn" style="margin-top:8px">انسخ رابط الدعوة</button>
+        </div>
       </div>
     </div>`
     : '';
@@ -3621,6 +3658,10 @@ document.addEventListener('click', (event) => {
   }
   if (event.target.closest('#keep-btn')) {
     copyKeepLink();
+    return;
+  }
+  if (event.target.closest('#invite-btn')) {
+    copyInviteLink();
     return;
   }
   if (event.target.closest('#guide-full')) {
