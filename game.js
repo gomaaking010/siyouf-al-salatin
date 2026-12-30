@@ -11,7 +11,7 @@ const RESOURCE_LABELS = { gold: 'ذهب', food: 'طعام', wood: 'خشب', iron
 const BUILDINGS = {
   castle: {
     name: 'القلعة',
-    desc: 'قلب المدينة. كل مستوى يرفع إنتاج كل المباني 6٪، ومستوى القلعة هو سقف باقي المباني.',
+    desc: 'قلب المدينة. كل مستوى يرفع إنتاج كل المباني 6%، ومستوى القلعة هو سقف باقي المباني.',
     maxLevel: 12,
     baseCost: { gold: 500, food: 350, wood: 300 },
     baseTime: 40,
@@ -59,7 +59,7 @@ const BUILDINGS = {
   },
   barracks: {
     name: 'الثكنة',
-    desc: 'كل مستوى يسرّع تدريب الجنود 8٪.',
+    desc: 'كل مستوى يسرّع تدريب الجنود 8%.',
     maxLevel: 12,
     baseCost: { gold: 350, food: 250, wood: 200 },
     baseTime: 35,
@@ -67,7 +67,7 @@ const BUILDINGS = {
   },
   wall: {
     name: 'السور',
-    desc: 'دفاع مدينتك ضد الغارات +6٪ لكل مستوى.',
+    desc: 'دفاع مدينتك ضد الغارات +6% لكل مستوى.',
     maxLevel: 12,
     baseCost: { gold: 400, wood: 300 },
     baseTime: 40,
@@ -75,7 +75,7 @@ const BUILDINGS = {
   },
   tower: {
     name: 'الأبراج',
-    desc: 'أبراج مراقبة بتضرب المهاجمين: +4٪ قوة دفاع لكل مستوى.',
+    desc: 'أبراج مراقبة بتضرب المهاجمين: +4% قوة دفاع لكل مستوى.',
     maxLevel: 12,
     baseCost: { gold: 450, wood: 350 },
     baseTime: 45,
@@ -83,7 +83,7 @@ const BUILDINGS = {
   },
   hospital: {
     name: 'المستشفى',
-    desc: 'بيعالج نسبة من خسائرك بعد كل معركة (6٪ لكل مستوى).',
+    desc: 'بيعالج نسبة من خسائرك بعد كل معركة (6% لكل مستوى).',
     maxLevel: 12,
     baseCost: { gold: 350, food: 300 },
     baseTime: 35,
@@ -133,11 +133,11 @@ const HERO_DEFS = {
     rarity: 'SSS',
     unit: 'cavalry',
     bonus: 0.25,
-    desc: 'بطل فرسان أسطوري: +25٪ هجوم للفرسان.',
+    desc: 'بطل فرسان أسطوري: +25% هجوم للفرسان.',
     story: 'ابن قبيلة من البادية، ربط خيله الأول وهو عنده سبع سنين. بيقولوا إنه بيسبق الريح في الوادي.',
     skills: [
-      { level: 3, name: 'اندفاع', desc: '+2٪ هجوم للفرسان لكل مستوى', effect: 'attack', perLevel: 0.02 },
-      { level: 6, name: 'حصان طليق', desc: '-3٪ خسائر لكل مستوى', effect: 'loss', perLevel: 0.03 },
+      { level: 3, name: 'اندفاع', desc: '+2% هجوم للفرسان لكل مستوى', effect: 'attack', perLevel: 0.02 },
+      { level: 6, name: 'حصان طليق', desc: '-3% خسائر لكل مستوى', effect: 'loss', perLevel: 0.03 },
     ],
   },
   hero_scout_a: {
@@ -145,20 +145,20 @@ const HERO_DEFS = {
     rarity: 'A',
     unit: 'archer',
     bonus: 0.1,
-    desc: 'كشّاف سريع: +10٪ هجوم للرماة.',
+    desc: 'كشّاف سريع: +10% هجوم للرماة.',
     story: 'دليل قوافل عرف دروب الرمل واحد واحد، ومحدش شاف وشه مرتين.',
-    skills: [{ level: 4, name: 'رصد', desc: '+1٪ هجوم لكل مستوى (عين على الهدف)', effect: 'attack', perLevel: 0.01 }],
+    skills: [{ level: 4, name: 'رصد', desc: '+1% هجوم لكل مستوى (عين على الهدف)', effect: 'attack', perLevel: 0.01 }],
   },
   hero_spear_s: {
     name: 'رمح الواحة',
     rarity: 'S',
     unit: 'infantry',
     bonus: 0.15,
-    desc: 'حارس واحة: +15٪ هجوم للمشاة.',
+    desc: 'حارس واحة: +15% هجوم للمشاة.',
     story: 'شبّ في واحة صغيرة واتعلّم يحمي البئر قبل ما يتعلّم يكتب. رمحه أطول من أي حد في القافلة.',
     skills: [
-      { level: 3, name: 'سور الرماح', desc: '+2٪ دفاع المدينة لكل مستوى', effect: 'defense', perLevel: 0.02 },
-      { level: 6, name: 'طعنة للأمام', desc: '+2٪ هجوم لكل مستوى', effect: 'attack', perLevel: 0.02 },
+      { level: 3, name: 'سور الرماح', desc: '+2% دفاع المدينة لكل مستوى', effect: 'defense', perLevel: 0.02 },
+      { level: 6, name: 'طعنة للأمام', desc: '+2% هجوم لكل مستوى', effect: 'attack', perLevel: 0.02 },
     ],
   },
   hero_rider_ss: {
@@ -166,11 +166,11 @@ const HERO_DEFS = {
     rarity: 'SS',
     unit: 'cavalry',
     bonus: 0.2,
-    desc: 'فارس سهول: +20٪ هجوم للفرسان.',
+    desc: 'فارس سهول: +20% هجوم للفرسان.',
     story: 'بيربي خيول الحرب من وهو صغير، وبيقولوا إنه بينام واقف زي حصانه.',
     skills: [
-      { level: 3, name: 'هجوم خاطف', desc: '+3٪ هجوم لكل مستوى', effect: 'attack', perLevel: 0.03 },
-      { level: 6, name: 'خفة', desc: '-2٪ خسائر لكل مستوى', effect: 'loss', perLevel: 0.02 },
+      { level: 3, name: 'هجوم خاطف', desc: '+3% هجوم لكل مستوى', effect: 'attack', perLevel: 0.03 },
+      { level: 6, name: 'خفة', desc: '-2% خسائر لكل مستوى', effect: 'loss', perLevel: 0.02 },
     ],
   },
   hero_watcher_ss: {
@@ -178,11 +178,11 @@ const HERO_DEFS = {
     rarity: 'SS',
     unit: 'archer',
     bonus: 0.2,
-    desc: 'رامي الأسوار: +20٪ هجوم للرماة.',
+    desc: 'رامي الأسوار: +20% هجوم للرماة.',
     story: 'قعد على سور المدينة سبع سنين، عينه ما نامتش ليلة واحدة.',
     skills: [
-      { level: 3, name: 'عين السور', desc: '+2٪ هجوم للرماة لكل مستوى', effect: 'attack', perLevel: 0.02 },
-      { level: 6, name: 'حصن حجري', desc: '+2٪ دفاع المدينة لكل مستوى', effect: 'defense', perLevel: 0.02 },
+      { level: 3, name: 'عين السور', desc: '+2% هجوم للرماة لكل مستوى', effect: 'attack', perLevel: 0.02 },
+      { level: 6, name: 'حصن حجري', desc: '+2% دفاع المدينة لكل مستوى', effect: 'defense', perLevel: 0.02 },
     ],
   },
   hero_guard_a: {
@@ -190,21 +190,21 @@ const HERO_DEFS = {
     rarity: 'A',
     unit: 'infantry',
     bonus: 0.1,
-    desc: 'حامي المدينة: +10٪ هجوم للمشاة.',
+    desc: 'حامي المدينة: +10% هجوم للمشاة.',
     story: 'وقف على بوابة المدينة عشرين سنة، ومحدش عدّاها وهو صاحي.',
-    skills: [{ level: 4, name: 'صمود', desc: '+2٪ دفاع المدينة لكل مستوى', effect: 'defense', perLevel: 0.02 }],
+    skills: [{ level: 4, name: 'صمود', desc: '+2% دفاع المدينة لكل مستوى', effect: 'defense', perLevel: 0.02 }],
   },
   hero_archer_sss: {
     name: 'قوس الفجر',
     rarity: 'SSS',
     unit: 'archer',
     bonus: 0.25,
-    desc: 'بطل رماية أسطوري: +25٪ هجوم للرماة.',
+    desc: 'بطل رماية أسطوري: +25% هجوم للرماة.',
     story: 'رامي من واحة صغيرة، أول سهم ليه طاح في عين نسر وهو عنده عشر سنين. بيرمي قبل ما الشمس تطلع عشان عينه تفضل صاحية.',
     skills: [
-      { level: 3, name: 'عين الصقر', desc: '+2٪ هجوم للرماة لكل مستوى', effect: 'attack', perLevel: 0.02 },
-      { level: 6, name: 'وابل السهام', desc: '+3٪ هجوم لكل مستوى', effect: 'attack', perLevel: 0.03 },
-      { level: 9, name: 'قوس الفجر', desc: '+3٪ هجوم إضافي لكل مستوى', effect: 'attack', perLevel: 0.03 },
+      { level: 3, name: 'عين الصقر', desc: '+2% هجوم للرماة لكل مستوى', effect: 'attack', perLevel: 0.02 },
+      { level: 6, name: 'وابل السهام', desc: '+3% هجوم لكل مستوى', effect: 'attack', perLevel: 0.03 },
+      { level: 9, name: 'قوس الفجر', desc: '+3% هجوم إضافي لكل مستوى', effect: 'attack', perLevel: 0.03 },
     ],
   },
   hero_infantry_sss: {
@@ -212,12 +212,12 @@ const HERO_DEFS = {
     rarity: 'SSS',
     unit: 'infantry',
     bonus: 0.25,
-    desc: 'بطل مشاة أسطوري: +25٪ هجوم للمشاة.',
+    desc: 'بطل مشاة أسطوري: +25% هجوم للمشاة.',
     story: 'حدّاد من حي الحصون، لبس أول درع عمله بنفسه وقاد السور في حصار دام سبع ليالي.',
     skills: [
-      { level: 3, name: 'سند', desc: '+2٪ دفاع المدينة لكل مستوى', effect: 'defense', perLevel: 0.02 },
-      { level: 6, name: 'صف نحاس', desc: '-3٪ خسائر لكل مستوى', effect: 'loss', perLevel: 0.03 },
-      { level: 9, name: 'درع الصحراء', desc: '+3٪ دفاع إضافي لكل مستوى', effect: 'defense', perLevel: 0.03 },
+      { level: 3, name: 'سند', desc: '+2% دفاع المدينة لكل مستوى', effect: 'defense', perLevel: 0.02 },
+      { level: 6, name: 'صف نحاس', desc: '-3% خسائر لكل مستوى', effect: 'loss', perLevel: 0.03 },
+      { level: 9, name: 'درع الصحراء', desc: '+3% دفاع إضافي لكل مستوى', effect: 'defense', perLevel: 0.03 },
     ],
   },
 };
@@ -1980,13 +1980,13 @@ function buildingGain(key, level, levels) {
     }
   }
   if (key === 'castle') {
-    out.push('إنتاج كل المباني +6٪');
+    out.push('إنتاج كل المباني +6%');
     out.push(`سقف المباني يوصل ${level + 1}`);
   }
-  if (key === 'barracks') out.push(`تدريب أسرع ${Math.round((0.08 / (1 + 0.08 * (level - 1))) * 100)}٪`);
-  if (key === 'wall') out.push('قوة الدفاع +6٪');
-  if (key === 'tower') out.push('قوة الدفاع +4٪');
-  if (key === 'hospital') out.push('علاج +6٪ من الخسائر');
+  if (key === 'barracks') out.push(`تدريب أسرع ${Math.round((0.08 / (1 + 0.08 * (level - 1))) * 100)}%`);
+  if (key === 'wall') out.push('قوة الدفاع +6%');
+  if (key === 'tower') out.push('قوة الدفاع +4%');
+  if (key === 'hospital') out.push('علاج +6% من الخسائر');
   if (key === 'warehouse') {
     const now = capacityFor({ ...levels, warehouse: level });
     const next = capacityFor({ ...levels, warehouse: level + 1 });

@@ -109,13 +109,13 @@ const ECONOMY = {
     costFactor: 1.55,
     maxLevel: 10,
     trees: {
-      economy: { name: 'الاقتصاد', desc: 'إنتاج الموارد +5٪ لكل مستوى.', perLevel: 0.05, effect: 'production', icon: 'icon-gold' },
-      military: { name: 'التسليح', desc: 'قوة الهجوم +5٪ لكل مستوى.', perLevel: 0.05, effect: 'attack', icon: 'icon-sword' },
-      defense: { name: 'التحصين', desc: 'دفاع المدينة +6٪ لكل مستوى.', perLevel: 0.06, effect: 'defense', icon: 'icon-shield' },
-      logistics: { name: 'اللوجستيات', desc: 'سرعة التدريب +4٪ وسعة المخزن +8٪ لكل مستوى.', perLevel: 0.04, effect: 'logistics', icon: 'icon-warehouse' },
+      economy: { name: 'الاقتصاد', desc: 'إنتاج الموارد +5% لكل مستوى.', perLevel: 0.05, effect: 'production', icon: 'icon-gold' },
+      military: { name: 'التسليح', desc: 'قوة الهجوم +5% لكل مستوى.', perLevel: 0.05, effect: 'attack', icon: 'icon-sword' },
+      defense: { name: 'التحصين', desc: 'دفاع المدينة +6% لكل مستوى.', perLevel: 0.06, effect: 'defense', icon: 'icon-shield' },
+      logistics: { name: 'اللوجستيات', desc: 'سرعة التدريب +4% وسعة المخزن +8% لكل مستوى.', perLevel: 0.04, effect: 'logistics', icon: 'icon-warehouse' },
       masonry: {
         name: 'البناء',
-        desc: 'وقت الترقية -4٪ لكل مستوى.',
+        desc: 'وقت الترقية -4% لكل مستوى.',
         perLevel: 0.04,
         effect: 'build',
         icon: 'icon-castle',
@@ -123,7 +123,7 @@ const ECONOMY = {
       },
       plunder: {
         name: 'السلب',
-        desc: 'غنيمة المعارك +5٪ لكل مستوى.',
+        desc: 'غنيمة المعارك +5% لكل مستوى.',
         perLevel: 0.05,
         effect: 'loot',
         icon: 'icon-gem',
@@ -131,7 +131,7 @@ const ECONOMY = {
       },
       drill: {
         name: 'التدريب المكثف',
-        desc: 'سرعة التدريب +5٪ لكل مستوى.',
+        desc: 'سرعة التدريب +5% لكل مستوى.',
         perLevel: 0.05,
         effect: 'drill',
         icon: 'icon-infantry',
@@ -139,7 +139,7 @@ const ECONOMY = {
       },
       granary: {
         name: 'الصوامع',
-        desc: 'سعة المخزن +10٪ لكل مستوى.',
+        desc: 'سعة المخزن +10% لكل مستوى.',
         perLevel: 0.1,
         effect: 'storage',
         icon: 'icon-warehouse',
@@ -147,7 +147,7 @@ const ECONOMY = {
       },
       siege: {
         name: 'الحصار',
-        desc: 'قوة الهجوم +4٪ لكل مستوى.',
+        desc: 'قوة الهجوم +4% لكل مستوى.',
         perLevel: 0.04,
         effect: 'attack',
         icon: 'icon-sword',
@@ -155,7 +155,7 @@ const ECONOMY = {
       },
       ramparts: {
         name: 'الأسوار',
-        desc: 'دفاع المدينة +5٪ لكل مستوى.',
+        desc: 'دفاع المدينة +5% لكل مستوى.',
         perLevel: 0.05,
         effect: 'defense',
         icon: 'icon-shield',
@@ -250,7 +250,7 @@ const EVENTS = [
   {
     key: 'loot',
     title: 'يوم الغنائم',
-    desc: 'غنيمة المعارك +50٪ النهارده.',
+    desc: 'غنيمة المعارك +50% النهارده.',
     effect: 'loot',
     lootMultiplier: 1.5,
     action: 'battle',
@@ -261,7 +261,7 @@ const EVENTS = [
   {
     key: 'build',
     title: 'يوم البناء',
-    desc: 'وقت ترقية المباني -35٪ النهارده.',
+    desc: 'وقت ترقية المباني -35% النهارده.',
     effect: 'build',
     buildTimeMultiplier: 0.65,
     action: 'build',
@@ -272,7 +272,7 @@ const EVENTS = [
   {
     key: 'harvest',
     title: 'يوم الحصاد',
-    desc: 'إنتاج الطعام +50٪ النهارده.',
+    desc: 'إنتاج الطعام +50% النهارده.',
     effect: 'harvest',
     productionMultipliers: { food: 1.5 },
     action: 'train',
@@ -283,7 +283,7 @@ const EVENTS = [
   {
     key: 'research',
     title: 'يوم البحث',
-    desc: 'وقت البحث -35٪ النهارده.',
+    desc: 'وقت البحث -35% النهارده.',
     effect: 'research',
     researchTimeMultiplier: 0.65,
     action: 'research',
@@ -294,7 +294,7 @@ const EVENTS = [
   {
     key: 'defense',
     title: 'يوم التحصين',
-    desc: 'دفاع مدينتك +25٪ النهارده ضد هجمات اللاعبين.',
+    desc: 'دفاع مدينتك +25% النهارده ضد هجمات اللاعبين.',
     effect: 'defense',
     defenseMultiplier: 1.25,
     action: 'build',
@@ -305,7 +305,7 @@ const EVENTS = [
   {
     key: 'market',
     title: 'يوم السوق',
-    desc: 'إنتاج الذهب والفضة +40٪ النهارده.',
+    desc: 'إنتاج الذهب والفضة +40% النهارده.',
     effect: 'harvest',
     productionMultipliers: { gold: 1.4, silver: 1.4 },
     action: 'battle',
@@ -316,7 +316,7 @@ const EVENTS = [
   {
     key: 'siege',
     title: 'يوم الحصار',
-    desc: 'وقت البناء -25٪ ووقت البحث -25٪ النهارده.',
+    desc: 'وقت البناء -25% ووقت البحث -25% النهارده.',
     effect: 'build',
     buildTimeMultiplier: 0.75,
     researchTimeMultiplier: 0.75,
@@ -328,7 +328,7 @@ const EVENTS = [
   {
     key: 'plunder',
     title: 'يوم السلب',
-    desc: 'غنيمة المعارك +75٪ النهارده.',
+    desc: 'غنيمة المعارك +75% النهارده.',
     effect: 'loot',
     lootMultiplier: 1.75,
     action: 'battle',
@@ -339,7 +339,7 @@ const EVENTS = [
   {
     key: 'train',
     title: 'يوم التدريب',
-    desc: 'وقت تدريب الجنود -35٪ النهارده.',
+    desc: 'وقت تدريب الجنود -35% النهارده.',
     effect: 'train',
     trainTimeMultiplier: 0.65,
     action: 'train',
