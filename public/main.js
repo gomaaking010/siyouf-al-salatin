@@ -394,9 +394,22 @@ function toast(message, isError) {
   const el = $('#toast');
   // لو فيه نافذة أو كارت جولة مفتوح، بنرفع التوست فوق عشان ما يغطيش الأزرار
   const modal = document.querySelector('#modal');
-  const busy = (modal && !modal.classList.contains('hidden')) || document.querySelector('.tour-card');
+  const tour = document.querySelector('.tour-card');
+  const busy = (modal && !modal.classList.contains('hidden')) || tour;
   el.textContent = message;
   el.className = 'toast show' + (isError ? ' error' : '') + (busy ? ' toast-high' : '');
+  // بنحطه فوق النافذة نفسها مش فوق شريط الموارد
+  if (busy) {
+    // النافذة ممكن تكون غطا كامل الشاشة والكارت جواها، فبنقيس الكارت نفسه
+    const card = (tour || modal).querySelector('.sheet-card, .modal-card, .tour-card') || tour || modal;
+    const box = card.getBoundingClientRect();
+    const top = Math.max(60, Math.min(box.top - 70, window.innerHeight - 150));
+    el.style.top = Math.round(top) + 'px';
+    el.style.bottom = 'auto';
+  } else {
+    el.style.top = '';
+    el.style.bottom = '';
+  }
   clearTimeout(toast._t);
   toast._t = setTimeout(() => {
     el.className = 'toast';
