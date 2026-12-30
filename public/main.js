@@ -523,7 +523,7 @@ function renderResources() {
         <svg class="ic"><use href="#${RES_ICONS[key]}"/></svg>
         <div class="res-meta">
           <span class="res-value" data-res-key="${key}">${compact(value)}</span>
-          <span class="res-rate">${full ? 'المخزن مليان' : `<bdi dir="ltr">+${compact(state.city.rates[key])}</bdi>/س`}</span>
+          <span class="res-rate">${full ? 'المخزن مليان' : `<bdi dir="ltr">+${compact(state.city.rates[key])}/ساعة</bdi>`}</span>
         </div>
       </div>`;
     })
@@ -607,7 +607,7 @@ function renderCity() {
   const jobs = state.jobs;
   const jobsHtml = jobs.length
     ? `<div class="card" style="margin-bottom:12px">
-         <div class="section-head" style="margin:0 0 10px"><h2>قيد التنفيذ</h2><span class="hint">${jobs.length}</span></div>
+         <div class="section-head" style="margin:0 0 10px"><h2>قيد التنفيذ</h2><span class="hint">${arCount(jobs.length, ['شغّال دلوقتي', 'اتنين شغّالين', 'شغّالين', 'شغّال'])}</span></div>
          ${jobs.map(jobBlock).join('')}
        </div>`
     : '';
@@ -854,7 +854,7 @@ function renderCity() {
       <button class="def-chip traps" data-traps="10">
         <svg class="ic"><use href="#icon-sword"/></svg>
         <span>الفخاخ <b>${nf(trapCount)}</b></span>
-        <i>${trapCount ? 'زوّد 10 فخ' : 'زوّد أول فخ'}</i>
+        <i>${trapCount ? 'زوّد 10 فخاخ' : 'زوّد أول فخ'}</i>
       </button>
     </div>`;
 
@@ -976,7 +976,7 @@ function openBuildingSheet(key) {
   if (!b) return;
   const prodLine = b.produces
     ? Object.entries(b.produces)
-        .map(([res, value]) => `<span class="build-prod"><svg class="ic"><use href="#${RES_ICONS[res]}"/></svg><bdi dir="ltr">+${nf(value)}</bdi> ${RES_LABELS[res]}/س</span>`)
+        .map(([res, value]) => `<span class="build-prod"><svg class="ic"><use href="#${RES_ICONS[res]}"/></svg><bdi dir="ltr">+${nf(value)} ${RES_LABELS[res]}/ساعة</bdi></span>`)
         .join(' ')
     : b.desc;
   const canBuild = !b.maxed && !b.locked && !b.busy && canAfford(b.nextCost);
@@ -1103,7 +1103,7 @@ function renderArmy() {
   const bestHero = heroesSorted[0] || null;
   const bestBonus = bestHero ? Math.max(1, bestHero.bonusPercent) : 1;
   const heroesHtml = heroes.length
-    ? `<div class="section-head" style="margin-top:14px"><h2>الأبطال</h2><span class="hint">${heroes.length}</span></div>
+    ? `<div class="section-head" style="margin-top:14px"><h2>الأبطال</h2><span class="hint">${arCount(heroes.length, ['بطل واحد', 'بطلين', 'أبطال', 'بطل'])}</span></div>
        ${bestHero ? `<p class="hero-best">أقوى بطل عندك: <b>${bestHero.name}</b> <span class="hb-pct" dir="ltr">+${bestHero.bonusPercent}%</span> هجوم للجيش كله</p>` : ''}
        <div class="hero-list">
          ${heroesSorted
@@ -1125,7 +1125,7 @@ function renderArmy() {
              <div class="train-row" style="margin-top:8px">
                <span class="build-lvl" style="flex:1">مستوى ${h.level} · <bdi dir="ltr">+${h.bonusPercent}%</bdi> · خبرة <bdi dir="ltr">${nf(h.xp)}</bdi> من <bdi dir="ltr">${nf(h.xpForNext)}</bdi></span>
                <button class="btn ghost small" data-hero="${h.key}">
-                 ترقية · ${compact(h.upgradeCost)} فضة
+                 ترقية · <bdi dir="ltr">${nf(h.upgradeCost)}</bdi> فضة
                </button>
              </div>
            </div>`
@@ -1142,7 +1142,7 @@ function renderArmy() {
         <div class="build-icon"><svg class="ic big"><use href="#icon-gem"/></svg></div>
         <div style="flex:1">
           <p class="build-name">صندوق الأبطال</p>
-          <span class="build-lvl">سحب بطل بـ${compact(rec.cost)} فضة · عندك <bdi dir="ltr">${rec.owned}</bdi> من <bdi dir="ltr">${rec.total}</bdi></span>
+          <span class="build-lvl">سحب بطل مقابل <bdi dir="ltr">${nf(rec.cost)}</bdi> فضة · عندك <bdi dir="ltr">${rec.owned}</bdi> من <bdi dir="ltr">${rec.total}</bdi></span>
         </div>
       </div>
       <div class="recruit-odds">
@@ -1151,7 +1151,7 @@ function renderArmy() {
           .join('')}
       </div>
       <button class="btn primary wide" data-recruit="1" ${(state.city.silver || 0) < rec.cost ? 'disabled' : ''} style="margin-top:10px">
-        ${(state.city.silver || 0) < rec.cost ? `محتاج ${compact(rec.cost)} فضة` : 'اسحب بطل'}
+        ${(state.city.silver || 0) < rec.cost ? `محتاج <bdi dir="ltr">${nf(rec.cost)}</bdi> فضة` : 'اسحب بطل'}
       </button>
     </div>`
     : '';
@@ -2495,7 +2495,7 @@ function openHeroSheet(key) {
       <span class="build-lvl" style="display:block;margin:4px 0 8px">خبرة <bdi dir="ltr">${nf(hero.xp)}</bdi> من <bdi dir="ltr">${nf(hero.xpForNext)}</bdi> · <bdi dir="ltr">+${hero.bonusPercent}%</bdi> هجوم</span>
       ${skills}
       <div class="sheet-actions">
-        <button class="btn primary wide" data-hero="${hero.key}">ترقية · ${compact(hero.upgradeCost)} فضة</button>
+        <button class="btn primary wide" data-hero="${hero.key}">ترقية · <bdi dir="ltr">${nf(hero.upgradeCost)}</bdi> فضة</button>
         <button class="btn ghost wide" id="close-sheet">إغلاق</button>
       </div>
     </div>`;
