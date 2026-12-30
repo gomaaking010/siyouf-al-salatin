@@ -1397,7 +1397,7 @@ function getState(db, accountId) {
   const defensePower = playerDefensePower(db, accountId);
   const nextRaid = nextRaidAt(db, accountId, nowMs);
   const raidLog = reports
-    .filter((r) => r.kind === 'defense' || r.kind === 'pvp' || r.targetName)
+    .filter((r) => r.kind !== 'scout' && (r.kind === 'defense' || r.kind === 'pvp' || r.targetName))
     .slice(0, 8)
     .map((r) => ({
       id: r.id,
