@@ -446,11 +446,21 @@ const server = http.createServer(async (req, res) => {
       const patterns = [
         'فحص %', 'فرسان %', 'رامي %', 'عدو %', 'لسه بيدور %',
         'إمارة النخيل%', 'إمارة البداية%', 'إمارة الخصم%', 'إمارة العدو%',
+        'قايد %', 'خصم %', 'فارس %', 'حارس %', 'جيش الشمال %', 'جيش الجنوب %',
       ];
-      const where = patterns.map(() => 'name LIKE ?').join(' OR ');
-      const rows = db
-        .prepare(`SELECT id, name, created_at FROM accounts WHERE created_at >= ? AND (${where}) ORDER BY created_at`)
-        .all(since, ...patterns);
+      const explicit = Array.isArray(body.ids) ? body.ids.map(String) : [];
+      let rows;
+      if (explicit.length) {
+        const marks = explicit.map(() => '?').join(',');
+        rows = db
+          .prepare(`SELECT id, name, created_at FROM accounts WHERE id IN (${marks}) ORDER BY created_at`)
+          .all(...explicit);
+      } else {
+        const where = patterns.map(() => 'name LIKE ?').join(' OR ');
+        rows = db
+          .prepare(`SELECT id, name, created_at FROM accounts WHERE created_at >= ? AND (${where}) ORDER BY created_at`)
+          .all(since, ...patterns);
+      }
       const ids = rows.map((row) => row.id);
 
       if (!ids.length) return sendJson(res, 200, { ok: true, dryRun, accounts: [], alliances: [] });
