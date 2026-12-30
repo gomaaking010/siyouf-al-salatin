@@ -1720,6 +1720,10 @@ main { padding: 0 16px 24px; }
 .research-icon .ic { width: 16px; height: 16px; stroke: var(--gold-2); fill: none; stroke-width: 1.9; }
 .research-card.locked { opacity: 0.62; }
 .research-card.locked .research-icon { filter: grayscale(1) brightness(0.7); }
+.research-card.maxed { border-color: rgba(212, 175, 55, 0.45); }
+.research-card.maxed .tree-level { color: #f6d99a; font-weight: 700; }
+.research-card.maxed .tree-bar span { background: linear-gradient(90deg, #f2d18a, #fff3cf); }
+.research-card.maxed .research-icon { box-shadow: 0 0 0 1px rgba(246, 217, 154, 0.45) inset; }
 
 /* ===== خط البداية ===== */
 .starter-card { border-color: rgba(212, 175, 55, 0.35); }

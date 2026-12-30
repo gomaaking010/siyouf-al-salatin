@@ -533,7 +533,7 @@ function jobBlock(job) {
       <div class="job-row">
         <span class="hint" style="font-size:11px;color:var(--muted)">${job.kind === 'building' ? 'بناء' : job.kind === 'research' ? 'بحث' : 'تدريب'}</span>
         <button class="btn ghost small" data-speedup="${job.id}" data-cost="${job.dollarCost}">
-          خلّصها · ${job.dollarCost} <svg class="ic" style="width:13px;height:13px"><use href="#icon-gem"/></svg>
+          خلّصها · <bdi dir="ltr">${job.dollarCost}</bdi> دولار <svg class="ic" style="width:13px;height:13px"><use href="#icon-gem"/></svg>
         </button>
       </div>
     </div>`;
@@ -612,7 +612,7 @@ function renderCity() {
               <div class="bar" style="margin-top:6px"><span style="width:${pct}%"></span></div>
             </div>
             <button class="btn ${ready ? 'primary' : 'ghost'} small quest-btn" data-quest="${q.key}" ${ready ? '' : 'disabled'}>
-              ${q.claimed ? 'تم' : ready ? `استلم ${q.reward.dollars}<svg class="ic" style="width:12px;height:12px"><use href="#icon-gem"/></svg>` : `<bdi dir="ltr">${q.progress}</bdi> من <bdi dir="ltr">${q.target}</bdi>`}
+              ${q.claimed ? 'تم' : ready ? `استلم <bdi dir="ltr">${q.reward.dollars}</bdi> دولار <svg class="ic" style="width:12px;height:12px"><use href="#icon-gem"/></svg>` : `<bdi dir="ltr">${q.progress}</bdi> من <bdi dir="ltr">${q.target}</bdi>`}
             </button>
           </div>`;
         })
@@ -1048,7 +1048,7 @@ function renderArmy() {
           <div class="stats">
             <span>هجوم ${t.atk}</span>
             <span>دفاع ${t.def}</span>
-            <span>تدريب <bdi dir="ltr">${t.secondsPerUnit}</bdi> ث/جندي</span>
+            <span>تدريب <bdi dir="ltr">${t.secondsPerUnit}</bdi> ثانية للجندي</span>
           </div>
           <div class="stats" style="margin-top:-4px">
             <span class="beats">يقوّي على ${t.beatsName}</span>
@@ -1839,32 +1839,37 @@ function renderMore() {
     : '';
   const researchHtml = `
     <div class="card sum-card">
-      <div class="section-head" style="margin:0 0 6px"><h2>مكاسبك من البحث</h2><span class="hint">${research.reduce((a, t) => a + t.level, 0)} مستوى</span></div>
+      <div class="section-head" style="margin:0 0 6px"><h2>مكاسبك من البحث</h2><span class="hint"><bdi dir="ltr">${research.reduce((a, t) => a + t.level, 0)}</bdi> مستوى</span></div>
       <div class="sum-chips">${sumChips || '<span class="build-lvl">لسه مبدأتش بحث</span>'}</div>
     </div>` +
     research
     .map((tree) => {
       const locked = !!tree.locked;
-      const can = !locked && tree.nextCost && canAfford(tree.nextCost);
+      const maxed = !locked && !tree.nextCost;
+      const cap = tree.maxLevel || 10;
+      const can = !locked && !!tree.nextCost && canAfford(tree.nextCost);
       return `
-    <article class="card research-card ${locked ? 'locked' : ''}">
+    <article class="card research-card ${locked ? 'locked' : ''} ${maxed ? 'maxed' : ''}">
       <div class="research-head">
         <span class="research-icon"><svg class="ic"><use href="#${tree.icon || 'icon-gem'}"/></svg></span>
         <div style="flex:1">
           <p class="build-name">${tree.name}</p>
           <span class="build-lvl">${tree.desc}</span>
         </div>
-        <span class="tree-level">مستوى ${tree.level}</span>
+        <span class="tree-level">${maxed ? 'مكتمل' : `مستوى <bdi dir="ltr">${tree.level}</bdi> من <bdi dir="ltr">${cap}</bdi>`}</span>
       </div>
-      <div class="tree-bar"><span style="width:${Math.round((tree.level / (tree.maxLevel || 10)) * 100)}%"></span></div>
+      <div class="tree-bar"><span style="width:${Math.round((tree.level / cap) * 100)}%"></span></div>
       ${locked
-        ? `<span class="build-lvl" style="display:block;margin-top:8px">مقفول · محتاج ${tree.requireText} (عندك ${tree.requireProgress})</span>`
+        ? `<span class="build-lvl" style="display:block;margin-top:8px">مقفول · محتاج ${tree.requireText} (عندك <bdi dir="ltr">${tree.requireProgress}</bdi>)</span>`
+        : maxed
+        ? `<div class="cost-line" style="margin-top:8px"><span>وصلت لأقصى مستوى في الفرع ده</span></div>
+      <button class="btn ghost wide" style="margin-top:8px" disabled>مكتمل</button>`
         : `<div class="cost-line" style="margin-top:8px">
-        ${tree.nextCost ? costHtml(tree.nextCost) : '<span>أقصى مستوى</span>'}
+        ${costHtml(tree.nextCost)}
       </div>
       <button class="btn ${can ? 'primary' : 'ghost'} wide" style="margin-top:8px"
         data-research="${tree.key}" ${can ? '' : 'disabled'}>
-        ${tree.nextCost ? `ابدأ بحث · ${fmtTime(tree.nextSeconds)}` : 'خلص'}
+        ابدأ بحث · ${fmtTime(tree.nextSeconds)}
       </button>`}
     </article>`;
     })
