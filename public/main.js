@@ -602,7 +602,7 @@ function renderCity() {
               <div class="bar" style="margin-top:6px"><span style="width:${pct}%"></span></div>
             </div>
             <button class="btn ${ready ? 'primary' : 'ghost'} small quest-btn" data-quest="${q.key}" ${ready ? '' : 'disabled'}>
-              ${q.claimed ? 'تم' : ready ? `استلم ${q.reward.dollars}<svg class="ic" style="width:12px;height:12px"><use href="#icon-gem"/></svg>` : `${q.progress}/${q.target}`}
+              ${q.claimed ? 'تم' : ready ? `استلم ${q.reward.dollars}<svg class="ic" style="width:12px;height:12px"><use href="#icon-gem"/></svg>` : `<bdi dir="ltr">${q.progress}/${q.target}</bdi>`}
             </button>
           </div>`;
         })
@@ -648,7 +648,7 @@ function renderCity() {
             ${step.claimed ? '<span class="ss-hint">تم ✓</span>' : ready ? `<span class="ss-hint">المكافأة: ${rewards}</span>` : `<span class="ss-hint">${step.hint}</span>`}
             ${!step.claimed && !ready ? `<div class="bar" style="margin-top:6px"><span style="width:${Math.round((step.progress / step.target) * 100)}%"></span></div>` : ''}
           </div>
-          ${ready ? `<button class="btn primary small" data-starter="${step.key}">استلم</button>` : `<span class="ss-count">${step.progress}/${step.target}</span>`}
+          ${ready ? `<button class="btn primary small" data-starter="${step.key}">استلم</button>` : `<span class="ss-count"><bdi dir="ltr">${step.progress}/${step.target}</bdi></span>`}
         </div>`;
       })
       .join('');
@@ -715,7 +715,7 @@ function renderCity() {
           ? `
       <div class="event-goal">
         <div class="event-goal-head">
-          <span>هدف اليوم: <b>${goal.progress}/${goal.target}</b></span>
+          <span>هدف اليوم: <b><bdi dir="ltr">${goal.progress}/${goal.target}</bdi></b></span>
           <span class="event-goal-reward">+<bdi dir="ltr">${nf(goal.reward)}</bdi> دولار زيادة</span>
         </div>
         <div class="bar"><span style="width:${goalPct}%"></span></div>
@@ -830,7 +830,7 @@ function renderCity() {
       <button class="def-chip traps" data-traps="10">
         <svg class="ic"><use href="#icon-sword"/></svg>
         <span>الفخاخ <b>${nf(trapCount)}</b></span>
-        <i>${trapCount ? 'زوّد ١٠ فخ' : 'زوّد أول فخ'}</i>
+        <i>${trapCount ? 'زوّد 10 فخ' : 'زوّد أول فخ'}</i>
       </button>
     </div>`;
 
@@ -865,12 +865,12 @@ function renderCity() {
 }
 
 // كل مرحلة في المدينة ليها لوحة فنية خاصة بيها ومواضع مبانيها.
-// القلعة مستوى ١-٢ = قرية صغيرة، ٣-٤ = بلدة، ٥+ = قلعة السلطان.
+// القلعة مستوى 1-2 = قرية صغيرة، 3-4 = بلدة، 5+ = قلعة السلطان.
 const CITY_TIERS = [
   {
     fromLevel: 1,
     art: 'city-tier1.jpg',
-    // مستوى ٢ في نفس المرحلة بيبان فيه تطوير بسيط في القرية
+    // مستوى 2 في نفس المرحلة بيبان فيه تطوير بسيط في القرية
     variants: { 2: 'city-tier1-l2.jpg' },
     spots: [
       { key: 'castle', x: 46, y: 14 },
@@ -1281,7 +1281,7 @@ function renderMap() {
   }
 
   $('#screen').innerHTML = `
-    <div class="section-head"><h2>الخريطة</h2><span class="hint">حقولك ${myFields}/${w.map.maxFields}</span></div>
+    <div class="section-head"><h2>الخريطة</h2><span class="hint">حقولك <bdi dir="ltr">${myFields}/${w.map.maxFields}</bdi></span></div>
     ${fieldCard}
     ${marches}
     <div class="world-map">
@@ -1547,7 +1547,7 @@ function showTour(force) {
         <li><b>اهجم على قطّاع الطرق</b><span>من المعارك اهجم على معسكر. الغنيمة بتتحط في المخزن والخبرة في الأبطال.</span></li>
         <li><b>اعمل تحالف</b><span>التحالف بيديك دعم عسكري وحروب تحالفات ومكافآت دولارات.</span></li>
       </ol>
-      <p class="fine" style="margin-top:6px">الدولار بيجيلك ٤٠ كل يوم، والقلعة كل مستوى بيديك ١٠ دولار. تقدر تشحن من زر الرصيد فوق.</p>
+      <p class="fine" style="margin-top:6px">الدولار بيجيلك 40 كل يوم، والقلعة كل مستوى بيديك 10 دولار. تقدر تشحن من زر الرصيد فوق.</p>
       <button class="btn primary wide" id="tour-ok">يلا نبدأ</button>
       <button class="btn ghost wide" id="tour-spot" style="margin-top:8px">وريني الأزرار في اللعبة</button>
     </div>`;
@@ -1602,9 +1602,10 @@ function renderAlliance() {
         <div class="field-form">
           <label>اسم التحالف</label>
           <input id="ally-name" type="text" maxlength="28" placeholder="مثال: فرسان النخيل">
-          <label>التاج (٢-٥ حروف)</label>
+          <label>التاج (2-5 حروف)</label>
           <input id="ally-tag" type="text" maxlength="5" placeholder="مثال: NKH">
           <button class="btn primary wide" id="ally-create">افتح التحالف</button>
+          <p class="fine" style="margin:2px 0 0">التحالف بيديك دعم عسكري من زمايلك، حروب تحالفات بمكافآت دولارات، وشات للتنسيق.</p>
         </div>
       </div>
       <div class="card">
@@ -1623,7 +1624,7 @@ function renderAlliance() {
               </div>`
                 )
                 .join('')}</div>`
-            : `<div class="empty" style="padding:12px">لسه مفيش تحالفات. ابدأ انت الأول وافتح تحالف باسمك — التكلفة ٥٠٠ دولار، وأول تحالف بيبقى له اسم في الساحة.</div>
+            : `<div class="empty" style="padding:12px">لسه مفيش تحالفات. ابدأ انت الأول وافتح تحالف باسمك — التكلفة 500 دولار، وأول تحالف بيبقى له اسم في الساحة.</div>
                <button class="btn ghost wide" id="ally-refresh" style="margin-top:8px">حدّث القائمة</button>`
         }
         <div class="field-form" style="margin-top:10px">
@@ -1676,10 +1677,10 @@ function renderAlliance() {
       <div class="card war-card" style="margin-bottom:12px">
         <div class="section-head" style="margin:0 0 8px">
           <h2>حرب تحالفات</h2>
-          <span class="hint" data-countdown="${war.endsAt}">${fmtTime(war.remaining)}</span>
+          <span class="hint">باقي <b data-countdown="${war.endsAt}">${fmtTime(war.remaining)}</b></span>
         </div>
         <div class="war-line">
-          <span>${ally.tag} <b>${nf(war.myScore)}</b></span>
+          <span>${ally.tag} <b>${nf(war.myScore)}</b> <i class="war-me">انت</i></span>
           <span class="war-vs">ضد</span>
           <span><b>${nf(war.theirScore)}</b> ${war.opponent && war.opponent.tag ? war.opponent.tag : ''}</span>
         </div>
@@ -1707,7 +1708,7 @@ function renderAlliance() {
   } else if (ally.role === 'owner') {
     warHtml = `
       <div class="card" style="margin-bottom:12px">
-        <div class="section-head" style="margin:0 0 8px"><h2>أعلن حرب</h2><span class="hint">٨٠٠ دولار · ٤٨ ساعة</span></div>
+        <div class="section-head" style="margin:0 0 8px"><h2>أعلن حرب</h2><span class="hint">800 دولار · 48 ساعة</span></div>
         <div class="chat-input">
           <input id="war-tag" type="text" maxlength="5" placeholder="تاج التحالف الخصم">
           <button class="btn ghost" id="war-declare">أعلن</button>
@@ -1765,7 +1766,7 @@ function renderAlliance() {
       </div>
     </div>
     <div class="card" style="margin-top:12px">
-      <div class="section-head" style="margin:0 0 8px"><h2>الدعم العسكري</h2><span class="hint">${support.received}/${support.limit}</span></div>
+      <div class="section-head" style="margin:0 0 8px"><h2>الدعم العسكري</h2><span class="hint"><bdi dir="ltr">${support.received}/${support.limit}</bdi></span></div>
       <div class="stats" style="margin-bottom:8px"><span>عندك ${nf(support.received)} جندي دعم · بعت ${nf(support.sent)}</span></div>
       <button class="btn ghost small" data-recall="1">رجّع الدعم اللي بعته</button>
     </div>
@@ -1779,7 +1780,7 @@ function renderAlliance() {
       const cost = (state.config && state.config.economy && state.config.economy.allianceWar && state.config.economy.allianceWar.declareCostDollars) || 800;
       return confirmAction({
         title: 'تعلن حرب؟',
-        text: `الحرب على <bdi dir="ltr">${tag}</bdi> هتخصم <bdi dir="ltr">${cost}</bdi> دولار من رصيدك، وبتكمل ٤٨ ساعة. مش ممكن تلغيها بعد الإعلان.`,
+        text: `الحرب على <bdi dir="ltr">${tag}</bdi> هتخصم <bdi dir="ltr">${cost}</bdi> دولار من رصيدك، وبتكمل 48 ساعة. مش ممكن تلغيها بعد الإعلان.`,
         cta: `أعلن الحرب · ${cost} دولار`,
         onYes: () => post('/api/alliance/war', { tag }),
       });
@@ -1901,7 +1902,7 @@ function renderMore() {
   const achv = state.achievements || { items: [], unlocked: 0, claimable: 0, total: 0 };
   const awardsHtml = achv.items.length
     ? `
-    <div class="section-head" style="margin-top:14px"><h2>أوسمتي</h2><span class="hint">${achv.unlocked}/${achv.total} مفتوح${achv.claimable ? ` · ${achv.claimable} جاهز` : ''}</span></div>
+    <div class="section-head" style="margin-top:14px"><h2>أوسمتي</h2><span class="hint"><bdi dir="ltr">${achv.unlocked}/${achv.total}</bdi> مفتوح${achv.claimable ? ` · ${achv.claimable} جاهز` : ''}</span></div>
     <div class="awards-grid">
       ${achv.items
         .map((a) => {
@@ -1927,7 +1928,7 @@ function renderMore() {
     { ic: 'icon-alliance', title: 'التحالف', text: 'دعم من زمايلك وحروب جماعية ونقاط بترفع ترتيبك.', screen: 'alliance', cta: 'التحالف' },
   ];
   const guideHtml = `
-    <div class="section-head" style="margin-top:2px"><h2>دليل سريع</h2><span class="hint">٥ حاجات بتكوّن اللعبة</span></div>
+    <div class="section-head" style="margin-top:2px"><h2>دليل سريع</h2><span class="hint">5 حاجات بتكوّن اللعبة</span></div>
     <div class="card guide-card">
       ${GUIDE_ROWS.map(
         (row) => `
@@ -1981,7 +1982,7 @@ function renderMore() {
         <span>المستشفى مستوى ${defense.hospitalLevel} · بيعالج ${defense.hospitalHealPercent}% من الخسائر</span>
       </div>
       <div class="train-row">
-        <button class="btn ghost small" data-traps="10">اصنع ١٠ فخاخ</button>
+        <button class="btn ghost small" data-traps="10">اصنع 10 فخاخ</button>
         <button class="btn ghost small" data-screen-jump="city">رقّي السور والأبراج</button>
       </div>
     </div>
@@ -2087,8 +2088,13 @@ function renderBattle() {
 function renderReports() {
   if (!state.reports.length) {
     $('#screen').innerHTML = `
-      <div class="section-head"><h2>التقارير</h2></div>
-      <div class="empty">مفيش معارك لسه. افتح تبويب المعارك واضغط «ابحث عن هدف» — اللعبة هتختار لك هدف على قياس جيشك.</div>`;
+      <div class="section-head"><h2>التقارير</h2><span class="hint">لسه فاضية</span></div>
+      <div class="empty empty-cta">
+        <svg class="ic empty-ic" aria-hidden="true"><use href="#icon-sword"/></svg>
+        <b>مفيش تقارير لسه</b>
+        <span>كل معركة بتتسجل هنا: الغنيمة، الخسارة، ومين هجم على مين.</span>
+        <button class="btn primary" data-screen-jump="battle">روح للمعارك وابحث عن هدف</button>
+      </div>`;
     return;
   }
   const allReports = state.reports;
@@ -2141,9 +2147,17 @@ function renderReports() {
         </article>`;
     })
     .join('');
-  $('#screen').innerHTML = `<div class="section-head"><h2>التقارير</h2><span class="hint">آخر ${state.reports.length}</span></div>
+  const emptyReports = !allReports.length
+    ? `<div class="empty empty-cta">
+         <svg class="ic empty-ic" aria-hidden="true"><use href="#icon-sword"/></svg>
+         <b>مفيش تقارير لسه</b>
+         <span>كل معركة بتتسجل هنا: الغنيمة، الخسارة، ومين هجم على مين.</span>
+         <button class="btn primary" data-screen-jump="battle">روح للمعارك وابحث عن هدف</button>
+       </div>`
+    : `<div class="empty" style="padding:14px">مفيش تقارير في الفلتر ده. جرّب «الكل».</div>`;
+  $('#screen').innerHTML = `<div class="section-head"><h2>التقارير</h2><span class="hint">${allReports.length ? `آخر ${state.reports.length}` : 'لسه فاضية'}</span></div>
     ${summaryHtml}
-    ${cards || '<div class="empty" style="padding:14px">مفيش تقارير في الفلتر ده.</div>'}`;
+    ${cards || emptyReports}`;
 }
 
 // ---------- actions ----------
@@ -3102,7 +3116,7 @@ $('#name-input').addEventListener('keydown', (e) => {
   armMusic();
   loadState();
   // مزامنة خفيفة مع السيرفر: كل حركة من اللاعب بترجّع الحالة الجديدة فورًا،
-  // والباكجراوند سينك كل ٥ دقايق بس وهو شايف التاب. التاب المخفي مش بيسأل خالص.
+  // والباكجراوند سينك كل 5 دقايق بس وهو شايف التاب. التاب المخفي مش بيسأل خالص.
   // ده اللي بيخلّي استهلاك قاعدة البيانات (Neon) يفضل صغير جدًا.
   const SYNC_MS = 5 * 60 * 1000;
   setInterval(() => {

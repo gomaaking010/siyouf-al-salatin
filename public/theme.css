@@ -2208,3 +2208,13 @@ main { padding: 0 16px 24px; }
 
 /* نص صغير أوضح جوه كارت الجولة */
 .tour-card .fine { color: #b6a483; font-size: 11.5px; line-height: 1.6; margin: 10px 0 14px; }
+
+/* علامة «انت» جوه سطر نتيجة حرب التحالف */
+.war-line .war-me { font-style: normal; font-size: 10.5px; color: #d8b56a; background: rgba(216, 181, 106, 0.12); border: 1px solid rgba(216, 181, 106, 0.28); border-radius: 6px; padding: 1px 5px; margin-inline-start: 4px; vertical-align: middle; }
+
+/* حالة فاضية بزر جوه التقارير */
+.empty-cta { display: flex; flex-direction: column; align-items: center; gap: 8px; padding: 26px 16px; }
+.empty-cta .empty-ic { width: 34px; height: 34px; color: var(--gold-2); opacity: 0.85; }
+.empty-cta b { font-size: 14px; color: var(--text); }
+.empty-cta span { font-size: 12px; line-height: 1.6; color: var(--muted); max-width: 260px; }
+.empty-cta .btn { margin-top: 4px; }
