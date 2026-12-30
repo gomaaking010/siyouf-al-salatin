@@ -38,13 +38,18 @@ function fmtTime(seconds) {
 }
 
 // «خانة» بالعربي الصح حسب الرقم
-function trapLabel(n) {
+function arCount(n, forms) {
+  // forms: [واحد, اتنين, من ٣ لـ ١٠, ١١ وأكتر]
   const v = Math.max(0, Math.round(n || 0));
-  if (v === 0) return 'مفيش فخاخ';
-  if (v === 1) return 'فخ واحد';
-  if (v === 2) return 'فخين';
-  if (v <= 10) return `${v} فخاخ`;
-  return `${nf(v)} فخ`;
+  if (v === 0) return `0 ${forms[3]}`;
+  if (v === 1) return forms[0];
+  if (v === 2) return forms[1];
+  if (v <= 10) return `${v} ${forms[2]}`;
+  return `${nf(v)} ${forms[3]}`;
+}
+
+function trapLabel(n) {
+  return arCount(n, ['فخ واحد', 'فخين', 'فخاخ', 'فخ']);
 }
 
 function distLabel(n) {
@@ -460,7 +465,7 @@ async function startGame() {
     setToken(data.token);
     history.replaceState(null, '', location.pathname);
     await loadState();
-    toast('اتفضلت يا سلطان. مملكتك جاهزة.');
+    toast('اتفضل يا سلطان، مملكتك جاهزة.');
   } catch (err) {
     toast(err.message, true);
   }
@@ -2152,8 +2157,8 @@ function renderReports() {
   const summaryHtml = `
     <div class="card report-summary">
       <div class="rs-row">
-        <span class="rs-win">${nf(wins)} انتصار</span>
-        <span class="rs-lose">${nf(losses)} هزيمة</span>
+        <span class="rs-win">${arCount(wins, ['انتصار واحد', 'انتصارين', 'انتصارات', 'انتصار'])}</span>
+        <span class="rs-lose">${arCount(losses, ['هزيمة واحدة', 'هزيمتين', 'هزائم', 'هزيمة'])}</span>
       </div>
       ${lootSummary ? `<p class="fine" style="margin:6px 0 0">إجمالي الغنيمة: ${lootSummary}</p>` : ''}
       <div class="filter-chips">
@@ -2193,7 +2198,7 @@ function renderReports() {
          <button class="btn primary" data-screen-jump="battle">روح للمعارك وابحث عن هدف</button>
        </div>`
     : `<div class="empty" style="padding:14px">مفيش تقارير في الفلتر ده. جرّب «الكل».</div>`;
-  $('#screen').innerHTML = `<div class="section-head"><h2>التقارير</h2><span class="hint">${allReports.length ? `آخر ${state.reports.length}` : 'لسه فاضية'}</span></div>
+  $('#screen').innerHTML = `<div class="section-head"><h2>التقارير</h2><span class="hint">${allReports.length ? `آخر ${arCount(state.reports.length, ['تقرير واحد', 'تقريرين', 'تقارير', 'تقرير'])}` : 'لسه فاضية'}</span></div>
     ${summaryHtml}
     ${cards || emptyReports}`;
 }
