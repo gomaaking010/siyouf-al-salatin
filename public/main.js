@@ -31,9 +31,19 @@ function fmtTime(seconds) {
   if (s < 60) return s + ' ث';
   const m = Math.floor(s / 60);
   const rest = s % 60;
-  if (m < 60) return m + ':' + String(rest).padStart(2, '0') + ' د';
+  if (m < 60) return rest ? `${m} د ${rest} ث` : `${m} د`;
   const h = Math.floor(m / 60);
-  return h + ' س ' + (m % 60) + ' د';
+  const mm = m % 60;
+  return mm ? `${h} س ${mm} د` : `${h} س`;
+}
+
+// «خانة» بالعربي الصح حسب الرقم
+function distLabel(n) {
+  const v = Number(n) || 0;
+  if (v === 1) return 'خانة واحدة';
+  if (v === 2) return 'خانتين';
+  if (v <= 10) return `${nf(v)} خانات`;
+  return `${nf(v)} خانة`;
 }
 
 function now() {
@@ -1238,12 +1248,12 @@ function renderMap() {
             const isCity = !!tile.city;
             const name = isCity
               ? `${tile.city.name}${tile.city.tag ? ` [${tile.city.tag}]` : ''}`
-              : `${RES_LABELS[tile.field] || 'حقل'}${tile.occupiedByOther ? ' · محتلة' : ' · فاضية'}`;
+              : `${RES_LABELS[tile.field] || 'حقل'}${tile.occupiedByOther ? ' · محتل' : ' · فاضي'}`;
             const icon = isCity ? 'icon-castle' : RES_ICONS[tile.field] || 'icon-gem';
             return `<div class="near-row">
               <span class="near-ic ${isCity ? 'city' : 'field'}"><svg class="ic"><use href="#${icon}"/></svg></span>
               <span class="near-name">${name}</span>
-              <span class="near-dist">${nf(dist)} خانة</span>
+              <span class="near-dist">${distLabel(dist)}</span>
               <button class="btn ghost small" data-tile="${tile.id}">${isCity ? 'استهدف' : 'احتل'}</button>
             </div>`;
           })
@@ -1317,7 +1327,7 @@ function openTile(tileId) {
       <div class="sheet-title"><h2 class="modal-title">${tile.city.name}</h2>
         ${tile.city.tag ? `<span class="ally-tag">${tile.city.tag}</span>` : ''}
       </div>
-      <p class="sheet-meta">على بعد ${tile.city.distance} خانة · الوصول بعد ~${fmtTime(Math.max(3, tile.city.distance * (w.map.travelSecondsPerTile || 8)))} · ${tile.city.shield ? 'محمي (لاعب جديد)' : 'مفتوح للهجوم'}</p>
+      <p class="sheet-meta">على بعد ${distLabel(tile.city.distance)} · الوصول بعد ~${fmtTime(Math.max(3, tile.city.distance * (w.map.travelSecondsPerTile || 8)))} · ${tile.city.shield ? 'محمي (لاعب جديد)' : 'مفتوح للهجوم'}</p>
       ${
         typeof tile.city.defensePower === 'number'
           ? `<div class="target-compare">
@@ -1343,7 +1353,7 @@ function openTile(tileId) {
     body = `
       <div class="sheet-title"><h2 class="modal-title">${tile.fieldLabel}</h2>${occupied}</div>
       <p class="sheet-meta">+${nf(w.fieldOutputPerHour)} ${RES_LABELS[tile.field]} في الساعة طول ما هو محتل${
-        typeof tile.distance === 'number' ? ` · على بعد ${tile.distance} خانة` : ''
+        typeof tile.distance === 'number' ? ` · على بعد ${distLabel(tile.distance)}` : ''
       }.</p>
       <div class="sheet-actions">
         ${
@@ -1618,7 +1628,7 @@ function renderAlliance() {
               <div class="ally-browse-row">
                 <div class="ally-browse-main">
                   <span class="ally-browse-name">${a.name}</span>
-                  <span class="ally-browse-meta"><bdi dir="ltr">${a.tag}</bdi> · <bdi dir="ltr">${nf(a.members)}</bdi> ${a.members === 1 ? 'عضو' : a.members === 2 ? 'عضوين' : a.members <= 10 ? 'أعضاء' : 'عضو'}</span>
+                  <span class="ally-browse-meta"><bdi dir="ltr">${a.tag}</bdi> · ${a.members === 1 ? 'عضو واحد' : a.members === 2 ? 'عضوين' : `<bdi dir="ltr">${nf(a.members)}</bdi> ${a.members <= 10 ? 'أعضاء' : 'عضو'}`}</span>
                 </div>
                 <button class="btn primary small" data-ally-join="${a.tag}">انضم</button>
               </div>`
