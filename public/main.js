@@ -1052,7 +1052,7 @@ function openBuildingSheet(key) {
     ? Object.entries(b.produces)
         .map(([res, value]) => `<span class="build-prod"><svg class="ic"><use href="#${RES_ICONS[res]}"/></svg><bdi dir="ltr">+${nf(value)} ${RES_LABELS[res]}/ساعة</bdi></span>`)
         .join(' ')
-    : b.desc;
+    : ltrFix(b.desc);
   const canBuild = !b.maxed && !b.locked && !b.busy && canAfford(b.nextCost);
   const modal = $('#modal');
   modal.className = 'modal sheet';
@@ -1065,7 +1065,7 @@ function openBuildingSheet(key) {
       </div>
       <p class="sheet-meta">${prodLine}</p>
       ${key === 'warehouse' ? `<p class="sheet-meta" style="margin-top:2px">سعة مخزنك دلوقتي <bdi dir="ltr">${nf(state.city.capacity)}</bdi> لكل مورد أساسي (ذهب/طعام/خشب).</p>` : ''}
-      ${!b.maxed && b.gain && b.gain.length ? `<div class="gain-line"><span class="gain-label">المستوى الجاي</span>${b.gain.map((g) => `<span class="gain-chip">${g}</span>`).join('')}</div>` : ''}
+      ${!b.maxed && b.gain && b.gain.length ? `<div class="gain-line"><span class="gain-label">المستوى الجاي</span>${b.gain.map((g) => `<span class="gain-chip">${ltrFix(g)}</span>`).join('')}</div>` : ''}
       ${b.maxed ? '' : `<div class="cost-line" style="margin:8px 0">${costHtml(b.nextCost)}</div>`}
       <div class="sheet-actions">
         ${
@@ -2079,7 +2079,7 @@ function renderMore() {
         <span class="research-icon"><svg class="ic"><use href="#${tree.icon || 'icon-gem'}"/></svg></span>
         <div style="flex:1">
           <p class="build-name">${tree.name}</p>
-          <span class="build-lvl">${tree.desc}</span>
+          <span class="build-lvl">${ltrFix(tree.desc)}</span>
         </div>
         <span class="tree-level">${maxed ? 'مكتمل' : `مستوى <bdi dir="ltr">${tree.level}</bdi> من <bdi dir="ltr">${cap}</bdi>`}</span>
       </div>
@@ -2161,7 +2161,7 @@ function renderMore() {
         <div class="award ${a.claimed ? 'got' : a.done ? 'ready' : 'locked'}">
           <span class="award-medal"><svg class="ic"><use href="#${a.icon || 'icon-gem'}"/></svg></span>
           <span class="award-title">${a.title}</span>
-          <span class="award-desc">${a.desc}</span>
+          <span class="award-desc">${ltrFix(a.desc)}</span>
           ${rewardText ? `<span class="award-reward">المكافأة: ${rewardText}</span>` : ''}
           ${a.claimed ? '<span class="award-note">استلمت مكافأتها ✓</span>' : a.done ? `<button class="btn primary small wide" data-achv="${a.key}">استلم</button>` : `<div class="bar" style="margin-top:6px"><span style="width:${pct}%"></span></div><span class="award-count"><bdi dir="ltr">${nf(a.value)}</bdi> من <bdi dir="ltr">${nf(a.target)}</bdi></span>`}
         </div>`;
