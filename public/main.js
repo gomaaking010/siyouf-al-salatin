@@ -460,6 +460,7 @@ async function loadState(quiet) {
     $('#onboarding').classList.add('hidden');
     hideBootError();
     render();
+    maybeWelcomeBack();
     if (state.starter && !state.starter.claimed && !giftShown) {
       giftShown = true;
       showGift();
@@ -474,6 +475,97 @@ async function loadState(quiet) {
     }
     showBootError(err.message);
   }
+}
+
+// ---------- كارت «رجعت يا سلطان» ----------
+
+const AWAY_KEY = 'swords_away_v1';
+const AWAY_MIN_MS = 30 * 60 * 1000;
+
+function awayText(ms) {
+  const mins = Math.round(ms / 60000);
+  if (mins < 60) return `${arCount(mins, ['دقيقة', 'دقيقتين', 'دقايق', 'دقيقة'])}`;
+  const hours = Math.round(mins / 60);
+  if (hours < 24) return `${arCount(hours, ['ساعة', 'ساعتين', 'ساعات', 'ساعة'])}`;
+  const days = Math.round(hours / 24);
+  return `${arCount(days, ['يوم', 'يومين', 'أيام', 'يوم'])}`;
+}
+
+function maybeWelcomeBack() {
+  if (!state || !state.city || !state.account) return;
+  const city = state.city;
+  const newestReport = (state.reports || []).reduce((m, r) => Math.max(m, r.ts || 0), 0);
+  const nowSnap = {
+    ts: Date.now(),
+    res: { gold: city.gold, food: city.food, wood: city.wood, iron: city.iron, silver: city.silver },
+    reports: newestReport,
+  };
+  let prev = null;
+  try {
+    prev = JSON.parse(localStorage.getItem(AWAY_KEY) || 'null');
+  } catch (err) {
+    prev = null;
+  }
+  localStorage.setItem(AWAY_KEY, JSON.stringify(nowSnap));
+  if (!prev || !prev.ts || !prev.res) return;
+  const awayMs = Date.now() - prev.ts;
+  if (awayMs < AWAY_MIN_MS) return;
+  if (document.querySelector('#modal.show')) return;
+
+  const gained = ['gold', 'food', 'wood', 'iron', 'silver']
+    .map((key) => ({ key, value: Math.round((city[key] || 0) - (prev.res[key] || 0)) }))
+    .filter((row) => row.value > 0);
+  const newReports = (state.reports || []).filter((r) => (r.ts || 0) > (prev.reports || 0)).length;
+  const raidIn = Number(state.nextRaidIn);
+
+  const rows = [];
+  if (gained.length) {
+    rows.push(`<div class="away-block">
+      <span class="away-label">دخل مخزنك وانت بعيد</span>
+      <div class="away-chips">${gained
+        .map((row) => `<span class="away-chip"><svg class="ic"><use href="#${RES_ICONS[row.key]}"/></svg><bdi dir="ltr">+${nf(row.value)}</bdi> ${RES_LABELS[row.key]}</span>`)
+        .join('')}</div>
+    </div>`);
+  }
+  if (newReports > 0) {
+    rows.push(`<div class="away-block">
+      <span class="away-label">تقارير جديدة</span>
+      <span class="away-value">${arCount(newReports, ['تقرير واحد', 'تقريرين', 'تقارير', 'تقرير'])} مستنياك</span>
+    </div>`);
+  }
+  if (Number.isFinite(raidIn) && raidIn > 0) {
+    rows.push(`<div class="away-block">
+      <span class="away-label">غارة جاية</span>
+      <span class="away-value">خلال ${fmtTime(raidIn)} — جهّز دفاعك</span>
+    </div>`);
+  }
+  if (!rows.length) {
+    rows.push(`<div class="away-block">
+      <span class="away-label">مفيش جديد</span>
+      <span class="away-value">مخزنك وجيشك زي ما سبتهم.</span>
+    </div>`);
+  }
+
+  const modal = $('#modal');
+  modal.className = 'modal sheet';
+  modal.innerHTML = `
+    <div class="sheet-card">
+      <div class="sheet-handle"></div>
+      <div class="sheet-title">
+        <h2 class="modal-title">رجعت يا سلطان</h2>
+        <span class="pill">غيبتك ${awayText(awayMs)}</span>
+      </div>
+      <p class="sheet-meta">المملكة كانت شغالة وانت بعيد. ده اللي حصل.</p>
+      ${rows.join('')}
+      <div class="sheet-actions">
+        <button class="btn primary wide" id="away-ok">يلا نكمل</button>
+      </div>
+    </div>`;
+  modal.classList.remove('hidden');
+  modal.classList.add('show');
+  modal.onclick = (event) => { if (event.target === modal) closeModal(); };
+  const ok = $('#away-ok');
+  if (ok) ok.onclick = () => closeModal();
 }
 
 // ---------- إعادة المحاولة لو السيرفر نايم ----------
