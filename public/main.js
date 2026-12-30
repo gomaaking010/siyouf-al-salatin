@@ -1838,7 +1838,7 @@ function renderAlliance() {
     ${
       ally.history && ally.history.length
         ? `<div class="card" style="margin-bottom:12px">
-      <div class="section-head" style="margin:0 0 8px"><h2>سجل الحروب</h2><span class="hint">آخر ${arCount(ally.history.length, ['حرب واحدة', 'حربين', 'حروب', 'حرب'])}</span></div>
+      <div class="section-head" style="margin:0 0 8px"><h2>سجل الحروب</h2><span class="hint">${ally.history.length === 1 ? 'حرب واحدة' : `آخر ${arCount(ally.history.length, ['حرب واحدة', 'حربين', 'حروب', 'حرب'])}`}</span></div>
       ${ally.history
         .map(
           (h) => `<div class="history-row">
@@ -2263,7 +2263,7 @@ function renderReports() {
          <button class="btn primary" data-screen-jump="battle">روح للمعارك وابحث عن هدف</button>
        </div>`
     : `<div class="empty" style="padding:14px">مفيش تقارير في الفلتر ده. جرّب «الكل».</div>`;
-  $('#screen').innerHTML = `<div class="section-head"><h2>التقارير</h2><span class="hint">${allReports.length ? `آخر ${arCount(state.reports.length, ['تقرير واحد', 'تقريرين', 'تقارير', 'تقرير'])}` : 'لسه فاضية'}</span></div>
+  $('#screen').innerHTML = `<div class="section-head"><h2>التقارير</h2><span class="hint">${allReports.length ? (state.reports.length === 1 ? 'تقرير واحد' : `آخر ${arCount(state.reports.length, ['تقرير واحد', 'تقريرين', 'تقارير', 'تقرير'])}`) : 'لسه فاضية'}</span></div>
     ${summaryHtml}
     ${cards || emptyReports}`;
 }
