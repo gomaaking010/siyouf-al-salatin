@@ -67,6 +67,7 @@ function now() {
 const RES_UNIT_NAMES = { infantry: 'مشاة', archer: 'رماة', cavalry: 'فرسان' };
 const RES_LABELS = { gold: 'ذهب', food: 'طعام', wood: 'خشب', iron: 'حديد', silver: 'فضة', dollars: 'دولار' };
 const RES_ICONS = { gold: 'icon-gold', food: 'icon-food', wood: 'icon-wood', iron: 'icon-iron', silver: 'icon-silver', dollars: 'icon-gem' };
+const TROOP_NAMES = { infantry: 'مشاة', archer: 'رماة', cavalry: 'فرسان' };
 
 function costHtml(cost) {
   const labels = RES_LABELS;
@@ -2239,10 +2240,17 @@ function renderReports() {
   }
   const allReports = state.reports;
   const filtered = allReports.filter((r) =>
-    reportFilter === 'all' ? true : reportFilter === 'defense' ? r.kind === 'defense' : r.kind !== 'defense'
+    reportFilter === 'all'
+      ? true
+      : reportFilter === 'defense'
+        ? r.kind === 'defense'
+        : reportFilter === 'scout'
+          ? r.kind === 'scout'
+          : r.kind !== 'defense' && r.kind !== 'scout'
   );
-  const wins = allReports.filter((r) => r.win).length;
-  const losses = allReports.length - wins;
+  const battles = allReports.filter((r) => r.kind !== 'scout');
+  const wins = battles.filter((r) => r.win).length;
+  const losses = battles.length - wins;
   const lootTotals = {};
   for (const r of allReports) {
     for (const [res, v] of Object.entries(r.loot || {})) lootTotals[res] = (lootTotals[res] || 0) + v;
@@ -2262,6 +2270,7 @@ function renderReports() {
         <button class="chip ${reportFilter === 'all' ? 'on' : ''}" data-report-filter="all">الكل</button>
         <button class="chip ${reportFilter === 'attack' ? 'on' : ''}" data-report-filter="attack">هجومي</button>
         <button class="chip ${reportFilter === 'defense' ? 'on' : ''}" data-report-filter="defense">دفاعي</button>
+        <button class="chip ${reportFilter === 'scout' ? 'on' : ''}" data-report-filter="scout">استطلاع</button>
       </div>
     </div>`;
 
@@ -2273,6 +2282,27 @@ function renderReports() {
         ? `غنيمة: ${Object.entries(r.loot).filter(([, v]) => v > 0).map(([res, v]) => `${nf(v)} ${RES_LABELS[res]}`).join('، ')}`
         : 'مفيش غنيمة';
       const isDef = r.kind === 'defense';
+      if (r.kind === 'scout') {
+        const armyText = Object.entries(r.army || {})
+          .filter(([, v]) => v > 0)
+          .map(([k, v]) => `${TROOP_NAMES[k] || k} ${nf(v)}`)
+          .join('، ');
+        return `
+        <article class="card report-card" data-report-open="${r.id}" role="button" tabindex="0">
+          <div class="report-top">
+            <span class="report-name">جاسوس رجع من ${r.targetName}</span>
+            <span class="pill">استطلاع</span>
+          </div>
+          <div class="report-stats">
+            <span>قوة تقديرية <bdi dir="ltr">${nf(r.estimatedPower || 0)}</bdi></span>
+            ${armyText ? `<span>· جيشهم ${armyText}</span>` : ''}
+          </div>
+          <div class="report-foot">
+            <span class="report-time">${time}</span>
+            <span class="report-more">تفاصيل الاستطلاع ›</span>
+          </div>
+        </article>`;
+      }
       return `
         <article class="card report-card" data-report-open="${r.id}" role="button" tabindex="0">
           <div class="report-top">
@@ -3027,6 +3057,33 @@ function playBattleScene(report, done) {
   }, 2600);
 }
 
+function showScoutModal(report) {
+  const armyText = Object.entries(report.army || {})
+    .filter(([, v]) => v > 0)
+    .map(([k, v]) => `${TROOP_NAMES[k] || k} ${nf(v)}`)
+    .join('، ');
+  const modal = $('#modal');
+  modal.innerHTML = `
+    <div class="modal-card">
+      <span class="result-badge win">استطلاع</span>
+      <h2 class="modal-title">جاسوس رجع من ${report.targetName}</h2>
+      <p class="modal-sub">تقرير استطلاع${report.ts ? ` · ${new Date(report.ts).toLocaleString('ar-EG-u-nu-latn', { day: '2-digit', month: 'short', hour: '2-digit', minute: '2-digit' })}` : ''}</p>
+      <div class="stat-grid">
+        <div class="stat-box"><div class="k">قوة تقديرية</div><div class="v" style="color:var(--gold-2)"><bdi dir="ltr">${nf(report.estimatedPower || 0)}</bdi></div></div>
+        <div class="stat-box"><div class="k">جيشهم</div><div class="v" style="font-size:12.5px">${armyText || 'مش واضح'}</div></div>
+      </div>
+      <ul class="log-lines">
+        ${(report.lines || []).map((line) => `<li>${bidiNums(line)}</li>`).join('')}
+      </ul>
+      <div class="modal-actions">
+        <button class="btn primary" id="close-modal">تمام</button>
+      </div>
+    </div>`;
+  modal.className = 'modal';
+  modal.classList.remove('hidden');
+  $('#close-modal').onclick = closeModal;
+}
+
 function bidiNums(text) {
   return String(text).replace(/(\d[\d,]*)/g, '<bdi dir="ltr">$1</bdi>');
 }
@@ -3053,8 +3110,7 @@ function showBattleModal(report) {
   const lossLines = Object.entries(report.losses || {})
     .filter(([, v]) => v > 0)
     .map(([key, v]) => {
-      const names = { infantry: 'مشاة', archer: 'رماة', cavalry: 'فرسان' };
-      return `${names[key]} ${nf(v)}`;
+      return `${TROOP_NAMES[key] || key} ${nf(v)}`;
     })
     .join('، ') || 'ولا جندي';
 
@@ -3150,7 +3206,10 @@ document.addEventListener('click', (event) => {
   if (openReport) {
     const id = openReport.getAttribute('data-report-open');
     const rep = state.reports.find((x) => String(x.id) === String(id));
-    if (rep) showBattleModal(rep);
+    if (rep) {
+      if (rep.kind === 'scout') showScoutModal(rep);
+      else showBattleModal(rep);
+    }
     return;
   }
   const filterBtn = event.target.closest('[data-report-filter]');
