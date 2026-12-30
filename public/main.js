@@ -1292,8 +1292,8 @@ function renderMap() {
   let fieldCard = '';
   if (myFields === 0 && nearestFree) {
     fieldCard = `<div class="card field-hint-card">
-      <div class="section-head" style="margin:0 0 6px"><h2>لسه مفيش حقل ليك</h2><span class="hint">+إنتاج كل ساعة</span></div>
-      <p class="sheet-meta">الحقول بتزود إنتاجك طول ما هي محتلة. أقرب حقل فاضي على بعد <bdi dir="ltr">${nf(nearestFree.distance)}</bdi> خانة، و${RES_LABELS[nearestFree.field] || 'مورد'} هو اللي هيزود.</p>
+      <div class="section-head" style="margin:0 0 6px"><h2>لسه مفيش حقل ليك</h2><span class="hint"><bdi dir="ltr">+${nf(w.fieldOutputPerHour)}/ساعة</bdi></span></div>
+      <p class="sheet-meta">الحقول بتزود إنتاجك طول ما هي محتلة. أقرب حقل فاضي على بعد <bdi dir="ltr">${nf(nearestFree.distance)}</bdi> خانة، وبيطلّع ${RES_LABELS[nearestFree.field] || 'مورد'}.</p>
       <button class="btn primary wide" data-tile="${nearestFree.id}">روح للحقل الأقرب</button>
     </div>`;
   } else if (fieldsFull) {
