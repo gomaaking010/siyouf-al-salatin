@@ -205,12 +205,12 @@ const ECONOMY = {
 const STARTER_QUESTS = [
   { key: 's-build', title: 'رقّي مبنى مرة', hint: 'دوس على أي مبنى في المدينة ورقّيه.', target: 1, reward: { gold: 800, wood: 400 } },
   { key: 's-train', title: 'درّب 10 جنود', hint: 'الثكنة ← اختار الجنود ودرّبهم.', target: 10, reward: { food: 600, gold: 400 } },
-  { key: 's-research', title: 'ابدأ بحث', hint: 'شاشة البحث ← الاقتصاد ← ابدأ بحث.', target: 1, reward: { gold: 1000 } },
-  { key: 's-traps', title: 'اصنع 5 فخاخ', hint: 'الدفاعات ← اصنع فخاخ.', target: 5, reward: { gold: 600, wood: 600 } },
+  { key: 's-research', title: 'ابدأ بحث', hint: 'المزيد ← البحث ← الاقتصاد ← ابدأ بحث.', target: 1, reward: { gold: 1000 } },
+  { key: 's-traps', title: 'اصنع 5 فخاخ', hint: 'المزيد ← الدفاعات ← اصنع 10 فخاخ.', target: 5, reward: { gold: 600, wood: 600 } },
   { key: 's-battle', title: 'اكسب أول معركة', hint: 'الخريطة ← اهجم على معسكر ضعيف.', target: 1, reward: { gold: 1500, food: 800 } },
 ];
 // مكافأة إتمام السلسلة كلها
-const STARTER_FINISH = { dollars: 2, gold: 5000, food: 3000, wood: 3000 };
+const STARTER_FINISH = { dollars: 10, gold: 5000, food: 3000, wood: 3000 };
 
 // الفصل الجاي — أهداف بعد خط البداية، بتتحسب من حالة المملكة نفسها (مش محتاجة عدّاد جديد)
 const CHAPTER_TWO = [
@@ -219,7 +219,7 @@ const CHAPTER_TWO = [
   { key: 'c-wins', title: 'اكسب 5 معارك', hint: 'المعارك ← «ابحث عن هدف» ← اهجم. المعسكرات أرخص هدف في الأول.', metric: 'wins', target: 5, reward: { gold: 2500 } },
   { key: 'c-alliance', title: 'انضم لتحالف', hint: 'تبويب التحالف ← اختار تحالف مناسب وانضم.', metric: 'alliance', target: 1, reward: { gold: 1500, food: 1000 } },
 ];
-const CHAPTER_TWO_FINISH = { dollars: 3, gold: 6000, food: 4000, wood: 4000 };
+const CHAPTER_TWO_FINISH = { dollars: 15, gold: 6000, food: 4000, wood: 4000 };
 
 // أوسمة دائمة على مستوى الحساب (مش يومية)
 const ACHIEVEMENTS = [
