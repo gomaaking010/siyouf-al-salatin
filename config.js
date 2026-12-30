@@ -350,9 +350,6 @@ const EVENTS = [
 ];
 
 module.exports = {
-  support: {
-    whatsapp: process.env.GAME_SUPPORT_WHATSAPP || '',
-  },
   economy: ECONOMY,
   events: EVENTS,
   starterQuests: STARTER_QUESTS,

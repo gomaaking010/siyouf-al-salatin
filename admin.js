@@ -70,7 +70,6 @@ if (cmd === 'list') {
     console.log(`  ${key.padEnd(7)} ${String(reward.dollars).padStart(4)} دولار  ${resources}`);
   }
   console.log('محطات القلعة:', JSON.stringify(config.castleMilestones));
-  console.log('واتساب صاحب اللعبة:      ', config.supportWhatsapp);
   console.log('');
   console.log('مفاتيح التعديل:', config.settingsKeys.join(' | '));
   console.log('مثال: node admin.js set daily_credit_dollars 60');

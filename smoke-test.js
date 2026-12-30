@@ -171,7 +171,7 @@ const findJob = (s, kind) => s.jobs.find((j) => j.kind === kind);
   // ---- إعدادات الإدارة ----
   const adminCfg = await call('/api/admin/config', { headers: { 'x-admin-token': 'smoke-admin' } });
   check('الإدارة تقرأ الإعدادات', adminCfg.status === 200 && adminCfg.data.config.castleRewardDollars === 10, adminCfg.data);
-  check('رقم واتساب الشحن في الإعدادات', adminCfg.data.config.supportWhatsapp === '+966544559380', adminCfg.data.config);
+  check('مفيش رقم دعم في إعدادات اللعبة', !('supportWhatsapp' in adminCfg.data.config), adminCfg.data.config);
   const setCfg = await call('/api/admin/config', {
     method: 'POST',
     headers: { 'x-admin-token': 'smoke-admin' },

@@ -263,7 +263,6 @@ const SETTINGS_DEFAULTS = {
   daily_credit_dollars: String(CONFIG.economy.dailyCreditDollars),
   event_reward_dollars: String(CONFIG.economy.eventRewardDollars),
   quest_reward_dollars: null, // لو اتحدد بيلغي مكافأة الدولار لكل مهمة
-  support_whatsapp: CONFIG.support.whatsapp,
 };
 
 class GameError extends Error {}
@@ -578,7 +577,6 @@ function getConfig(db) {
     },
     castleMilestones: CONFIG.economy.castleMilestones,
     startDollars: CONFIG.economy.startDollars,
-    supportWhatsapp: getSetting(db, 'support_whatsapp'),
     settingsKeys: Object.keys(SETTINGS_DEFAULTS),
   };
 }
@@ -757,7 +755,7 @@ function requestTopup(db, accountId, note, amountHint) {
   }
   db.prepare('INSERT INTO topup_requests (account_id, ts, amount_hint, note, status) VALUES (?, ?, ?, ?, ?)')
     .run(accountId, now, amountHint ? String(amountHint).slice(0, 40) : null, note ? String(note).slice(0, 300) : null, 'pending');
-  return { ok: true, message: 'وصل طلب الشحن. كلّم صاحب اللعبة على واتساب وهو هيضيف الرصيد.' };
+  return { ok: true, message: 'وصل طلب الشحن. صاحب اللعبة هيشوفه وهيكمّل الرصيد.' };
 }
 
 // ---------- المهام اليومية ----------
@@ -1613,7 +1611,6 @@ function getState(db, accountId) {
       const last = db.prepare('SELECT ts, status FROM topup_requests WHERE account_id = ? ORDER BY ts DESC')
         .get(accountId);
       return {
-        supportWhatsapp: getSetting(db, 'support_whatsapp'),
         pending: !!pending,
         pendingSince: pending ? pending.ts : null,
         lastRequestAt: last ? last.ts : null,
