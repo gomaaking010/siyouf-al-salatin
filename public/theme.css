@@ -267,6 +267,7 @@ main { padding: 0 16px 24px; }
 /* ---------- buttons ---------- */
 .btn {
   font-family: inherit;
+  text-decoration: none;
   font-size: 13px;
   font-weight: 700;
   border-radius: 10px;

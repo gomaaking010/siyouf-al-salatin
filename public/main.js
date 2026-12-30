@@ -2139,7 +2139,7 @@ function renderReports() {
   const cards = filtered
     .map((r) => {
       const date = new Date(r.ts);
-      const time = date.toLocaleString('ar-EG', { day: '2-digit', month: 'short', hour: '2-digit', minute: '2-digit' });
+      const time = date.toLocaleString('ar-EG-u-nu-latn', { day: '2-digit', month: 'short', hour: '2-digit', minute: '2-digit' });
       const lootText = r.loot
         ? `غنيمة: ${Object.entries(r.loot).filter(([, v]) => v > 0).map(([res, v]) => `${nf(v)} ${RES_LABELS[res]}`).join('، ')}`
         : 'مفيش غنيمة';
@@ -2947,7 +2947,7 @@ function showBattleModal(report) {
       ${lootChips ? `<div class="reward-row">${lootChips}</div>` : ''}
       <div class="stat-grid">
         <div class="stat-box"><div class="k">خسائرك</div><div class="v" style="color:var(--red)">${nf(report.lostTotal)}</div></div>
-        <div class="stat-box loot-box"><div class="k">خبرة القائد</div><div class="v" style="color:var(--gold-2)">+${nf(report.xpGain || 0)}${report.heroLevel ? ` · مستوى ${report.heroLevel}` : ''}</div></div>
+        <div class="stat-box loot-box"><div class="k">خبرة القائد</div><div class="v" style="color:var(--gold-2)"><bdi dir="ltr">+${nf(report.xpGain || 0)}</bdi>${report.heroLevel ? ` · مستوى ${report.heroLevel}` : ''}</div></div>
       </div>
 
       <ul class="log-lines">
