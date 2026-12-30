@@ -1129,7 +1129,7 @@ function renderArmy() {
           </div>
           <div class="stats" style="margin-top:-4px">
             <span class="beats">يقوّي على ${t.beatsName}</span>
-            <span class="loses">بيتعب ضد ${t.losesToName}</span>
+            <span class="loses">ضعيف ضد ${t.losesToName}</span>
           </div>
           <div class="cost-line" style="margin-bottom:8px">${costHtml(cost)}</div>
           <div class="train-row">
@@ -2001,7 +2001,7 @@ function renderMore() {
   const achv = state.achievements || { items: [], unlocked: 0, claimable: 0, total: 0 };
   const awardsHtml = achv.items.length
     ? `
-    <div class="section-head" style="margin-top:14px"><h2>أوسمتي</h2><span class="hint"><bdi dir="ltr">${achv.unlocked}</bdi> من <bdi dir="ltr">${achv.total}</bdi> مفتوح${achv.claimable ? ` · ${achv.claimable} جاهز` : ''}</span></div>
+    <div class="section-head" style="margin-top:14px"><h2>أوسمتي</h2><span class="hint"><bdi dir="ltr">${achv.unlocked}</bdi> من <bdi dir="ltr">${achv.total}</bdi> مفتوحة${achv.claimable ? ` · ${achv.claimable} جاهز` : ''}</span></div>
     <div class="awards-grid">
       ${achv.items
         .map((a) => {
