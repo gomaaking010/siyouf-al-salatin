@@ -351,7 +351,7 @@ const EVENTS = [
 
 module.exports = {
   support: {
-    whatsapp: process.env.GAME_SUPPORT_WHATSAPP || '+966544559380',
+    whatsapp: process.env.GAME_SUPPORT_WHATSAPP || '',
   },
   economy: ECONOMY,
   events: EVENTS,

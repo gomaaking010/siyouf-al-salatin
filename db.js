@@ -215,6 +215,13 @@ CREATE TABLE IF NOT EXISTS settings (
   value TEXT NOT NULL
 );
 
+-- جلسات لوحة الإدارة (توكن مؤقت بدل ما نديله توكن السيرفر)
+CREATE TABLE IF NOT EXISTS admin_sessions (
+  token      TEXT PRIMARY KEY,
+  created_at INTEGER NOT NULL,
+  expires_at INTEGER NOT NULL
+);
+
 CREATE INDEX IF NOT EXISTS idx_jobs_account ON jobs(account_id);
 CREATE INDEX IF NOT EXISTS idx_reports_account ON reports(account_id, ts DESC);
 CREATE INDEX IF NOT EXISTS idx_topup_status ON topup_requests(status, ts DESC);

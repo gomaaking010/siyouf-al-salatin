@@ -27,8 +27,67 @@ const MIME = {
   '.json': 'application/json; charset=utf-8',
 };
 
+const crypto = require('crypto');
+
 const db = dbModule.open();
 game.setFieldRateProvider(world.fieldRates);
+
+// ---------- جلسات لوحة الإدارة ----------
+// الباسورد بيتخزن مشفّر (scrypt) في جدول settings، والجلسة توكن عشوائي بمدة 30 يوم.
+const ADMIN_SESSION_DAYS = 30;
+
+function adminPasswordRow() {
+  return db.prepare("SELECT value FROM settings WHERE key = 'admin_password'").get();
+}
+
+function hashPassword(password, salt) {
+  return crypto.scryptSync(String(password), salt, 32).toString('hex');
+}
+
+function setAdminPassword(password) {
+  const salt = crypto.randomBytes(16).toString('hex');
+  const value = salt + ':' + hashPassword(password, salt);
+  db.prepare("INSERT INTO settings (key, value) VALUES ('admin_password', ?) ON CONFLICT(key) DO UPDATE SET value = excluded.value")
+    .run(value);
+}
+
+function checkAdminPassword(password) {
+  const row = adminPasswordRow();
+  if (!row) return false;
+  const [salt, hash] = String(row.value).split(':');
+  if (!salt || !hash) return false;
+  const test = hashPassword(password, salt);
+  const a = Buffer.from(test, 'hex');
+  const b = Buffer.from(hash, 'hex');
+  return a.length === b.length && crypto.timingSafeEqual(a, b);
+}
+
+function createAdminSession() {
+  const token = crypto.randomBytes(24).toString('hex');
+  const now = Date.now();
+  db.prepare('DELETE FROM admin_sessions WHERE expires_at <= ?').run(now);
+  db.prepare('INSERT INTO admin_sessions (token, created_at, expires_at) VALUES (?, ?, ?)')
+    .run(token, now, now + ADMIN_SESSION_DAYS * 24 * 3600 * 1000);
+  return token;
+}
+
+function sessionValid(token) {
+  if (!token) return false;
+  const row = db.prepare('SELECT expires_at FROM admin_sessions WHERE token = ?').get(token);
+  return !!(row && row.expires_at > Date.now());
+}
+
+function bearer(req) {
+  const raw = String(req.headers.authorization || '');
+  const match = raw.match(/^Bearer\s+(.+)$/i);
+  return match ? match[1].trim() : '';
+}
+
+// الإدارة بتتقبل توكن السيرفر (للسكربتات) أو جلسة لوحة الإدارة
+function isAdmin(req) {
+  if ((req.headers['x-admin-token'] || '') === ADMIN_TOKEN) return true;
+  return sessionValid(bearer(req));
+}
 
 // حالة كاملة: اللعبة + العالم، وبتحل المسيرات اللي وصلت الأول
 function stateFor(accountId) {
@@ -378,7 +437,7 @@ const server = http.createServer(async (req, res) => {
 
     // إدارة: منح دولار/موارد لحساب. محتاج هيدر x-admin-token
     if (pathname === '/api/admin/grant' && req.method === 'POST') {
-      if ((req.headers['x-admin-token'] || '') !== ADMIN_TOKEN) {
+      if (!isAdmin(req)) {
         return sendJson(res, 403, { ok: false, error: 'مش مصرّح' });
       }
       const body = await readBody(req);
@@ -389,7 +448,7 @@ const server = http.createServer(async (req, res) => {
     }
 
     if (pathname === '/api/admin/requests' && req.method === 'GET') {
-      if ((req.headers['x-admin-token'] || '') !== ADMIN_TOKEN) {
+      if (!isAdmin(req)) {
         return sendJson(res, 403, { ok: false, error: 'مش مصرّح' });
       }
       const status = url.searchParams.get('status') || 'pending';
@@ -397,14 +456,14 @@ const server = http.createServer(async (req, res) => {
     }
 
     if (pathname === '/api/admin/config' && req.method === 'GET') {
-      if ((req.headers['x-admin-token'] || '') !== ADMIN_TOKEN) {
+      if (!isAdmin(req)) {
         return sendJson(res, 403, { ok: false, error: 'مش مصرّح' });
       }
       return sendJson(res, 200, { ok: true, config: game.getConfig(db) });
     }
 
     if (pathname === '/api/admin/config' && req.method === 'POST') {
-      if ((req.headers['x-admin-token'] || '') !== ADMIN_TOKEN) {
+      if (!isAdmin(req)) {
         return sendJson(res, 403, { ok: false, error: 'مش مصرّح' });
       }
       const body = await readBody(req);
@@ -413,8 +472,38 @@ const server = http.createServer(async (req, res) => {
       return sendJson(res, 200, { ok: true, config: game.getConfig(db) });
     }
 
+    // هل الإدارة متظبطة؟ (من غير تصريح — عشان الصفحة تعرف تعرض إعداد أو دخول)
+    if (pathname === '/api/admin/status' && req.method === 'GET') {
+      return sendJson(res, 200, { ok: true, configured: !!adminPasswordRow() });
+    }
+
+    // أول مرة: اللاعب-المالك بيختار باسورد الإدارة بنفسه
+    if (pathname === '/api/admin/setup' && req.method === 'POST') {
+      if (adminPasswordRow()) return sendJson(res, 400, { ok: false, error: 'الإدارة متظبطة خلاص — ادخل بالباسورد.' });
+      const body = await readBody(req);
+      const password = String(body.password || '');
+      if (password.length < 6) return sendJson(res, 400, { ok: false, error: 'الباسورد لازم 6 حروف على الأقل.' });
+      setAdminPassword(password);
+      return sendJson(res, 200, { ok: true, token: createAdminSession() });
+    }
+
+    if (pathname === '/api/admin/login' && req.method === 'POST') {
+      const body = await readBody(req);
+      if (!adminPasswordRow()) return sendJson(res, 400, { ok: false, error: 'الإدارة لسه مش متظبطة — اختار باسورد الأول.' });
+      if (!checkAdminPassword(String(body.password || ''))) {
+        return sendJson(res, 403, { ok: false, error: 'الباسورد غلط.' });
+      }
+      return sendJson(res, 200, { ok: true, token: createAdminSession() });
+    }
+
+    if (pathname === '/api/admin/logout' && req.method === 'POST') {
+      const token = bearer(req);
+      if (token) db.prepare('DELETE FROM admin_sessions WHERE token = ?').run(token);
+      return sendJson(res, 200, { ok: true });
+    }
+
     if (pathname === '/api/admin/accounts' && req.method === 'GET') {
-      if ((req.headers['x-admin-token'] || '') !== ADMIN_TOKEN) {
+      if (!isAdmin(req)) {
         return sendJson(res, 403, { ok: false, error: 'مش مصرّح' });
       }
       const rows = db.prepare('SELECT id, name, dollars, created_at FROM accounts ORDER BY created_at DESC').all();
@@ -423,7 +512,7 @@ const server = http.createServer(async (req, res) => {
 
     // فحص: التحكم في درع اللاعب الجديد (عشان اختبار PvP على السيرفر الحقيقي)
     if (pathname === '/api/admin/shield' && req.method === 'POST') {
-      if ((req.headers['x-admin-token'] || '') !== ADMIN_TOKEN) {
+      if (!isAdmin(req)) {
         return sendJson(res, 403, { ok: false, error: 'مش مصرّح' });
       }
       const body = await readBody(req);
@@ -436,7 +525,7 @@ const server = http.createServer(async (req, res) => {
 
     // تنظيف حسابات الفحص (أسماء السكربتات بس، وآخر 24 ساعة) — dryRun افتراضيًا
     if (pathname === '/api/admin/purge' && req.method === 'POST') {
-      if ((req.headers['x-admin-token'] || '') !== ADMIN_TOKEN) {
+      if (!isAdmin(req)) {
         return sendJson(res, 403, { ok: false, error: 'مش مصرّح' });
       }
       const body = await readBody(req);
