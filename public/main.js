@@ -1827,7 +1827,7 @@ function renderAlliance() {
         <img class="ally-banner" src="${bannerFor(ally.tag + ally.name)}" alt="راية التحالف">
         <div>
           <h2 style="margin:0;font-size:16px">${ally.name}</h2>
-          <span class="build-lvl">${ally.members.length} عضو${
+          <span class="build-lvl">${arCount(ally.members.length, ['عضو واحد', 'عضوين', 'أعضاء', 'عضو'])}${
             ally.rank && ally.rank.position ? ` · المركز <bdi dir="ltr">#${ally.rank.position}</bdi> من ${nf(ally.rank.total)}` : ''
           }</span>
         </div>
