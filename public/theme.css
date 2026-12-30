@@ -1913,6 +1913,17 @@ main { padding: 0 16px 24px; }
 .raid-row { display: flex; align-items: center; justify-content: space-between; gap: 10px; padding: 9px 0; border-bottom: 1px solid rgba(255,255,255,.06); text-align: right; }
 .raid-row:last-child { border-bottom: 0; }
 .march-card { margin-bottom: 12px; }
+
+/* ---------- دليل اللعبة الكامل ---------- */
+.guide-full { display: flex; flex-direction: column; gap: 8px; margin: 10px 0 4px; max-height: 58vh; overflow-y: auto; }
+.guide-sec { background: rgba(255, 255, 255, 0.03); border: 1px solid rgba(255, 255, 255, 0.07); border-radius: 12px; padding: 2px 10px; }
+.guide-sec summary { display: flex; align-items: center; gap: 8px; padding: 9px 0; font-size: 13px; font-weight: 700; color: var(--gold-2); cursor: pointer; list-style: none; }
+.guide-sec summary::-webkit-details-marker { display: none; }
+.guide-sec summary .ic { width: 17px; height: 17px; flex: 0 0 auto; }
+.guide-sec summary::after { content: '+'; margin-inline-start: auto; color: var(--muted); font-size: 15px; font-weight: 700; }
+.guide-sec[open] summary::after { content: '−'; }
+.guide-sec ul { margin: 0 0 10px; padding-inline-start: 16px; }
+.guide-sec li { font-size: 12px; line-height: 1.75; color: #d6c9b4; margin-bottom: 5px; }
 .raid-row[data-report-open] { cursor: pointer; }
 .raid-row[data-report-open]:active { background: rgba(255, 255, 255, 0.04); }
 .raid-main { display: flex; flex-direction: column; gap: 2px; min-width: 0; }
