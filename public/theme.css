@@ -502,7 +502,8 @@ main { padding: 0 16px 24px; }
 .rank-row:last-child { border-bottom: 0; }
 .rank-row.mine { color: var(--gold-2); }
 .rank-pos { width: 26px; color: var(--muted); font-variant-numeric: tabular-nums; }
-.rank-score { font-variant-numeric: tabular-nums; color: #d8c9ae; }
+.rank-score { display: inline-flex; align-items: baseline; gap: 4px; font-variant-numeric: tabular-nums; color: #d8c9ae; }
+.rank-unit { font-size: 10.5px; font-style: normal; color: var(--muted); }
 .vip-bar { height: 8px; border-radius: 999px; background: #2a2118; overflow: hidden; margin-top: 8px; }
 .vip-bar > span { display: block; height: 100%; background: linear-gradient(90deg, var(--gold-deep), var(--gold-2)); }
 .war-card { border-color: rgba(226, 112, 106, 0.35); background: rgba(226, 112, 106, 0.06); }
