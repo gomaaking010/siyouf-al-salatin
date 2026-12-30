@@ -1908,11 +1908,15 @@ function renderMore() {
         .map((a) => {
           const ready = a.done && !a.claimed;
           const pct = Math.round((a.progress || 0) * 100);
+          const rewardText = Object.entries(a.reward || {})
+            .map(([k, v]) => (k === 'dollars' ? `${nf(v)} دولار` : `${nf(v)} ${RES_LABELS[k] || k}`))
+            .join(' · ');
           return `
         <div class="award ${a.claimed ? 'got' : a.done ? 'ready' : 'locked'}">
           <span class="award-medal"><svg class="ic"><use href="#${a.icon || 'icon-gem'}"/></svg></span>
           <span class="award-title">${a.title}</span>
           <span class="award-desc">${a.desc}</span>
+          ${rewardText ? `<span class="award-reward">المكافأة: ${rewardText}</span>` : ''}
           ${a.claimed ? '<span class="award-note">مفتوح ✓</span>' : a.done ? `<button class="btn primary small wide" data-achv="${a.key}">استلم</button>` : `<div class="bar" style="margin-top:6px"><span style="width:${pct}%"></span></div><span class="award-count" dir="ltr">${nf(a.value)}/${nf(a.target)}</span>`}
         </div>`;
         })

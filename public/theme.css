@@ -2218,3 +2218,7 @@ main { padding: 0 16px 24px; }
 .empty-cta b { font-size: 14px; color: var(--text); }
 .empty-cta span { font-size: 12px; line-height: 1.6; color: var(--muted); max-width: 260px; }
 .empty-cta .btn { margin-top: 4px; }
+
+/* سطر مكافأة الوسام */
+.award-reward { display: block; font-size: 10.5px; color: #d8b56a; margin-top: 4px; }
+.award.got .award-reward { color: #8f8264; }
