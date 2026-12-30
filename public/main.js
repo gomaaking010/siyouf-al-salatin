@@ -65,8 +65,8 @@ function now() {
 }
 
 const RES_UNIT_NAMES = { infantry: 'مشاة', archer: 'رماة', cavalry: 'فرسان' };
-const RES_LABELS = { gold: 'ذهب', food: 'طعام', wood: 'خشب', iron: 'حديد', silver: 'فضة' };
-const RES_ICONS = { gold: 'icon-gold', food: 'icon-food', wood: 'icon-wood', iron: 'icon-iron', silver: 'icon-silver' };
+const RES_LABELS = { gold: 'ذهب', food: 'طعام', wood: 'خشب', iron: 'حديد', silver: 'فضة', dollars: 'دولار' };
+const RES_ICONS = { gold: 'icon-gold', food: 'icon-food', wood: 'icon-wood', iron: 'icon-iron', silver: 'icon-silver', dollars: 'icon-gem' };
 
 function costHtml(cost) {
   const labels = RES_LABELS;
@@ -827,7 +827,7 @@ function renderCity() {
       ${goalBlock}
       <div class="event-foot">
         <span class="event-task">${ev.actionLabel} وتاخد <b>${nf(ev.reward)} دولار</b></span>
-        <span class="pill ${ev.claimed ? 'win' : ''}">${ev.claimed ? 'خدت المكافأة' : 'مستنية'}</span>
+        <span class="pill ${ev.claimed ? 'win' : ''}">${ev.claimed ? 'خدت المكافأة' : 'مستنياك'}</span>
       </div>
       ${upcoming}
     </div>`;
