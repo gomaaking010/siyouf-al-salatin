@@ -1998,7 +1998,7 @@ function showGuide() {
   const modal = $('#modal');
   modal.className = 'modal sheet';
   modal.innerHTML = `
-    <div class="sheet-card">
+    <div class="sheet-card guide-sheet">
       <div class="sheet-handle"></div>
       <div class="sheet-title"><h2 class="modal-title">دليل اللعبة</h2><span class="pill">10 أقسام</span></div>
       <p class="sheet-meta">كل حاجة محتاج تعرفها عن اللعبة، من غير ما تسأل حد.</p>
