@@ -1730,7 +1730,7 @@ function renderAlliance() {
         ${warContribHtml(war, true)}
       </div>`;
   } else if (ally.role === 'owner') {
-    const rivals = (w.alliances || []).filter((a) => a.tag !== ally.tag).slice(0, 6);
+    const rivals = (w.rivals || w.alliances || []).filter((a) => a.tag !== ally.tag).slice(0, 6);
     warHtml = `
       <div class="card" style="margin-bottom:12px">
         <div class="section-head" style="margin:0 0 8px"><h2>أعلن حرب</h2><span class="hint">800 دولار · 48 ساعة</span></div>
@@ -1739,7 +1739,7 @@ function renderAlliance() {
           ? `<div class="rival-chips">${rivals
               .map((a) => `<button class="chip rival-chip" data-rival="${a.tag}"><bdi dir="ltr">${a.tag}</bdi> · ${a.name}</button>`)
               .join('')}</div>`
-          : '<p class="fine" style="margin:0 0 8px">مفيش تحالفات تانية دلوقتي. أول ما يظهر تحالف جديد هتلاقيه هنا.</p>'}
+          : '<p class="fine" style="margin:0 0 8px">مفيش تحالف تاني على الساحة دلوقتي. اكتب تاج أي تحالف تعرفه، وأول ما يظهر تحالف جديد هتلاقيه هنا.</p>'}
         <div class="chat-input">
           <input id="war-tag" type="text" maxlength="5" placeholder="تاج التحالف الخصم">
           <button class="btn ghost" id="war-declare">أعلن</button>
