@@ -909,8 +909,8 @@ function worldState(db, accountId) {
     },
     marches,
     alliance: allianceState,
-    alliances: allianceState ? null : browseAlliances(db, accountId),
-    rivals: allianceState ? browseAlliances(db, accountId, allianceState.tag) : null,
+    alliances: allianceState ? null : safeBrowse(db, null),
+    rivals: allianceState ? safeBrowse(db, allianceState.tag) : null,
     shield: {
       active: shieldOf(db, accountId) > now,
       until: shieldOf(db, accountId),
@@ -925,19 +925,32 @@ function worldState(db, accountId) {
 
 
 // تحالفات مقترحة للاعب اللي لسه مش في تحالف
+// (بنبني الشرط لوحده بدل (? IS NULL OR ...) لأن Postgres مش بيعرف نوع باراميتر في IS NULL)
 function browseAlliances(db, excludeTag) {
+  const where = excludeTag ? 'WHERE al.tag <> ?' : '';
+  const params = excludeTag ? [String(excludeTag)] : [];
   const rows = db
     .prepare(
       `SELECT al.tag, al.name, COUNT(m.account_id) AS members
          FROM alliances al
          LEFT JOIN alliance_members m ON m.alliance_id = al.id
-        WHERE (? IS NULL OR al.tag <> ?)
+        ${where}
         GROUP BY al.id
         ORDER BY members DESC, al.created_at ASC
         LIMIT 8`
     )
-    .all(excludeTag || null, excludeTag || null);
+    .all(...params);
   return rows.map((row) => ({ tag: row.tag, name: row.name, members: row.members }));
+}
+
+// لو قائمة التحالفات وقعت لأي سبب، منسيبش اللعبة كلها تقع معاها
+function safeBrowse(db, excludeTag) {
+  try {
+    return browseAlliances(db, excludeTag);
+  } catch (err) {
+    console.error('[world] browseAlliances failed:', err.message);
+    return [];
+  }
 }
 
 module.exports = {
