@@ -2160,3 +2160,51 @@ main { padding: 0 16px 24px; }
 .guide-main { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 2px; }
 .guide-title { font-size: 12.5px; font-weight: 700; }
 .guide-text { font-size: 11px; color: var(--muted); line-height: 1.55; }
+
+/* كارت الهدية: الأبطال بصورهم والموارد في شبكة */
+.gift-heroes { display: flex; flex-direction: column; gap: 8px; margin-top: 12px; }
+.gift-hero {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 8px;
+  border-radius: 12px;
+  background: linear-gradient(180deg, rgba(212, 175, 55, .10), rgba(212, 175, 55, .03));
+  border: 1px solid rgba(212, 175, 55, .22);
+}
+.gift-hero-art {
+  width: 44px; height: 44px;
+  border-radius: 10px;
+  object-fit: cover;
+  border: 1px solid rgba(212, 175, 55, .35);
+  flex: 0 0 44px;
+}
+.gift-hero-body { display: flex; flex-direction: column; gap: 2px; flex: 1; min-width: 0; }
+.gift-hero-name { font-size: 13px; font-weight: 700; }
+.gift-hero-unit { font-size: 11px; color: var(--muted); }
+.gift-res-grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 6px;
+  margin-top: 10px;
+}
+.gift-res {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  padding: 7px 9px;
+  border-radius: 10px;
+  background: rgba(255, 255, 255, .03);
+  border: 1px solid var(--line-soft);
+  font-size: 12px;
+  font-variant-numeric: tabular-nums;
+}
+.gift-res .ic { width: 15px; height: 15px; color: var(--gold-2); }
+.gift-res-label { color: var(--muted); font-size: 11px; }
+.gift-foot { margin: 10px 0 0; font-size: 11px; color: var(--muted); text-align: center; }
+
+/* التوست بيرتفع لما تكون فيه نافذة مفتوحة */
+.toast.toast-high { top: 84px; bottom: auto; }
+
+/* نص صغير أوضح جوه كارت الجولة */
+.tour-card .fine { color: #b6a483; font-size: 11.5px; line-height: 1.6; margin: 10px 0 14px; }

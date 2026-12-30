@@ -368,8 +368,11 @@ function armMusic() {
 
 function toast(message, isError) {
   const el = $('#toast');
+  // لو فيه نافذة أو كارت جولة مفتوح، بنرفع التوست فوق عشان ما يغطيش الأزرار
+  const modal = document.querySelector('#modal');
+  const busy = (modal && !modal.classList.contains('hidden')) || document.querySelector('.tour-card');
   el.textContent = message;
-  el.className = 'toast show' + (isError ? ' error' : '');
+  el.className = 'toast show' + (isError ? ' error' : '') + (busy ? ' toast-high' : '');
   clearTimeout(toast._t);
   toast._t = setTimeout(() => {
     el.className = 'toast';
@@ -1530,6 +1533,9 @@ document.addEventListener('click', (event) => {
 const TOUR_KEY = 'swords_tour_v1';
 function showTour(force) {
   const modal = $('#modal');
+  // لو فيه توست ظاهر، نرفعه فوق عشان ما يغطيش أزرار الكارت
+  const liveToast = $('#toast');
+  if (liveToast && liveToast.classList.contains('show')) liveToast.classList.add('toast-high');
   modal.className = 'modal';
   modal.innerHTML = `
     <div class="modal-card tour-card">
@@ -2310,18 +2316,23 @@ function showGift() {
   const rows = Object.entries(gift.resources)
     .map(
       ([res, amount]) => `
-      <div class="gift-row">
+      <div class="gift-res">
         <svg class="ic"><use href="#${RES_ICONS[res]}"/></svg>
-        <span>${nf(amount)} ${RES_LABELS[res]}</span>
+        <bdi dir="ltr">${nf(amount)}</bdi>
+        <span class="gift-res-label">${RES_LABELS[res]}</span>
       </div>`
     )
     .join('');
   const heroes = (state.starter.heroesAvailable || [])
     .map(
       (h) => `
-      <div class="gift-row hero">
+      <div class="gift-hero">
+        <img class="gift-hero-art" src="/art/hero-${HERO_ART[h.key] || 'archer'}.jpg" alt="${h.name}" loading="lazy">
+        <div class="gift-hero-body">
+          <span class="gift-hero-name">${h.name}</span>
+          <span class="gift-hero-unit">${RES_UNIT_NAMES[h.unit] || h.unit}</span>
+        </div>
         <span class="rarity">${h.rarity}</span>
-        <span>${h.name} — ${RES_UNIT_NAMES[h.unit] || h.unit}</span>
       </div>`
     )
     .join('');
@@ -2331,9 +2342,11 @@ function showGift() {
   modal.innerHTML = `
     <div class="modal-card gift-card">
       <h2 class="modal-title">هدية البداية</h2>
-      <p class="modal-sub">إمارتك لسه حفنة بيوت، والسلطان بعت لك أول عتاد. استلمه، وبعدها «خط البداية» هيوريك طريق الإمارة.</p>
-      <div class="gift-list">${heroes}${rows}</div>
+      <p class="modal-sub">إمارتك لسه حفنة بيوت، والسلطان بعت لك أول عتاد: بطلين وموارد تكفّي أول خطوات.</p>
+      <div class="gift-heroes">${heroes}</div>
+      <div class="gift-res-grid">${rows}</div>
       <button class="btn primary wide" id="claim-gift" style="margin-top:14px">استلم الهدية</button>
+      <p class="gift-foot">بعد ما تستلم، «خط البداية» هيوريك أول 5 خطوات بالترتيب.</p>
     </div>`;
   $('#claim-gift').onclick = async () => {
     try {
