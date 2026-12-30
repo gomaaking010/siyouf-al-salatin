@@ -345,7 +345,7 @@ function resolveMarch(db, march, now) {
     lines: [
       `هجومك: ${attackPower} مقابل دفاع المدينة: ${defence.power}`,
       shieldActive ? 'المدينة كانت محمية فالهجوم اتلغي.' : win ? 'المدينة اتكسرت والغنيمة رجعت معاك.' : 'الدفاع صمد والجيش رجع خسران.',
-      `خسرت ${lostTotal} جندي.`,
+      `خسرت ${game.arCount(lostTotal, game.TROOP_FORMS)}.`,
     ],
   };
   db.prepare('INSERT INTO reports (account_id, ts, payload) VALUES (?, ?, ?)')
@@ -364,7 +364,7 @@ function resolveMarch(db, march, now) {
     lines: [
       `${attacker ? attacker.name : 'مهاجم'} هجم على مدينتك بقوة ${attackPower}.`,
       shieldActive ? 'الدرع صد الهجوم.' : win ? 'المدينة اتكسرت.' : 'دفاعك صمد.',
-      `خسرت ${defenderLosses} جندي من الحامية.`,
+      `خسرت ${game.arCount(defenderLosses, game.TROOP_FORMS)} من الحامية.`,
     ],
   };
   db.prepare('INSERT INTO reports (account_id, ts, payload) VALUES (?, ?, ?)')
@@ -448,7 +448,7 @@ function sendSupport(db, accountId, targetId, troops) {
   }
   db.prepare('INSERT INTO supports (from_id, to_id, troops, ts) VALUES (?, ?, ?, ?)')
     .run(accountId, targetId, JSON.stringify(sent), Date.now());
-  return { ok: true, message: `بعت ${total} جندي دعم.` };
+  return { ok: true, message: `بعت ${game.arCount(total, game.TROOP_FORMS)} دعم.` };
 }
 
 function recallSupport(db, accountId) {
@@ -466,7 +466,7 @@ function recallSupport(db, accountId) {
     }
     db.prepare('DELETE FROM supports WHERE id = ?').run(row.id);
   }
-  return { ok: true, message: `رجّعت ${total} جندي من الدعم.` };
+  return { ok: true, message: `رجّعت ${game.arCount(total, game.TROOP_FORMS)} من الدعم.` };
 }
 
 // ---------- حروب التحالفات ----------

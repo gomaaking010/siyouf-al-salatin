@@ -1936,8 +1936,8 @@ function attack(db, accountId, targetId) {
   const lines = [
     `قوة هجومك: ${attackPower} مقابل دفاع الهدف: ${defensePower}`,
     win ? 'الجيش اخترق الدفاعات وانتصر.' : 'الدفاعات صمدت والجيش انسحب.',
-    lostTotal > 0 ? `خسرت ${lostTotal} جندي.` : 'مخسرتش ولا جندي.',
-    healed > 0 ? `المستشفى عالج ${healed} جندي ورجعوا الخدمة.` : '',
+    lostTotal > 0 ? `خسرت ${arCount(lostTotal, TROOP_FORMS)}.` : 'مخسرتش ولا جندي.',
+    healed > 0 ? `المستشفى عالج ${arCount(healed, TROOP_FORMS)} ورجعوا الخدمة.` : '',
     `القائد خد ${xpGain} خبرة.` + (leveled ? ` وطلع مستوى ${newLevel}!` : ''),
   ];
 
@@ -2135,7 +2135,7 @@ function maybeIncomingRaid(db, accountId, now) {
   const lines = win
     ? [
         `دفاعك ${defense} صد هجوم ${name} بقوة ${attackerPower}.`,
-        `خسرت ${lostTotal} جندي في الصد.`,
+        `خسرت ${arCount(lostTotal, TROOP_FORMS)} في الصد.`,
         stolen.gold > 0 ? `جمعت ${stolen.gold} ذهب من المهاجمين.` : '',
       ].filter(Boolean)
     : [
@@ -2144,8 +2144,8 @@ function maybeIncomingRaid(db, accountId, now) {
         stolen.gold + stolen.food + stolen.wood > 0
           ? `اتنهب ${stolen.gold} ذهب و${stolen.food} طعام و${stolen.wood} خشب.`
           : '',
-        lostTotal > 0 ? `خسرت ${lostTotal} جندي.` : '',
-        healed > 0 ? `المستشفى رجّع ${healed} جندي.` : '',
+        lostTotal > 0 ? `خسرت ${arCount(lostTotal, TROOP_FORMS)}.` : '',
+        healed > 0 ? `المستشفى رجّع ${arCount(healed, TROOP_FORMS)}.` : '',
       ].filter(Boolean);
 
   const payload = {
@@ -2347,7 +2347,20 @@ function listTopupRequests(db, status = 'pending') {
     .all(status, status);
 }
 
+function arCount(n, forms) {
+  // forms: [واحد, اتنين, من ٣ لـ ١٠, ١١ وأكتر]
+  const v = Math.max(0, Math.round(n || 0));
+  if (v === 0) return `0 ${forms[3]}`;
+  if (v === 1) return forms[0];
+  if (v === 2) return forms[1];
+  if (v <= 10) return `${v} ${forms[2]}`;
+  return `${v.toLocaleString('en-US')} ${forms[3]}`;
+}
+const TROOP_FORMS = ['جندي واحد', 'جنديين', 'جنود', 'جندي'];
+
 module.exports = {
+  arCount,
+  TROOP_FORMS,
   BUILDINGS,
   TROOPS,
   TARGETS,
