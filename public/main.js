@@ -405,14 +405,26 @@ function toast(message, isError) {
 
 // ---------- api ----------
 
+const API_TIMEOUT = 30000;
+
 async function api(path, method = 'GET', body) {
   const headers = { 'content-type': 'application/json' };
   if (token) headers.authorization = 'Bearer ' + token;
-  const res = await fetch(API + path, {
-    method,
-    headers,
-    body: body ? JSON.stringify(body) : undefined,
-  });
+  const ctrl = new AbortController();
+  const timer = setTimeout(() => ctrl.abort(), API_TIMEOUT);
+  let res;
+  try {
+    res = await fetch(API + path, {
+      method,
+      headers,
+      body: body ? JSON.stringify(body) : undefined,
+      signal: ctrl.signal,
+    });
+  } catch (err) {
+    clearTimeout(timer);
+    throw new Error(err && err.name === 'AbortError' ? 'السيرفر اتأخر في الرد' : 'مش قادرين نوصل للسيرفر');
+  }
+  clearTimeout(timer);
   const data = await res.json().catch(() => ({ ok: false, error: 'رد غير مفهوم من السيرفر' }));
   if (!res.ok || data.ok === false) throw new Error(data.error || 'حصل خطأ');
   return data;
@@ -432,6 +444,7 @@ async function loadState(quiet) {
     clockOffset = data.state.now - Date.now();
     state = data.state;
     $('#onboarding').classList.add('hidden');
+    hideBootError();
     render();
     if (state.starter && !state.starter.claimed && !giftShown) {
       giftShown = true;
@@ -443,8 +456,45 @@ async function loadState(quiet) {
       localStorage.removeItem('swords_token');
       token = '';
       showOnboarding();
+      return;
     }
+    showBootError(err.message);
   }
+}
+
+// ---------- إعادة المحاولة لو السيرفر نايم ----------
+
+let bootRetryTimer = null;
+let bootRetries = 0;
+
+function showBootError(message) {
+  const box = $('#boot-error');
+  if (!box || state) return;
+  const msg = $('#boot-error-msg');
+  if (msg) msg.textContent = message || '';
+  box.classList.remove('hidden');
+  if (bootRetryTimer || bootRetries >= 6) return;
+  bootRetryTimer = setTimeout(() => {
+    bootRetryTimer = null;
+    bootRetries += 1;
+    loadState(true).catch(() => {});
+  }, 5000);
+}
+
+function hideBootError() {
+  bootRetries = 0;
+  if (bootRetryTimer) {
+    clearTimeout(bootRetryTimer);
+    bootRetryTimer = null;
+  }
+  const box = $('#boot-error');
+  if (box) box.classList.add('hidden');
+}
+
+function retryBoot() {
+  hideBootError();
+  bootRetries = 0;
+  loadState().catch(() => {});
 }
 
 function applyState(next) {
@@ -3157,6 +3207,7 @@ document.addEventListener('click', (event) => {
   }
 });
 $('#start-btn').addEventListener('click', startGame);
+$('#boot-retry').addEventListener('click', retryBoot);
 $('#name-input').addEventListener('keydown', (e) => {
   if (e.key === 'Enter') startGame();
 });

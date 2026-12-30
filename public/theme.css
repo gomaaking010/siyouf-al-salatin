@@ -860,6 +860,8 @@ main { padding: 0 16px 24px; }
   text-align: right;
 }
 .onboarding-card input:focus { outline: none; border-color: rgba(226, 180, 92, 0.55); }
+.onboarding-card .fine { margin: 12px 0 0; font-size: 11px; color: var(--muted); }
+.onboarding-card .btn + .fine:empty { display: none; }
 .fine { font-size: 10.5px; color: #7d7059; margin: 12px 0 0; }
 
 /* ================= المدينة ثلاثية الأبعاد ================= */
