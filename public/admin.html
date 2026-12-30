@@ -40,14 +40,24 @@
 </head>
 <body>
   <h1>لوحة إدارة سيوف السلاطين</h1>
-  <p class="sub">تشحن اللاعبين، تشوف طلبات الشحن، وتتابع الحسابات. محتاج توكن الإدارة.</p>
+  <p class="sub">تشحن اللاعبين، تشوف طلبات الشحن، وتتابع الحسابات. أول مرة تختار باسورد، وبعدها تدخل بيه من أي موبايل.</p>
 
-  <div class="card">
-    <label for="token">توكن الإدارة (x-admin-token)</label>
-    <input id="token" type="password" placeholder="التوكن اللي في إعدادات السيرفر" autocomplete="off">
-    <div class="row">
-      <button id="save-token">دخول</button>
-      <button id="logout" class="ghost">مسح التوكن</button>
+  <div class="card" id="auth-card">
+    <div id="setup-box" class="hide">
+      <p class="sub" style="margin:0 0 10px">أول مرة تدخل: اختار باسورد للإدارة. هو اللي هتفتح بيه اللوحة من أي موبايل بعد كده.</p>
+      <label for="new-pass">الباسورد الجديد</label>
+      <input id="new-pass" type="password" placeholder="6 حروف على الأقل" autocomplete="new-password">
+      <label for="new-pass2">تأكيد الباسورد</label>
+      <input id="new-pass2" type="password" placeholder="اكتبه تاني" autocomplete="new-password">
+      <button id="do-setup">ظبّط الإدارة</button>
+    </div>
+    <div id="login-box" class="hide">
+      <label for="pass">باسورد الإدارة</label>
+      <input id="pass" type="password" placeholder="الباسورد اللي اخترته" autocomplete="current-password">
+      <div class="row">
+        <button id="do-login">دخول</button>
+        <button id="logout" class="ghost">خروج</button>
+      </div>
     </div>
     <div id="msg"></div>
   </div>
@@ -98,7 +108,7 @@
 
 <script>
 const API = '';
-const KEY = 'swords_admin_token';
+const KEY = 'swords_admin_session';
 let token = localStorage.getItem(KEY) || '';
 
 const $ = (sel) => document.querySelector(sel);
@@ -111,7 +121,7 @@ const msg = (text, isErr) => {
 async function call(path, options) {
   const res = await fetch(API + path, {
     ...options,
-    headers: { 'content-type': 'application/json', 'x-admin-token': token, ...(options && options.headers) },
+    headers: { 'content-type': 'application/json', ...(token ? { authorization: 'Bearer ' + token } : {}), ...(options && options.headers) },
   });
   const data = await res.json().catch(() => ({ ok: false, error: 'رد غير مفهوم' }));
   if (!res.ok || data.ok === false) throw new Error(data.error || 'حصل خطأ');
@@ -232,24 +242,63 @@ async function doGrant() {
   }
 }
 
-$('#save-token').onclick = async () => {
-  token = $('#token').value.trim();
-  localStorage.setItem(KEY, token);
+async function enterPanel(session) {
+  token = session;
+  localStorage.setItem(KEY, session);
+  $('#auth-card').classList.add('hide');
+  setTab('accounts');
+}
+
+async function authState() {
   try {
-    await call('/api/admin/accounts');
-    msg('تمام، التوكن شغال');
-    setTab('accounts');
+    const res = await fetch(API + '/api/admin/status');
+    const data = await res.json();
+    $('#setup-box').classList.toggle('hide', !!data.configured);
+    $('#login-box').classList.toggle('hide', !data.configured);
+    $('#auth-card').classList.remove('hide');
+    if (!data.configured) $('#new-pass').focus();
+    else $('#pass').focus();
+    return data;
+  } catch (err) {
+    msg('مش قادرين نوصل للسيرفر', true);
+    return { configured: true };
+  }
+}
+
+$('#do-setup').onclick = async () => {
+  const pass = $('#new-pass').value;
+  const pass2 = $('#new-pass2').value;
+  if (pass.length < 6) return msg('الباسورد لازم 6 حروف على الأقل', true);
+  if (pass !== pass2) return msg('التأكيد مش زي الباسورد', true);
+  try {
+    const data = await call('/api/admin/setup', { method: 'POST', body: JSON.stringify({ password: pass }) });
+    await enterPanel(data.token);
+    msg('تمام — الإدارة اتظبطت. احفظ الباسورد في مكان آمن.');
   } catch (err) {
     msg(err.message, true);
-    showPanel(false);
   }
 };
-$('#logout').onclick = () => {
+
+$('#do-login').onclick = async () => {
+  const pass = $('#pass').value;
+  if (!pass) return msg('اكتب الباسورد', true);
+  try {
+    const data = await call('/api/admin/login', { method: 'POST', body: JSON.stringify({ password: pass }) });
+    await enterPanel(data.token);
+    msg('');
+  } catch (err) {
+    msg(err.message, true);
+  }
+};
+
+$('#logout').onclick = async () => {
+  try { await call('/api/admin/logout', { method: 'POST' }); } catch (err) { /* مش مشكلة */ }
   token = '';
   localStorage.removeItem(KEY);
-  $('#token').value = '';
+  $('#pass').value = '';
   showPanel(false);
-  msg('اتمسح التوكن');
+  authState();
+  msg('خرجت من اللوحة');
 };
 $('#refresh-accounts').onclick = loadAccounts;
 $('#refresh-requests').onclick = loadRequests;
@@ -258,10 +307,20 @@ $('#req-status').onchange = loadRequests;
 $('#do-grant').onclick = doGrant;
 document.querySelectorAll('#tabs button').forEach((b) => { b.onclick = () => setTab(b.dataset.tab); });
 
-if (token) {
-  $('#token').value = token;
-  call('/api/admin/accounts').then(() => setTab('accounts')).catch(() => showPanel(false));
-}
+(async () => {
+  if (token) {
+    try {
+      await call('/api/admin/accounts');
+      $('#auth-card').classList.add('hide');
+      setTab('accounts');
+      return;
+    } catch (err) {
+      token = '';
+      localStorage.removeItem(KEY);
+    }
+  }
+  authState();
+})();
 </script>
 </body>
 </html>

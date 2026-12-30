@@ -1972,7 +1972,6 @@ function renderMore() {
   const defense = state.defense || {};
 
   const st = state.stats || null;
-  const supportDigits = String((state.config && state.config.supportWhatsapp) || '').replace(/[^0-9]/g, '');
   const aboutHtml = st
     ? `
     <div class="section-head" style="margin-top:14px"><h2>إحصاءاتك</h2><span class="hint">${st.days} يوم في المملكة</span></div>
@@ -1993,9 +1992,9 @@ function renderMore() {
     <div class="card about-card">
       <p class="about-text">سيوف السلاطين — لعبة حربية عربية من صنع خاص، مبنية من الصفر: كود وأصوات وفن أصلي، من غير أي أصول من أي لعبة تانية.</p>
       <div class="stats" style="margin-top:8px">
-        <span>الدعم والمشاكل: واتساب <bdi dir="ltr">${supportDigits ? `+${supportDigits}` : '—'}</bdi></span>
+        <span>الدعم والمشاكل: من جوه اللعبة — ابعت طلب وصاحب اللعبة هيشوفه.</span>
       </div>
-      ${supportDigits ? `<a class="btn ghost wide" href="https://wa.me/${supportDigits}" target="_blank" rel="noopener" style="margin-top:10px">كلّم الدعم على واتساب</a>` : ''}
+      <button class="btn ghost wide" id="support-btn" style="margin-top:10px">كلّم الدعم</button>
     </div>`
     : '';
 
@@ -2345,15 +2344,7 @@ function closeModal() {
 
 function openTopup() {
   if (!state) return;
-  const config = state.config || {};
-  const pretty = config.supportWhatsapp || '';
-  const digits = String(pretty).replace(/[^0-9]/g, '');
   const chosenPack = (state.topupPacks || []).find((pack) => pack.key === selectedPack) || null;
-  const message = encodeURIComponent(
-    'السلام عليكم، عايز أشحن حسابي في سيوف السلاطين. رقم حسابي: ' + state.account.id +
-      (chosenPack ? ' — ' + chosenPack.label + ' (' + chosenPack.priceLabel + ')' : '')
-  );
-  const waLink = 'https://wa.me/' + digits + '?text=' + message;
   const pending = state.topup && state.topup.pending;
   const packs = state.topupPacks || [];
   const selected = chosenPack;
@@ -2378,18 +2369,15 @@ function openTopup() {
     <div class="sheet-card">
       <div class="sheet-handle"></div>
       <h2 class="modal-title">شحن الرصيد</h2>
-      <p class="modal-sub">الشحن بيتم عن طريق صاحب اللعبة. كلّمه على واتساب وهو هيضيف الرصيد لحسابك من لوحة الإدارة.</p>
-      <div class="account-line">رقم حسابك (ابعته مع الطلب عشان يلاقيك) <b dir="ltr">${state.account.id}</b></div>
+      <p class="modal-sub">اختار الباقة وابعت طلب — صاحب اللعبة هيشوفه في لوحة الإدارة ويضيف الرصيد لحسابك.</p>
+      <div class="account-line">رقم حسابك (بيتبعت مع الطلب تلقائي) <b dir="ltr">${state.account.id}</b></div>
       ${packsHtml}
       ${selected ? `<p class="fine" style="margin:0 0 10px">الباقة فيها ${nf(selected.dollars)} دولار + هدية: ${Object.entries(selected.bonus).map(([res, amount]) => `${nf(amount)} ${RES_LABELS[res] || res}`).join('، ')}</p>` : ''}
-      <a class="btn primary wide" href="${waLink}" target="_blank" rel="noopener">
-        <svg class="ic"><use href="#icon-scroll"/></svg> افتح واتساب على <bdi dir="ltr">${pretty}</bdi>
-      </a>
       <div class="topup-row">
-        <input id="topup-note" type="text" maxlength="60" placeholder="المبلغ اللي عايزه (اختياري)">
-        <button class="btn ghost" id="topup-send" ${pending ? 'disabled' : ''}>${pending ? 'طلبك مستني' : 'ابعت طلب'}</button>
+        <input id="topup-note" type="text" maxlength="60" placeholder="ملاحظة للطلب (اختياري)">
+        <button class="btn primary" id="topup-send" ${pending ? 'disabled' : ''}>${pending ? 'طلبك مستني' : 'ابعت طلب'}</button>
       </div>
-      ${pending ? '<div class="pending-note">طلب شحن قيد المراجعة. صاحب اللعبة هيشوفه ويرد عليك.</div>' : '<p class="fine">مش عايز تفتح واتساب؟ ابعت طلب من هنا وصاحب اللعبة هيشوفه في لوحة الإدارة.</p>'}
+      ${pending ? '<div class="pending-note">طلبك قيد المراجعة. صاحب اللعبة هيشوفه ويضيف الرصيد.</div>' : '<p class="fine">الطلب بيوصل لصاحب اللعبة على طول، وأول ما يشحنه الرصيد بيظهر عندك.</p>'}
       <button class="btn ghost wide" id="close-sheet" style="margin-top:12px">إغلاق</button>
     </div>`;
 
@@ -3219,6 +3207,10 @@ document.addEventListener('click', (event) => {
   }
   if (event.target.closest('#sfx-toggle')) {
     toggleSfx();
+    return;
+  }
+  if (event.target.closest('#support-btn')) {
+    openTopup();
   }
 });
 $('#start-btn').addEventListener('click', startGame);
