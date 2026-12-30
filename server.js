@@ -421,6 +421,19 @@ const server = http.createServer(async (req, res) => {
       return sendJson(res, 200, { ok: true, accounts: rows });
     }
 
+    // فحص: التحكم في درع اللاعب الجديد (عشان اختبار PvP على السيرفر الحقيقي)
+    if (pathname === '/api/admin/shield' && req.method === 'POST') {
+      if ((req.headers['x-admin-token'] || '') !== ADMIN_TOKEN) {
+        return sendJson(res, 403, { ok: false, error: 'مش مصرّح' });
+      }
+      const body = await readBody(req);
+      if (!body.accountId) return sendJson(res, 400, { ok: false, error: 'اكتب رقم الحساب' });
+      const hours = Number(body.hours) || 0;
+      const until = hours > 0 ? Date.now() + hours * 3600 * 1000 : 0;
+      db.prepare('UPDATE accounts SET shield_until = ? WHERE id = ?').run(until, String(body.accountId));
+      return sendJson(res, 200, { ok: true, accountId: body.accountId, shieldUntil: until });
+    }
+
     // تنظيف حسابات الفحص (أسماء السكربتات بس، وآخر 24 ساعة) — dryRun افتراضيًا
     if (pathname === '/api/admin/purge' && req.method === 'POST') {
       if ((req.headers['x-admin-token'] || '') !== ADMIN_TOKEN) {
