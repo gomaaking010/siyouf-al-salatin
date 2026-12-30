@@ -1972,25 +1972,28 @@ function buildingGain(key, level, levels) {
   const b = BUILDINGS[key];
   if (!b || level >= MAX_LEVEL) return [];
   const castle = levels.castle || 1;
+  const num = (n) => Math.round(n).toLocaleString('en-US');
   const out = [];
   if (b.produces) {
     const bonus = 1 + 0.06 * (castle - 1);
     for (const [res, per] of Object.entries(b.produces)) {
-      out.push(`+${Math.round(per * bonus)} ${RES_AR[res] || res}/ساعة`);
+      // الرقم اللي اللاعب هيشوفه بعد الترقية، مش الفرق — عشان ميبقاش نفس رقم المستوى الحالي
+      const next = Math.round(per * (level + 1) * bonus);
+      out.push(`يبقى ${num(next)} ${RES_AR[res] || res}/ساعة`);
     }
   }
   if (key === 'castle') {
-    out.push('إنتاج كل المباني +6%');
+    out.push('+6% إنتاج كل المباني');
     out.push(`سقف المباني يوصل ${level + 1}`);
   }
-  if (key === 'barracks') out.push(`تدريب أسرع ${Math.round((0.08 / (1 + 0.08 * (level - 1))) * 100)}%`);
-  if (key === 'wall') out.push('قوة الدفاع +6%');
-  if (key === 'tower') out.push('قوة الدفاع +4%');
-  if (key === 'hospital') out.push('علاج +6% من الخسائر');
+  if (key === 'barracks') out.push(`+${Math.round((0.08 / (1 + 0.08 * (level - 1))) * 100)}% سرعة التدريب`);
+  if (key === 'wall') out.push('+6% قوة الدفاع');
+  if (key === 'tower') out.push('+4% قوة الدفاع');
+  if (key === 'hospital') out.push('+6% علاج من الخسائر');
   if (key === 'warehouse') {
     const now = capacityFor({ ...levels, warehouse: level });
     const next = capacityFor({ ...levels, warehouse: level + 1 });
-    out.push(`سعة المخزن +${Math.round(next - now)}`);
+    out.push(`سعة المخزن تبقى ${num(next)}`);
   }
   return out;
 }
