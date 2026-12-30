@@ -525,6 +525,7 @@ async function loadState(quiet) {
     $('#onboarding').classList.add('hidden');
     hideBootError();
     render();
+    hideSplash();
     maybeWelcomeBack();
     if (state.starter && !state.starter.claimed && !giftShown) {
       giftShown = true;
@@ -647,6 +648,7 @@ let bootRetryTimer = null;
 let bootRetries = 0;
 
 function showBootError(message) {
+  hideSplash();
   const box = $('#boot-error');
   if (!box || state) return;
   const msg = $('#boot-error-msg');
@@ -683,7 +685,15 @@ function applyState(next) {
   render();
 }
 
+function hideSplash() {
+  const el = document.getElementById('boot-splash');
+  if (!el) return;
+  el.classList.add('gone');
+  setTimeout(() => el.remove(), 450);
+}
+
 function showOnboarding() {
+  hideSplash();
   $('#onboarding').classList.remove('hidden');
 }
 
