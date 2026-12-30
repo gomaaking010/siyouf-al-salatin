@@ -456,7 +456,20 @@ main { padding: 0 16px 24px; }
   font-weight: 600;
   cursor: pointer;
 }
+.tab { position: relative; }
 .tab.active { color: var(--gold-2); background: rgba(226, 180, 92, 0.1); }
+.tab.has-new::after {
+  content: '';
+  position: absolute;
+  top: 5px;
+  left: 50%;
+  margin-left: 7px;
+  width: 6px;
+  height: 6px;
+  border-radius: 50%;
+  background: #e0655f;
+  box-shadow: 0 0 0 2px rgba(14, 11, 8, 0.75);
+}
 .tab .ic { width: 20px; height: 20px; }
 .tab span { font-size: 8.5px; }
 
@@ -1899,6 +1912,8 @@ main { padding: 0 16px 24px; }
 .raidlog { padding: 6px 12px; }
 .raid-row { display: flex; align-items: center; justify-content: space-between; gap: 10px; padding: 9px 0; border-bottom: 1px solid rgba(255,255,255,.06); text-align: right; }
 .raid-row:last-child { border-bottom: 0; }
+.raid-row[data-report-open] { cursor: pointer; }
+.raid-row[data-report-open]:active { background: rgba(255, 255, 255, 0.04); }
 .raid-main { display: flex; flex-direction: column; gap: 2px; min-width: 0; }
 .raid-name { font-size: 13px; font-weight: 700; color: var(--text); }
 .raid-detail { font-size: 11px; color: var(--muted); }

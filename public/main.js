@@ -554,6 +554,7 @@ function render() {
   if (screen === 'reports') renderReports();
   document.querySelectorAll('.tab').forEach((tab) => {
     tab.classList.toggle('active', tab.dataset.screen === screen);
+    if (tab.dataset.screen === 'reports') tab.classList.toggle('has-new', unreadReports());
   });
   maybeTour();
 }
@@ -2155,7 +2156,7 @@ function renderBattle() {
         : `هجومك ${nf(r.attackPower)} على دفاعهم ${nf(r.defensePower)}`;
       const extra = r.lostTotal > 0 ? ` · خسائر ${nf(r.lostTotal)}` : '';
       return `
-        <div class="raid-row">
+        <div class="raid-row" data-report-open="${r.id}" role="button" tabindex="0">
           <div class="raid-main">
             <span class="raid-name"><i class="raid-dot ${r.kind === 'defense' ? 'def' : 'atk'}"></i>${r.name}</span>
             <span class="raid-detail">${detail}${extra}</span>
@@ -2192,7 +2193,26 @@ function renderBattle() {
   `;
 }
 
+function reportsSeenTs() {
+  const raw = localStorage.getItem('swords_reports_seen');
+  const n = Number(raw);
+  return Number.isFinite(n) ? n : 0;
+}
+
+function unreadReports() {
+  if (!state || !state.reports || screen === 'reports') return false;
+  const seen = reportsSeenTs();
+  return state.reports.some((r) => Number(r.ts) > seen);
+}
+
+function markReportsSeen() {
+  if (!state || !state.reports || !state.reports.length) return;
+  const newest = state.reports.reduce((max, r) => Math.max(max, Number(r.ts) || 0), 0);
+  if (newest > reportsSeenTs()) localStorage.setItem('swords_reports_seen', String(newest));
+}
+
 function renderReports() {
+  markReportsSeen();
   if (!state.reports.length) {
     $('#screen').innerHTML = `
       <div class="section-head"><h2>التقارير</h2><span class="hint">لسه فاضية</span></div>
