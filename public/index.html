@@ -124,6 +124,29 @@
   </symbol>
 </svg>
 
+<div id="boot-splash">
+  <div class="boot-card">
+    <div class="boot-mark"><svg class="ic"><use href="#icon-castle"/></svg></div>
+    <h1 class="boot-title">سيوف السلاطين</h1>
+    <p class="boot-sub" id="boot-sub">بنجهّز مملكتك…</p>
+    <div class="boot-bar"><span></span></div>
+  </div>
+</div>
+<script>
+  (function () {
+    var sub = document.getElementById('boot-sub');
+    setTimeout(function () {
+      if (sub && document.getElementById('boot-splash')) sub.textContent = 'السيرفر بيصحى من النوم — ثواني ويكون جاهز…';
+    }, 6000);
+    setTimeout(function () {
+      if (sub && document.getElementById('boot-splash')) sub.textContent = 'لسه بنحاول… مملكتك محفوظة، استنى شوية.';
+    }, 16000);
+    setTimeout(function () {
+      if (sub && document.getElementById('boot-splash')) sub.textContent = 'لو الشاشة وقفت كده، اعمل تحديث للصفحة.';
+    }, 30000);
+  })();
+</script>
+
 <div class="phone">
   <header class="topbar">
     <div class="brand">
