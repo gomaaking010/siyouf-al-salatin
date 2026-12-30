@@ -496,6 +496,16 @@ const server = http.createServer(async (req, res) => {
       return sendJson(res, 200, { ok: true, token: createAdminSession() });
     }
 
+    // استرجاع: بيمسح باسورد الإدارة (محتاج توكن السيرفر نفسه)
+    if (pathname === '/api/admin/reset' && req.method === 'POST') {
+      if ((req.headers['x-admin-token'] || '') !== ADMIN_TOKEN) {
+        return sendJson(res, 403, { ok: false, error: 'مش مصرّح' });
+      }
+      db.prepare("DELETE FROM settings WHERE key = 'admin_password'").run();
+      db.prepare('DELETE FROM admin_sessions').run();
+      return sendJson(res, 200, { ok: true, message: 'اتمسح باسورد الإدارة — تقدر تظبطه من جديد.' });
+    }
+
     if (pathname === '/api/admin/logout' && req.method === 'POST') {
       const token = bearer(req);
       if (token) db.prepare('DELETE FROM admin_sessions WHERE token = ?').run(token);
