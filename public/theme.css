@@ -1408,6 +1408,7 @@ main { padding: 0 16px 24px; }
 
 
 /* ---------- ملخص مكافآت المعركة ---------- */
+.reward-label { font-size: 12px; color: var(--muted); margin: 12px 0 -4px; text-align: right; }
 .reward-row {
   display: flex;
   flex-wrap: wrap;
