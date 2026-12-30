@@ -102,6 +102,17 @@ body {
   color: var(--muted);
 }
 
+/* على الموبايلات الضيقة اسم اللعبة لازم يبان كامل — بنصغّر الخط والمسافات بدل القص */
+@media (max-width: 400px) {
+  .topbar { padding: 12px 12px 8px; gap: 6px; }
+  .brand { gap: 8px; }
+  .brand-mark { width: 34px; height: 34px; border-radius: 11px; }
+  .brand-text h1 { font-size: 14px; letter-spacing: 0; }
+  .brand-text p { font-size: 11px; }
+  .wallet { padding: 6px 8px; gap: 4px; }
+  .help-btn { width: 32px; height: 32px; }
+}
+
 .wallet {
   position: relative;
   font-family: inherit;
