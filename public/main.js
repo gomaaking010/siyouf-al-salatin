@@ -2183,7 +2183,7 @@ function renderReports() {
           </div>
           <div class="report-stats">
             <span>هجومك ${nf(r.attackPower)} ضد دفاعهم ${nf(r.defensePower)}</span>
-            <span>خسائر ${nf(r.lostTotal)}</span>
+            <span>· خسائر ${arCount(r.lostTotal, ['جندي واحد', 'جنديين', 'جنود', 'جندي'])}</span>
           </div>
           <div class="report-stats"><span>${lootText}</span></div>
           <div class="report-time" style="margin-top:6px">${time}</div>
