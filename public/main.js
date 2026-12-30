@@ -2131,7 +2131,7 @@ function renderMore() {
       </div>
       <div class="stats" style="margin-top:10px">
         <span>غنائمك: ${nf(st.loot.gold)} ذهب · ${nf(st.loot.food)} طعام · ${nf(st.loot.wood)} خشب</span>
-        <span>أكبر غنيمة في معركة: <bdi dir="ltr">${nf(st.biggestWin)}</bdi> مورد</span>
+        <span>${st.biggestWin > 0 ? `أكبر غنيمة في معركة: <bdi dir="ltr">${nf(st.biggestWin)}</bdi> مورد` : 'أكبر غنيمة: لسه مفيش غنائم'}</span>
       </div>
     </div>
 
