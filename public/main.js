@@ -545,6 +545,7 @@ async function loadState(quiet) {
     render();
     hideSplash();
     maybeWelcomeBack();
+    maybeShieldWarning();
     if (state.starter && !state.starter.claimed && !giftShown) {
       giftShown = true;
       showGift();
@@ -2566,6 +2567,31 @@ function renderMore() {
   `;
 }
 
+// تحذير مرة واحدة لكل حماية: فاضل أقل من ساعتين
+function maybeShieldWarning() {
+  if (!state || !state.account) return;
+  const left = Number(state.account.shieldLeft);
+  if (!Number.isFinite(left) || left <= 0 || left > 2 * 3600) return;
+  const key = 'swords_shield_warned';
+  if (localStorage.getItem(key) === String(state.account.shieldUntil || left)) return;
+  localStorage.setItem(key, String(state.account.shieldUntil || left));
+  toast(`فاضل ${fmtTime(left)} على ما حمايتك تخلص — جهّز دفاعك`);
+}
+
+// سطر حماية اللاعب الجديد: قبل ما تخلص بساعتين بيبقى تحذير
+function shieldLine() {
+  const left = state && state.account ? Number(state.account.shieldLeft) : 0;
+  if (!Number.isFinite(left) || left <= 0) {
+    return state && state.account && state.account.shieldUntil
+      ? '<p class="target-note" style="margin:6px 0 0;color:#f0b3ad">حمايتك خلصت — أي حد على الخريطة يقدر يهجم عليك دلوقتي. جهّز سورك وفخاخك.</p>'
+      : '';
+  }
+  const soon = left <= 2 * 3600;
+  return `<p class="target-note" style="margin:6px 0 0${soon ? ';color:#f0b3ad' : ''}">${
+    soon ? 'فاضل ' + fmtTime(left) + ' على ما حمايتك تخلص' : 'حماية لاعب جديد: باقي ' + fmtTime(left)
+  }${soon ? ' — جهّز دفاعك قبل ما تفتح للساحة' : ' — مفيش حد يقدر يهجم عليك'}</p>`;
+}
+
 function renderBattle() {
   const cards = state.targets
     .map((t) => {
@@ -2649,6 +2675,7 @@ function renderBattle() {
         <span class="pill ${raidIn != null && raidIn < 1800 ? 'hard' : 'win'}">${raidInText}</span>
       </div>
       <p class="target-note" style="margin:6px 0 0">الدفاع بيشتغل لوحدك وانت مش موجود: الأسوار والأبراج والفخاخ بتزود قوته، والجيش اللي في المدينة بيصد الهجوم.</p>
+      ${shieldLine()}
     </div>
     <div class="section-head" style="margin-top:14px"><h2>سجل الغزوات</h2><span class="hint">${raidLog.length ? `آخر ${raidLog.length}` : 'لسه فاضي'}</span></div>
     <div class="card raidlog">
