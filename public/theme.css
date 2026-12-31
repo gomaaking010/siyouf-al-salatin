@@ -2353,11 +2353,10 @@ main { padding: 0 16px 24px; }
 /* شريط التنقل السريع في شاشة المزيد */
 .jump-row {
   display: flex;
+  flex-wrap: wrap;
   gap: 6px;
-  overflow-x: auto;
   padding: 0 2px 10px;
   margin: -2px -2px 2px;
-  scrollbar-width: none;
 }
 .jump-row::-webkit-scrollbar { display: none; }
 .jump-chip {

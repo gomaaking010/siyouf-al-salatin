@@ -2641,6 +2641,7 @@ function renderBattle() {
     <button class="btn ghost wide" data-hunt="1" style="margin:12px 0"><svg class="ic" style="width:16px;height:16px"><use href="#icon-map"/></svg> ابحث عن هدف مناسب لقوتك</button>
     <div class="card" style="margin:0 0 12px;font-size:12px;color:var(--muted)">
       الهجوم بيشارك فيه كل جنودك. الغنيمة بتتحط في المخزن، ولو المخزن مليان الباقي بيروح.
+      <br>مش عارف دفاع خصمك؟ ابعت جاسوس من الخريطة الأول — بيرجّع لك رقم تقديري، وممكن يغلط في حدود 15%.
     </div>
     ${cards}
   `;
