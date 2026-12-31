@@ -2301,6 +2301,7 @@ function renderMore() {
         )
         .join('')
     : '';
+  const researchJob = (state.jobs || []).find((j) => j.kind === 'research');
   const researchHtml = `
     <div class="card sum-card">
       <div class="section-head" style="margin:0 0 6px"><h2>مكاسبك من البحث</h2><span class="hint"><bdi dir="ltr">${research.reduce((a, t) => a + t.level, 0)}</bdi> مستوى</span></div>
@@ -2331,10 +2332,12 @@ function renderMore() {
         : `<div class="cost-line" style="margin-top:8px">
         ${costHtml(tree.nextCost)}
       </div>
-      <button class="btn ${can ? 'primary' : 'ghost'} wide" style="margin-top:8px"
+      ${researchJob
+        ? `<button class="btn ghost wide" style="margin-top:8px" disabled>فيه بحث شغال دلوقتي</button>`
+        : `<button class="btn ${can ? 'primary' : 'ghost'} wide" style="margin-top:8px"
         data-research="${tree.key}" ${can ? '' : 'disabled'}>
         ابدأ بحث · ${fmtTime(tree.nextSeconds)}
-      </button>`}
+      </button>`}`}
     </article>`;
     })
     .join('');
@@ -2502,6 +2505,7 @@ function renderMore() {
     ${awardsHtml}
 
     <div class="section-head" id="sec-research" style="margin-top:14px"><h2>البحث</h2><span class="hint">مكافآت دائمة</span></div>
+    ${researchJob ? `<div class="card" style="margin-bottom:10px">${jobBlock(researchJob)}</div>` : ''}
     ${researchHtml}
 
     ${aboutHtml}
