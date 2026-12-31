@@ -1618,7 +1618,7 @@ function renderMap() {
   } else if (fieldsFull) {
     fieldCard = `<div class="card field-hint-card">
       <div class="section-head" style="margin:0 0 6px"><h2>وصلت لحد الحقول</h2><span class="hint"><bdi dir="ltr">${myFields}</bdi> من <bdi dir="ltr">${w.map.maxFields}</bdi></span></div>
-      <p class="sheet-meta">مش هتقدر تحتل حقل جديد غير لما ترقّي قلعتك — كل مستوى بيفتح حقول أكتر.</p>
+      <p class="sheet-meta">مش هتقدر تحتل حقل جديد غير لما ترقّي قلعتك — كل مستويين قلعة بيفتحوا حقل جديد.</p>
       <button class="btn ghost wide" data-screen-jump="city" data-jump-sel=".city-scene">رقّي القلعة</button>
     </div>`;
   }
