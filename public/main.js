@@ -548,6 +548,7 @@ async function loadState(quiet) {
     hideSplash();
     maybeWelcomeBack();
     maybeShieldWarning();
+    maybeNewDayNotice();
     if (state.starter && !state.starter.claimed && !giftShown) {
       giftShown = true;
       showGift();
@@ -2582,6 +2583,21 @@ function renderMore() {
         : ''
     }</div>
   `;
+}
+
+// يوم جديد: المهام والعجلة بيتجددوا نص الليل بتوقيت الرياض — نقول للاعب مرة واحدة
+function riyadhDayKey(ts) {
+  return new Intl.DateTimeFormat('en-CA', {
+    timeZone: 'Asia/Riyadh', year: 'numeric', month: '2-digit', day: '2-digit',
+  }).format(new Date(ts));
+}
+
+function maybeNewDayNotice() {
+  const key = riyadhDayKey(Date.now() + (Number(clockOffset) || 0));
+  const last = localStorage.getItem('swords_day_key');
+  localStorage.setItem('swords_day_key', key);
+  if (!last || last === key) return;
+  toast('يوم جديد: مهام النهارده وعجلة الحظ اتجددوا');
 }
 
 // تحذير مرة واحدة لكل حماية: فاضل أقل من ساعتين
