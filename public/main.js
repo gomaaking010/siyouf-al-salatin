@@ -914,6 +914,15 @@ function renderCity() {
        </div>`
     : '';
 
+  const raidIn = Number(state.nextRaidIn);
+  const raidHtml = Number.isFinite(raidIn) && raidIn > 0 && raidIn < 3600
+    ? `<div class="card" style="margin-bottom:12px">
+         <div class="section-head" style="margin:0 0 6px"><h2>غارة جاية</h2><span class="hint">${fmtTime(raidIn)}</span></div>
+         <p class="fine" style="margin:0 0 10px">الجيش اللي في المدينة هو اللي بيصد لوحده. زوّد السور أو الفخاخ قبل ما توصل.</p>
+         <button class="btn ghost wide" data-screen-jump="battle">شوف دفاعك</button>
+       </div>`
+    : '';
+
   const questsHtml = `
     <div class="card quests-card">
       <div class="section-head" style="margin:0 0 10px"><h2>مهام اليوم</h2><span class="hint">بتتجدّد كل يوم</span></div>
@@ -1170,6 +1179,7 @@ function renderCity() {
       </span>
       <span class="ns-cta">${nextStep.cta}</span>
     </button>
+    ${raidHtml}
     <div class="city-scene">
       <img class="scene-img" src="/art/${tierArt}" alt="مدينتك" fetchpriority="high">
       ${hotspots}
