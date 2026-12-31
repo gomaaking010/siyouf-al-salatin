@@ -634,6 +634,49 @@ const server = http.createServer(async (req, res) => {
       return sendJson(res, 200, { ok: true, accountId: body.accountId, shieldUntil: until });
     }
 
+    // إرجاع خسائر آخر هجوم دفاعي على حساب (تعويض لو اختبار غلط ضرب لاعب حقيقي)
+    if (pathname === '/api/admin/undo-defense' && req.method === 'POST') {
+      if (!isAdmin(req)) {
+        return sendJson(res, 403, { ok: false, error: 'مش مصرّح' });
+      }
+      const body = await readBody(req);
+      const accountId = String(body.accountId || '');
+      if (!accountId) return sendJson(res, 400, { ok: false, error: 'اكتب رقم الحساب' });
+      const rows = db.prepare('SELECT id, ts, payload FROM reports WHERE account_id = ? ORDER BY ts DESC LIMIT 20').all(accountId);
+      let row = null;
+      let payload = null;
+      for (const r of rows) {
+        let parsed = null;
+        try { parsed = JSON.parse(r.payload || '{}'); } catch (err) { parsed = null; }
+        if (parsed && parsed.kind === 'defense') { row = r; payload = parsed; break; }
+      }
+      if (!row) return sendJson(res, 200, { ok: true, found: false });
+      if (payload.reversedAt) {
+        return sendJson(res, 200, { ok: true, found: true, already: true, reportId: row.id, losses: payload.losses || {}, loot: payload.loot || {} });
+      }
+      if (body.dryRun !== false) {
+        return sendJson(res, 200, { ok: true, found: true, dryRun: true, reportId: row.id, ts: row.ts, lines: payload.lines || [], losses: payload.losses || {}, loot: payload.loot || {} });
+      }
+      const losses = payload.losses || {};
+      for (const key of Object.keys(game.TROOPS)) {
+        const count = Math.floor(Number(losses[key]) || 0);
+        if (count <= 0) continue;
+        db.prepare(
+          'INSERT INTO troops (account_id, key, count) VALUES (?, ?, ?) ON CONFLICT(account_id, key) DO UPDATE SET count = count + excluded.count'
+        ).run(accountId, key, count);
+      }
+      const sets = [];
+      const values = [];
+      for (const res of game.RESOURCES) {
+        const amount = Math.floor(Number((payload.loot || {})[res]) || 0);
+        if (amount > 0) { sets.push(`${res} = ${res} + ?`); values.push(amount); }
+      }
+      if (sets.length) db.prepare(`UPDATE cities SET ${sets.join(', ')} WHERE account_id = ?`).run(...values, accountId);
+      payload.reversedAt = Date.now();
+      db.prepare('UPDATE reports SET payload = ? WHERE id = ?').run(JSON.stringify(payload), row.id);
+      return sendJson(res, 200, { ok: true, restored: true, reportId: row.id, losses, loot: payload.loot || {} });
+    }
+
     // تنظيف حسابات الفحص (أسماء السكربتات بس، وآخر 24 ساعة) — dryRun افتراضيًا
     if (pathname === '/api/admin/purge' && req.method === 'POST') {
       if (!isAdmin(req)) {
