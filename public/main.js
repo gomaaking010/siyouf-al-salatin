@@ -3288,7 +3288,7 @@ async function doHunt() {
           <span class="raid-detail">أغلبه ${t.profileName} · أفضلية ليك: ${t.advantage}</span>
         </div>
         <div class="hunt-side">
-          <span class="pill ${t.chance >= 70 ? 'win' : t.chance >= 55 ? 'easy' : 'hard'}">فرصة <bdi dir="ltr">${t.chance}%</bdi></span>
+          <span class="pill ${t.chance >= 70 ? 'win' : t.chance >= 55 ? 'easy' : 'hard'}">${t.chance >= 100 ? 'مضمونة' : t.chance <= 0 ? 'مش هتكسب' : `فرصة <bdi dir="ltr">${t.chance}%</bdi>`}</span>
           <button class="btn primary small" data-attack="${t.id}">اهجم</button>
         </div>
       </div>`;
