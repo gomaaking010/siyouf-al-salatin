@@ -1430,6 +1430,7 @@ function renderArmy() {
 
   $('#screen').innerHTML = `
     <div class="section-head"><h2>الثكنة</h2><span class="hint">قوة الجيش ${nf(state.army.power)}</span></div>
+    ${queue}
     ${heroHtml}
     ${recruitHtml}
     ${heroesHtml}
@@ -1437,7 +1438,6 @@ function renderArmy() {
       <div class="sum-item"><span class="sum-label">إجمالي الجنود</span><span class="sum-value">${nf(state.army.total)}</span></div>
       <div class="sum-item"><span class="sum-label">قوة الهجوم</span><span class="sum-value" style="color:var(--gold-2)">${nf(state.army.power)}</span></div>
     </div>
-    ${queue}
     ${compHtml}
     ${cards}
   `;
