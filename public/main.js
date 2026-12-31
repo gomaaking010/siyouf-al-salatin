@@ -42,6 +42,7 @@ function fmtTime(seconds) {
 const ALLIANCE_COST = 500;
 const ALLIANCE_WAR_COST = 800;
 const ALLIANCE_WAR_HOURS = 48;
+const NEW_PLAYER_SHIELD_HOURS = 24;
 
 function arCount(n, forms) {
   // forms: [واحد, اتنين, من ٣ لـ ١٠, ١١ وأكتر]
@@ -2156,7 +2157,7 @@ function renderAlliance() {
       const cost = (state.config && state.config.allianceWarCostDollars) || ALLIANCE_WAR_COST;
       return confirmAction({
         title: 'تعلن حرب؟',
-        text: `الحرب على <bdi dir="ltr">${tag}</bdi> هتخصم <bdi dir="ltr">${cost}</bdi> دولار من رصيدك، وبتكمل 48 ساعة. مش ممكن تلغيها بعد الإعلان.`,
+        text: `الحرب على <bdi dir="ltr">${tag}</bdi> هتخصم <bdi dir="ltr">${cost}</bdi> دولار من رصيدك، وبتكمل ${ALLIANCE_WAR_HOURS} ساعة. مش ممكن تلغيها بعد الإعلان.`,
         cta: `أعلن الحرب · ${cost} دولار`,
         onYes: () => post('/api/alliance/war', { tag }),
       });
@@ -2236,7 +2237,7 @@ const GUIDE_SECTIONS = [
     title: 'التحالف والحرب',
     points: [
       'التحالف بيديك دعم عسكري من زمايلك وشات للتنسيق، وتقدر تنضم لواحد موجود أو تفتح واحد بنفسك.',
-      'حرب التحالفات 48 ساعة: كل انتصار بيضيف نقاط، والفايز بياخد دولارات لكل عضو.',
+      `حرب التحالفات ${ALLIANCE_WAR_HOURS} ساعة: كل انتصار بيضيف نقاط، والفايز بياخد دولارات لكل عضو.`,
       'الخسارة في الحرب بتضيف نقاط للخصم، فمتبعتش جيش ضعيف على أهداف كبيرة.',
     ],
   },
@@ -2244,7 +2245,7 @@ const GUIDE_SECTIONS = [
     ic: 'icon-shield',
     title: 'الحماية والدفاع',
     points: [
-      'اللاعب الجديد عليه حماية 24 ساعة — مفيش حد يقدر يهجم عليك فيها، وانت تقدر تهجم عادي في نفس الوقت.',
+      `اللاعب الجديد عليه حماية ${NEW_PLAYER_SHIELD_HOURS} ساعة — مفيش حد يقدر يهجم عليك فيها، وانت تقدر تهجم عادي في نفس الوقت.`,
       'السور والأبراج والفخاخ بيرفعوا قوة دفاع مدينتك، والدفاع بيشتغل لوحدك وانت مش موجود.',
       'الغارات على مدينتك بتيجي بمواعيد، والعدّاد في شاشة المعارك بيقولك الهجوم متوقع إمتى.',
     ],
