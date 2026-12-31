@@ -629,17 +629,18 @@ function maybeWelcomeBack() {
     </div>`);
   }
   const upgrades = [];
-  if (prev.levels) {
+  // لقطة قديمة من غير مستويات: ما نعدّش كل مبنى «اتطور» غلط
+  if (prev.levels && Object.keys(prev.levels).length) {
     (state.buildings || []).forEach((b) => {
       if ((b.level || 0) > (prev.levels[b.key] || 0)) upgrades.push(`${b.name || b.key} مستوى <bdi dir="ltr">${b.level}</bdi>`);
     });
   }
-  if (prev.research) {
+  if (prev.research && Object.keys(prev.research).length) {
     (state.research || []).forEach((r) => {
       if ((r.level || 0) > (prev.research[r.key] || 0)) upgrades.push(`بحث ${r.name || r.key} مستوى <bdi dir="ltr">${r.level}</bdi>`);
     });
   }
-  const armyGain = ((state.army && state.army.total) || 0) - (prev.army || 0);
+  const armyGain = prev.army == null ? 0 : ((state.army && state.army.total) || 0) - prev.army;
   if (armyGain > 0) upgrades.push(`<bdi dir="ltr">+${nf(armyGain)}</bdi> جندي في الثكنة`);
   if (upgrades.length) {
     const shown = upgrades.slice(0, 6);
