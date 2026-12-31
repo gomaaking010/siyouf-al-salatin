@@ -38,6 +38,11 @@ function fmtTime(seconds) {
 }
 
 // «خانة» بالعربي الصح حسب الرقم
+// أرقام التحالفات في مكان واحد (السيرفر بياخدها من config.js — لو اتغيرت، غيّرها هنا كمان)
+const ALLIANCE_COST = 500;
+const ALLIANCE_WAR_COST = 800;
+const ALLIANCE_WAR_HOURS = 48;
+
 function arCount(n, forms) {
   // forms: [واحد, اتنين, من ٣ لـ ١٠, ١١ وأكتر]
   const v = Math.max(0, Math.round(n || 0));
@@ -1962,7 +1967,7 @@ function renderAlliance() {
     $('#screen').innerHTML = `
       <div class="section-head"><h2>التحالف</h2><span class="hint">انت مش في تحالف</span></div>
       <div class="card" style="margin-bottom:12px">
-        <div class="section-head" style="margin:0 0 10px"><h2>إنشاء تحالف</h2><span class="hint">${nf(500)} دولار</span></div>
+        <div class="section-head" style="margin:0 0 10px"><h2>إنشاء تحالف</h2><span class="hint"><bdi dir="ltr">${nf(ALLIANCE_COST)}</bdi> دولار</span></div>
         <div class="field-form">
           <label>اسم التحالف</label>
           <input id="ally-name" type="text" maxlength="28" placeholder="مثال: فرسان النخيل">
@@ -1988,7 +1993,7 @@ function renderAlliance() {
               </div>`
                 )
                 .join('')}</div>`
-            : `<div class="empty" style="padding:12px">لسه مفيش تحالفات. ابدأ انت الأول وافتح تحالف باسمك — التكلفة 500 دولار، وأول تحالف بيبقى له اسم في الساحة.</div>
+            : `<div class="empty" style="padding:12px">لسه مفيش تحالفات. ابدأ انت الأول وافتح تحالف باسمك — التكلفة ${nf(ALLIANCE_COST)} دولار، وأول تحالف بيبقى له اسم في الساحة.</div>
                <button class="btn ghost wide" id="ally-refresh" style="margin-top:8px">حدّث القائمة</button>`
         }
         <div class="field-form" style="margin-top:10px">
@@ -2073,7 +2078,7 @@ function renderAlliance() {
     const rivals = (w.rivals || w.alliances || []).filter((a) => a.tag !== ally.tag).slice(0, 6);
     warHtml = `
       <div class="card" style="margin-bottom:12px">
-        <div class="section-head" style="margin:0 0 8px"><h2>أعلن حرب</h2><span class="hint">800 دولار · 48 ساعة</span></div>
+        <div class="section-head" style="margin:0 0 8px"><h2>أعلن حرب</h2><span class="hint"><bdi dir="ltr">${nf(ALLIANCE_WAR_COST)}</bdi> دولار · <bdi dir="ltr">${ALLIANCE_WAR_HOURS}</bdi> ساعة</span></div>
         <p class="fine" style="margin:0 0 8px">الحرب بتتحسب بالنقاط: كل انتصار لأعضاء التحالفين بيضيف نقاط، والفايز بياخد دولارات لكل عضو. اختار خصم من اللي تحت أو اكتب تاجه.</p>
         ${rivals.length
           ? `<div class="rival-chips">${rivals
@@ -2148,7 +2153,7 @@ function renderAlliance() {
     warBtn.onclick = () => {
       const tag = $('#war-tag').value.trim().toUpperCase();
       if (!tag) return toast('اكتب تاج التحالف الخصم الأول.', true);
-      const cost = (state.config && state.config.economy && state.config.economy.allianceWar && state.config.economy.allianceWar.declareCostDollars) || 800;
+      const cost = (state.config && state.config.allianceWarCostDollars) || ALLIANCE_WAR_COST;
       return confirmAction({
         title: 'تعلن حرب؟',
         text: `الحرب على <bdi dir="ltr">${tag}</bdi> هتخصم <bdi dir="ltr">${cost}</bdi> دولار من رصيدك، وبتكمل 48 ساعة. مش ممكن تلغيها بعد الإعلان.`,
@@ -3133,7 +3138,7 @@ function doAllianceCreate() {
   const name = $('#ally-name').value.trim();
   const tag = $('#ally-tag').value.trim();
   if (!name) return toast('اكتب اسم التحالف الأول.', true);
-  const cost = (state.config && state.config.economy && state.config.economy.alliance && state.config.economy.alliance.createCostDollars) || 500;
+  const cost = (state.config && state.config.allianceCreateCostDollars) || ALLIANCE_COST;
   return confirmAction({
     title: 'تفتح تحالف؟',
     text: `التحالف «${name}» هيكلفك <bdi dir="ltr">${cost}</bdi> دولار من رصيدك، وانت هتبقى قائده.`,
