@@ -995,7 +995,7 @@ function renderCity() {
     <div class="card starter-card">
       <div class="section-head" style="margin:0 0 8px">
         <h2>خط البداية</h2>
-        <span class="hint">خلصت <bdi dir="ltr">${st.doneCount}</bdi> من <bdi dir="ltr">${st.total}</bdi></span>
+        <span class="hint">${st.doneCount >= st.total ? 'خلصت كل الخطوات ✓' : `<bdi dir="ltr">${st.doneCount}</bdi> من ${arCount(st.total, ['خطوة', 'خطوتين', 'خطوات', 'خطوة'])}`}</span>
       </div>
       <div class="bar starter-bar"><span style="width:${pct}%"></span></div>
       <div class="starter-steps">${rows}</div>
@@ -1032,7 +1032,7 @@ function renderCity() {
     <div class="card starter-card chapter-card">
       <div class="section-head" style="margin:0 0 8px">
         <h2>الفصل الجاي</h2>
-        <span class="hint">خلصت <bdi dir="ltr">${ch.doneCount}</bdi> من <bdi dir="ltr">${ch.total}</bdi></span>
+        <span class="hint">${ch.doneCount >= ch.total ? 'خلصت الفصل ✓' : `<bdi dir="ltr">${ch.doneCount}</bdi> من <bdi dir="ltr">${ch.total}</bdi>`}</span>
       </div>
       <p class="chapter-lead">دلوقتي كبّر مملكتك، وابني جيش يخلي الجيران يحسبوا لك حساب.</p>
       <div class="bar starter-bar"><span style="width:${pct}%"></span></div>
