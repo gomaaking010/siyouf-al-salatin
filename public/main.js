@@ -2389,6 +2389,7 @@ function renderMore() {
         <p class="about-text">مملكتك متخزنة في المتصفح بس. لو مسحت بيانات المتصفح أو غيّرت الموبايل، مش هترجع لوحدها — احفظ رابط الدخول ده في الملاحظات.</p>
         <div class="keep-link">${keepLink()}</div>
         <button class="btn ghost wide" id="keep-btn" style="margin-top:8px">انسخ رابط الدخول</button>
+        <p class="warn" style="margin:8px 2px 0">الرابط ده بيفتح مملكتك على طول — متبعتهوش لأي حد. عشان تجيب صاحبك، استخدم رابط الدعوة اللي تحت.</p>
         <div class="keep-invite">
           <div class="keep-head">ادعُ صاحبك</div>
           <p class="about-text">رابط الدعوة بيفتح اللعبة من غير حسابك — صاحبك يبدأ مملكته ويبقى جارك على الخريطة.</p>
