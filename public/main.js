@@ -578,14 +578,23 @@ function awayText(ms) {
   return `${arCount(days, ['يوم', 'يومين', 'أيام', 'يوم'])}`;
 }
 
+let awayRetries = 0;
 function maybeWelcomeBack() {
   if (!state || !state.city || !state.account) return;
+  if (document.querySelector('#modal.show')) {
+    if (awayRetries < 8) { awayRetries += 1; setTimeout(maybeWelcomeBack, 2500); }
+    return;
+  }
+  awayRetries = 0;
   const city = state.city;
   const newestReport = (state.reports || []).reduce((m, r) => Math.max(m, r.ts || 0), 0);
   const nowSnap = {
     ts: Date.now(),
     res: { gold: city.gold, food: city.food, wood: city.wood, iron: city.iron, silver: city.silver },
     reports: newestReport,
+    levels: (state.buildings || []).reduce((m, b) => { m[b.key] = b.level || 0; return m; }, {}),
+    research: (state.research || []).reduce((m, r) => { m[r.key] = r.level || 0; return m; }, {}),
+    army: (state.army && state.army.total) || 0,
   };
   let prev = null;
   try {
@@ -620,6 +629,29 @@ function maybeWelcomeBack() {
     rows.push(`<div class="away-block away-warn">
       <span class="away-label">المخزن كان مليان</span>
       <span class="away-value">الإنتاج وقف عند السقف (${full.map((key) => RES_LABELS[key]).join('، ')}). رقّي المخزن أو اصرف اللي عندك عشان الإنتاج يرجع.</span>
+    </div>`);
+  }
+  const upgrades = [];
+  if (prev.levels) {
+    (state.buildings || []).forEach((b) => {
+      if ((b.level || 0) > (prev.levels[b.key] || 0)) upgrades.push(`${b.name || b.key} مستوى <bdi dir="ltr">${b.level}</bdi>`);
+    });
+  }
+  if (prev.research) {
+    (state.research || []).forEach((r) => {
+      if ((r.level || 0) > (prev.research[r.key] || 0)) upgrades.push(`بحث ${r.name || r.key} مستوى <bdi dir="ltr">${r.level}</bdi>`);
+    });
+  }
+  const armyGain = ((state.army && state.army.total) || 0) - (prev.army || 0);
+  if (armyGain > 0) upgrades.push(`<bdi dir="ltr">+${nf(armyGain)}</bdi> جندي في الثكنة`);
+  if (upgrades.length) {
+    const shown = upgrades.slice(0, 6);
+    const rest = upgrades.length - shown.length;
+    const chips = shown.map((t) => `<span class="away-chip">${t}</span>`);
+    if (rest > 0) chips.push(`<span class="away-chip"><bdi dir="ltr">+${nf(rest)}</bdi> غيرها</span>`);
+    rows.push(`<div class="away-block">
+      <span class="away-label">وانت بعيد خلص شغل</span>
+      <div class="away-chips">${chips.join('')}</div>
     </div>`);
   }
   if (newReports > 0) {
