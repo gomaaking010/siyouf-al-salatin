@@ -1555,6 +1555,8 @@ function getState(db, accountId) {
           nextCost: level >= CONFIG.economy.research.maxLevel ? null : researchCost(key, level),
           nextSeconds: level >= CONFIG.economy.research.maxLevel ? null : researchSeconds(key, level),
           bonusPercent: Math.round(tree.perLevel * level * 100),
+          // اللي هيبقى عليه الفرع بعد الترقية الجاية — عشان اللاعب يشوف الفايدة قبل ما يدفع
+          nextBonusPercent: Math.round(tree.perLevel * Math.min(level + 1, CONFIG.economy.research.maxLevel) * 100),
           locked,
           requireText: need
             ? `${(RESEARCH_TREES[need.key] || {}).name || need.key} مستوى ${need.level}`
