@@ -917,7 +917,7 @@ function renderCity() {
   const raidIn = Number(state.nextRaidIn);
   const raidHtml = Number.isFinite(raidIn) && raidIn > 0 && raidIn < 3600
     ? `<div class="card" style="margin-bottom:12px">
-         <div class="section-head" style="margin:0 0 6px"><h2>غارة جاية</h2><span class="hint">${fmtTime(raidIn)}</span></div>
+         <div class="section-head" style="margin:0 0 6px"><h2>غارة جاية</h2><span class="hint" data-countdown="${(state.now || Date.now()) + raidIn * 1000}">${fmtTime(raidIn)}</span></div>
          <p class="fine" style="margin:0 0 10px">الجيش اللي في المدينة هو اللي بيصد لوحده. زوّد السور أو الفخاخ قبل ما توصل.</p>
          <button class="btn ghost wide" data-screen-jump="battle">شوف دفاعك</button>
        </div>`
