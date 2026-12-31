@@ -695,8 +695,9 @@ function maybeWelcomeBack() {
       </div>
       <p class="sheet-meta">المملكة كانت شغالة وانت بعيد. ده اللي حصل.</p>
       ${rows.join('')}
-      <div class="sheet-actions">
-        <button class="btn primary wide" id="away-ok">يلا نكمل</button>
+      <div class="sheet-actions" style="display:flex;flex-direction:row;gap:8px">
+        ${newDefenses.length ? '<button class="btn ghost" id="away-reports" style="flex:0 0 auto">شوف التقارير</button>' : ''}
+        <button class="btn primary" id="away-ok" style="flex:1">يلا نكمل</button>
       </div>
     </div>`;
   modal.classList.remove('hidden');
@@ -704,6 +705,8 @@ function maybeWelcomeBack() {
   modal.onclick = (event) => { if (event.target === modal) closeModal(); };
   const ok = $('#away-ok');
   if (ok) ok.onclick = () => closeModal();
+  const rep = $('#away-reports');
+  if (rep) rep.onclick = () => { closeModal(); screen = 'reports'; render(); };
 }
 
 // ---------- إعادة المحاولة لو السيرفر نايم ----------
@@ -2845,6 +2848,8 @@ function confirmAction(opts) {
 function closeModal() {
   const modal = $('#modal');
   modal.classList.add('hidden');
+  // من غير شيل show، أي كود بيسأل «في نافذة مفتوحة؟» بيفضل شايفها مفتوحة بعد القفل
+  modal.classList.remove('show');
   modal.classList.remove('sheet');
 }
 
