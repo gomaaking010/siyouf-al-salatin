@@ -1454,13 +1454,13 @@ function renderArmy() {
       </div>
       <div class="recruit-odds">
         ${Object.entries(rec.odds || {})
-          .map(([rarity, pct]) => `<span class="ro-chip r-${rarity}">${rarity} <b dir="ltr">${pct}%</b></span>`)
+          .map(([rarity, pct]) => `<span class="ro-chip r-${rarity}"><bdi dir="ltr">${rarity} ${pct}%</bdi></span>`)
           .join('')}
       </div>
       <button class="btn primary wide" data-recruit="1" ${(state.city.silver || 0) < rec.cost ? 'disabled' : ''} style="margin-top:10px">
         ${(state.city.silver || 0) < rec.cost ? `محتاج <bdi dir="ltr">${nf(rec.cost)}</bdi> فضة` : 'اسحب بطل'}
       </button>
-      ${(state.city.silver || 0) < rec.cost ? '<p class="fine" style="margin:8px 0 0">الفضة بتيجي من غنائم المعارك ومن المخزن — اهجم على معسكر وهتلاقيها في التقرير.</p>' : ''}
+      <p class="fine" style="margin:8px 0 0">${(state.city.silver || 0) < rec.cost ? 'الفضة بتيجي من غنائم المعارك ومن المخزن — اهجم على معسكر وهتلاقيها في التقرير.' : 'لو طلع بطل عندك، بيرجع لك فضة بدله.'}</p>
     </div>`
     : '';
 
