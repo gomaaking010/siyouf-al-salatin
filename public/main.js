@@ -2919,8 +2919,10 @@ function closeModal() {
   modal.classList.remove('sheet');
 }
 
-function openTopup() {
+function openTopup(fromSupport) {
   if (!state) return;
+  // نفس طلب الدعم اللي بيروح للإدارة، بس بنص واضح لما اللاعب يدوس «كلّم الدعم»
+  const supportMode = fromSupport === true;
   const chosenPack = (state.topupPacks || []).find((pack) => pack.key === selectedPack) || null;
   const pending = state.topup && state.topup.pending;
   const packs = state.topupPacks || [];
@@ -2945,14 +2947,16 @@ function openTopup() {
   modal.innerHTML = `
     <div class="sheet-card">
       <div class="sheet-handle"></div>
-      <h2 class="modal-title">شحن الرصيد</h2>
-      <p class="modal-sub">اختار الباقة وابعت طلب — صاحب اللعبة هيشوفه في لوحة الإدارة ويضيف الرصيد لحسابك.</p>
+      <h2 class="modal-title">${supportMode ? 'كلّم الدعم' : 'شحن الرصيد'}</h2>
+      <p class="modal-sub">${supportMode
+        ? 'اكتب مشكلتك أو طلبك تحت وابعت — صاحب اللعبة هيشوفه من لوحة الإدارة. مفيش أرقام ولا بيانات شخصية بتظهر لأي لاعب.'
+        : 'اختار الباقة وابعت طلب — صاحب اللعبة هيشوفه في لوحة الإدارة ويضيف الرصيد لحسابك.'}</p>
       <div class="account-line">رقم حسابك (بيتبعت مع الطلب تلقائي) <b dir="ltr">${state.account.id}</b></div>
-      ${packsHtml}
+      ${supportMode ? '' : packsHtml}
       ${selected ? `<p class="fine" style="margin:0 0 10px">الباقة فيها ${nf(selected.dollars)} دولار + هدية: ${Object.entries(selected.bonus).map(([res, amount]) => `${nf(amount)} ${RES_LABELS[res] || res}`).join('، ')}</p>` : ''}
       <div class="topup-row">
-        <input id="topup-note" type="text" maxlength="60" placeholder="ملاحظة للطلب (اختياري)">
-        <button class="btn primary" id="topup-send" ${pending ? 'disabled' : ''}>${pending ? 'طلبك مستني' : 'ابعت طلب'}</button>
+        <input id="topup-note" type="text" maxlength="60" placeholder="${supportMode ? 'اكتب مشكلتك هنا' : 'ملاحظة للطلب (اختياري)'}">
+        <button class="btn primary" id="topup-send" ${pending ? 'disabled' : ''}>${pending ? 'طلبك مستني' : supportMode ? 'ابعت للدعم' : 'ابعت طلب'}</button>
       </div>
       ${pending ? '<div class="pending-note">طلبك قيد المراجعة. صاحب اللعبة هيشوفه ويضيف الرصيد.</div>' : '<p class="fine">الطلب بيوصل لصاحب اللعبة على طول، وأول ما يشحنه الرصيد بيظهر عندك.</p>'}
       <button class="btn ghost wide" id="close-sheet" style="margin-top:12px">إغلاق</button>
@@ -2973,23 +2977,25 @@ function openTopup() {
     send.onclick = async () => {
       const chosen = (state.topupPacks || []).find((pack) => pack.key === selectedPack);
       const note = chosen ? `${chosen.label} (${chosen.priceLabel})` : $('#topup-note').value.trim();
-      if (!note) return toast('اختار باقة أو اكتب المبلغ اللي عايزه.', true);
+      if (!note) return toast(supportMode ? 'اكتب مشكلتك الأول.' : 'اختار باقة أو اكتب المبلغ اللي عايزه.', true);
       confirmAction({
-        title: 'تبعت طلب الشحن؟',
-        text: `هنبعت طلب شحن «${note}» للدعم، والرصيد بيتضاف بعد ما يتأكد التحويل. الطلب ده مش بيسحب فلوس منك لوحده.`,
-        cta: 'ابعت الطلب',
-        onYes: () => sendTopup(note),
+        title: supportMode ? 'تبعت رسالتك للدعم؟' : 'تبعت طلب الشحن؟',
+        text: supportMode
+          ? `هنبعت «${note}» لصاحب اللعبة.`
+          : `هنبعت طلب شحن «${note}» للدعم، والرصيد بيتضاف بعد ما يتأكد التحويل. الطلب ده مش بيسحب فلوس منك لوحده.`,
+        cta: supportMode ? 'ابعت' : 'ابعت الطلب',
+        onYes: () => sendTopup(note, supportMode),
       });
     };
   }
 }
 
-async function sendTopup(note) {
+async function sendTopup(note, fromSupport) {
   try {
     const data = await api('/api/topup/request', 'POST', { note, amount: note });
     applyState(data.state);
     toast(data.message);
-    openTopup();
+    openTopup(fromSupport === true);
   } catch (err) {
     toast(err.message, true);
   }
@@ -3921,7 +3927,7 @@ document.addEventListener('click', (event) => {
     return;
   }
   if (event.target.closest('#support-btn')) {
-    openTopup();
+    openTopup(true);
     return;
   }
   if (event.target.closest('[data-jump]')) {
