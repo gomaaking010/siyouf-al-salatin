@@ -988,7 +988,7 @@ function renderCity() {
           <span class="ss-dot">${step.claimed ? '<svg class="ic"><use href="#icon-gem"/></svg>' : i + 1}</span>
           <div class="ss-body">
             <span class="ss-title">${step.title}${st.next && st.next.key === step.key && !step.done ? ' <em class="ss-now">دلوقتي</em>' : ''}</span>
-            ${step.claimed ? '<span class="ss-hint">تم ✓</span>' : ready ? `<span class="ss-hint">المكافأة: ${rewards}</span>` : `<span class="ss-hint">${step.hint}</span>`}
+            ${step.claimed ? '<span class="ss-hint">تم ✓</span>' : `<span class="ss-hint">${step.hint}</span>${rewards ? `<span class="ss-hint" style="color:var(--gold-2)">المكافأة: ${rewards}</span>` : ''}`}
             ${!step.claimed && !ready ? `<div class="bar" style="margin-top:6px"><span style="width:${Math.round((step.progress / step.target) * 100)}%"></span></div>` : ''}
           </div>
           ${ready ? `<button class="btn primary small" data-starter="${step.key}">استلم</button>` : `<span class="ss-count"><bdi dir="ltr">${step.progress}</bdi> من <bdi dir="ltr">${step.target}</bdi></span>`}
@@ -1025,7 +1025,7 @@ function renderCity() {
           <span class="ss-dot">${g.claimed ? '<svg class="ic"><use href="#icon-gem"/></svg>' : i + 1}</span>
           <div class="ss-body">
             <span class="ss-title">${g.title}</span>
-            ${g.claimed ? '<span class="ss-hint">تم ✓</span>' : ready ? `<span class="ss-hint">المكافأة: ${rewards}</span>` : `<span class="ss-hint">${g.hint}</span>`}
+            ${g.claimed ? '<span class="ss-hint">تم ✓</span>' : `<span class="ss-hint">${g.hint}</span>${rewards ? `<span class="ss-hint" style="color:var(--gold-2)">المكافأة: ${rewards}</span>` : ''}`}
             ${!g.claimed && !ready ? `<div class="bar" style="margin-top:6px"><span style="width:${Math.round((g.progress / g.target) * 100)}%"></span></div>` : ''}
           </div>
           ${ready ? `<button class="btn primary small" data-chapter="${g.key}">استلم</button>` : `<span class="ss-count"><bdi dir="ltr">${g.progress}</bdi> من <bdi dir="ltr">${g.target}</bdi></span>`}
