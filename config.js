@@ -231,8 +231,8 @@ const ACHIEVEMENTS = [
   { key: 'a-heroes', title: 'حلقة الأبطال', desc: 'اجمع 3 أبطال.', stat: 'heroes', target: 3, icon: 'icon-flag', reward: { dollars: 20 } },
   { key: 'a-fortress', title: 'قلعة من حديد', desc: 'انشر 100 فخ حول مدينتك.', stat: 'traps', target: 100, icon: 'icon-shield', reward: { dollars: 10, wood: 5000 } },
   { key: 'a-alliance', title: 'يد واحدة', desc: 'انضم لتحالف.', stat: 'alliance', target: 1, icon: 'icon-alliance', reward: { dollars: 20 } },
-  { key: 'a-power', title: 'هيبة السلطان', desc: 'وصلت قوة مملكتك 5000.', stat: 'power', target: 5000, icon: 'icon-gem', reward: { dollars: 30 } },
-  { key: 'a-loyal', title: 'وفيّ للعرش', desc: '3 أيام من اللعب.', stat: 'days', target: 3, icon: 'icon-scroll', reward: { dollars: 20 } },
+  { key: 'a-power', title: 'هيبة السلطان', desc: 'خلّي قوة مملكتك توصل 5,000.', stat: 'power', target: 5000, icon: 'icon-gem', reward: { dollars: 30 } },
+  { key: 'a-loyal', title: 'وفيّ للعرش', desc: 'العب 3 أيام.', stat: 'days', target: 3, icon: 'icon-scroll', reward: { dollars: 20 } },
 ];
 
 // عجلة الحظ اليومية — دورة واحدة كل يوم
