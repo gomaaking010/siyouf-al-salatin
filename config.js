@@ -229,7 +229,8 @@ const ACHIEVEMENTS = [
   { key: 'a-scholar', title: 'عالم البلاط', desc: 'افتح 5 مستويات بحث.', stat: 'research', target: 5, icon: 'icon-scroll', reward: { dollars: 15, gold: 3000 } },
   { key: 'a-army', title: 'جيش جرار', desc: 'جمّع 100 جندي في الثكنة.', stat: 'army', target: 100, icon: 'icon-barracks', reward: { dollars: 15, food: 5000 } },
   { key: 'a-heroes', title: 'حلقة الأبطال', desc: 'اجمع 3 أبطال.', stat: 'heroes', target: 3, icon: 'icon-flag', reward: { dollars: 20 } },
-  { key: 'a-fortress', title: 'قلعة من حديد', desc: 'انشر 100 فخ حول مدينتك.', stat: 'traps', target: 100, icon: 'icon-shield', reward: { dollars: 10, wood: 5000 } },
+  // 100 فخ كانت أطول وسام في اللعبة وأقلهم مكافأة — نزّلنا الهدف ورفعنا المكافأة
+  { key: 'a-fortress', title: 'قلعة من حديد', desc: 'انشر 60 فخ حول مدينتك.', stat: 'traps', target: 60, icon: 'icon-shield', reward: { dollars: 20, wood: 5000 } },
   { key: 'a-alliance', title: 'يد واحدة', desc: 'انضم لتحالف.', stat: 'alliance', target: 1, icon: 'icon-alliance', reward: { dollars: 20 } },
   { key: 'a-power', title: 'هيبة السلطان', desc: 'خلّي قوة مملكتك توصل 5,000.', stat: 'power', target: 5000, icon: 'icon-gem', reward: { dollars: 30 } },
   { key: 'a-loyal', title: 'وفيّ للعرش', desc: 'العب 3 أيام.', stat: 'days', target: 3, icon: 'icon-scroll', reward: { dollars: 20 } },
