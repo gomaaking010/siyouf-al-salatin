@@ -1673,7 +1673,7 @@ function openTile(tileId) {
       <div class="sheet-actions">
         <button class="btn ghost wide" data-scout="${tile.id}">ابعت جاسوس</button>
         <button class="btn primary wide" data-pvp="${tile.id}" ${tile.city.shield ? 'disabled' : ''}>
-          ${tile.city.shield ? 'محمي دلوقتي' : 'اهجم بكل الجيش'}
+          ${tile.city.shield ? 'محمي دلوقتي' : 'اهجم على المدينة'}
         </button>
         ${tile.city.shield ? '<p class="warn">اللاعب ده لسه جديد وعليه حماية. استنى الحماية تخلص.</p>' : ''}
       </div>`;
@@ -3070,6 +3070,45 @@ const doRelease = (tileId) => {
   });
 };
 const doScout = (tileId) => post('/api/pvp/scout', { tileId }).then((d) => d && closeModal());
+function openPvpConfirm(tileId) {
+  const w = state.world;
+  const tile = w.map.tiles.find((t) => t.id === tileId);
+  if (!tile || !tile.city) return;
+  const city = tile.city;
+  const myPower = (state.army && state.army.power) || 0;
+  const myTotal = (state.army && state.army.total) || 0;
+  const def = typeof city.defensePower === 'number' ? city.defensePower : null;
+  const seconds = Math.max(3, (city.distance || 0) * (w.map.travelSecondsPerTile || 8));
+  const risky = def !== null && myPower > 0 && def > myPower * 0.85;
+  const modal = $('#modal');
+  modal.className = 'modal sheet';
+  modal.innerHTML = `
+    <div class="sheet-card">
+      <div class="sheet-handle"></div>
+      <div class="sheet-title">
+        <h2 class="modal-title">تهجم على ${city.name}؟</h2>
+      </div>
+      <p class="sheet-meta">على بعد ${distLabel(city.distance)} · الوصول بعد ~${fmtTime(seconds)}</p>
+      ${
+        def !== null
+          ? `<div class="target-compare">
+              <span>دفاعهم <b dir="ltr">${nf(def)}</b></span>
+              <span class="tc-vs">ضد</span>
+              <span>جيشك <b dir="ltr">${nf(myPower)}</b></span>
+            </div>`
+          : ''
+      }
+      <p class="sheet-meta">${arCount(myTotal, ['جندي واحد', 'جنديين', 'جنود', 'جندي'])} هيمشوا كلهم ويسيبوا المدينة. المسيرة مش بتتوقف بعد ما تتحرك، واللي يعيش بيرجع.</p>
+      ${risky ? '<p class="warn">دفاعهم قريب من جيشك أو أعلى. لو خسرت هترجع بخسائر كبيرة.</p>' : ''}
+      <div class="sheet-actions">
+        <button class="btn primary wide" data-confirm-pvp="${tile.id}">ابدأ الهجوم</button>
+        <button class="btn ghost wide" id="close-sheet">بعدين</button>
+      </div>
+    </div>`;
+  $('#close-sheet').onclick = closeModal;
+  modal.onclick = (event) => { if (event.target === modal) closeModal(); };
+}
+
 const doPvpAttack = (tileId) => post('/api/pvp/attack', { tileId, troops: null }).then((d) => d && closeModal());
 async function doHeroUpgrade(key) {
   const data = await post('/api/hero/upgrade', { key });
@@ -3671,7 +3710,7 @@ document.addEventListener('click', (event) => {
     renderReports();
     return;
   }
-  const target = event.target.closest('[data-build],[data-train],[data-attack],[data-hunt],[data-speedup],[data-qty],[data-quest],[data-starter],[data-starter-finish],[data-chapter],[data-chapter-finish],[data-confirm-attack],[data-event-goal],[data-achv],[data-claim-all],[data-spin],[data-skill],[data-recruit],[data-tile],[data-occupy],[data-release],[data-scout],[data-pvp],[data-hero],[data-help],[data-research],[data-traps],[data-support],[data-recall],[data-screen-jump],[data-open],[data-open-hero],[data-ally-join],[data-rival],.tab');
+  const target = event.target.closest('[data-build],[data-train],[data-attack],[data-hunt],[data-speedup],[data-qty],[data-quest],[data-starter],[data-starter-finish],[data-chapter],[data-chapter-finish],[data-confirm-attack],[data-event-goal],[data-achv],[data-claim-all],[data-spin],[data-skill],[data-recruit],[data-tile],[data-occupy],[data-release],[data-scout],[data-pvp],[data-confirm-pvp],[data-hero],[data-help],[data-research],[data-traps],[data-support],[data-recall],[data-screen-jump],[data-open],[data-open-hero],[data-ally-join],[data-rival],.tab');
   if (!target) return;
 
   if (target.dataset.build) sfx('build');
@@ -3683,7 +3722,8 @@ document.addEventListener('click', (event) => {
   if (target.dataset.occupy) return doOccupy(target.dataset.occupy);
   if (target.dataset.release) return doRelease(target.dataset.release);
   if (target.dataset.scout) return doScout(target.dataset.scout);
-  if (target.dataset.pvp) return doPvpAttack(target.dataset.pvp);
+  if (target.dataset.pvp) return openPvpConfirm(target.dataset.pvp);
+  if (target.dataset.confirmPvp) return doPvpAttack(target.dataset.confirmPvp);
   if (target.dataset.open) return openBuildingSheet(target.dataset.open);
   if (target.dataset.openHero) return openHeroSheet(target.dataset.openHero);
   if (target.dataset.hero) return doHeroUpgrade(target.dataset.hero);
