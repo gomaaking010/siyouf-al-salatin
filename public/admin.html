@@ -161,6 +161,7 @@ function setTab(name) {
   showPanel(true);
   if (name === 'accounts') loadAccounts();
   if (name === 'requests') loadRequests();
+  updatePendingBadge();
 }
 
 const fmt = (n) => Number(n || 0).toLocaleString('en-US');
@@ -170,6 +171,18 @@ const when = (ts) => {
   const p = (n) => String(n).padStart(2, '0');
   return p(d.getDate()) + '/' + p(d.getMonth() + 1) + ' · ' + p(d.getHours()) + ':' + p(d.getMinutes());
 };
+
+// عدّاد الطلبات المستنية على التاب: صاحب اللعبة بيفتح من الموبايل وعايز يعرف على طول
+async function updatePendingBadge() {
+  try {
+    const data = await call('/api/admin/requests?status=pending');
+    const n = (data.requests || []).length;
+    const btn = document.querySelector('#tabs button[data-tab="requests"]');
+    if (btn) btn.textContent = n ? 'طلبات الشحن · ' + n : 'طلبات الشحن';
+  } catch (err) {
+    /* لو الطلب فشل، سيب التاب زي ما هو */
+  }
+}
 
 let accounts = [];
 async function loadAccounts() {
@@ -267,6 +280,7 @@ async function enterPanel(session) {
   $('#auth-card').classList.add('hide');
   $('#page-sub').textContent = 'تشحن اللاعبين، تشوف طلبات الشحن، وتتابع الحسابات. وتقدر تغيّر باسوردك من تاب «الباسورد».';
   setTab('accounts');
+  updatePendingBadge();
 }
 
 async function authState() {
