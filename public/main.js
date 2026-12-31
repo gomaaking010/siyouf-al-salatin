@@ -2397,7 +2397,7 @@ function renderMore() {
       <button class="btn ghost wide" id="support-btn" style="margin-top:10px">كلّم الدعم</button>
       <div class="keep-box">
         <div class="keep-head">حسابك</div>
-        <p class="about-text">مملكتك متخزنة في المتصفح بس. لو مسحت بيانات المتصفح أو غيّرت الموبايل، مش هترجع لوحدها — احفظ رابط الدخول ده في الملاحظات.</p>
+        <p class="about-text">مملكتك متخزنة على السيرفر — اللي في المتصفح هو رابط الدخول بس. لو مسحت بيانات المتصفح أو غيّرت الموبايل، هتحتاج تحفظ الرابط ده عشان ترجع لنفس المملكة.</p>
         <div class="keep-link">${keepLink()}</div>
         <button class="btn ghost wide" id="keep-btn" style="margin-top:8px">انسخ رابط الدخول</button>
         <p class="warn" style="margin:8px 2px 0">الرابط ده بيفتح مملكتك على طول — متبعتهوش لأي حد. عشان تجيب صاحبك، استخدم رابط الدعوة اللي تحت.</p>
