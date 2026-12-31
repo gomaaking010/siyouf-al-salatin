@@ -956,9 +956,20 @@ function renderCity() {
        </div>`
     : '';
 
-  const questsHtml = `
+  // المهام بتتجدد نص الليل بتوقيت الرياض (نفس توقيت السيرفر) — بنحسب الباقي على الساعة بتاعة السيرفر
+function secondsToQuestReset() {
+  const now = new Date(Date.now() + (Number(clockOffset) || 0));
+  const parts = new Intl.DateTimeFormat('en-GB', {
+    timeZone: 'Asia/Riyadh', hour: '2-digit', minute: '2-digit', second: '2-digit', hour12: false,
+  }).formatToParts(now);
+  const get = (type) => Number((parts.find((p) => p.type === type) || {}).value || 0);
+  const used = (get('hour') % 24) * 3600 + get('minute') * 60 + get('second');
+  return Math.max(0, 24 * 3600 - used);
+}
+
+const questsHtml = `
     <div class="card quests-card">
-      <div class="section-head" style="margin:0 0 10px"><h2>مهام اليوم</h2><span class="hint">بتتجدّد كل يوم</span></div>
+      <div class="section-head" style="margin:0 0 10px"><h2>مهام اليوم</h2><span class="hint">بتتجدّد بعد <bdi dir="ltr">${fmtTime(secondsToQuestReset())}</bdi></span></div>
       ${claimableCount() >= 2 ? `<button class="btn primary wide" style="margin-bottom:10px" data-claim-all="1">استلم كل المكافآت الجاهزة (${claimableCount()})</button>` : ''}
       ${state.quests
         .map((q) => {
