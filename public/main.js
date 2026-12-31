@@ -2357,9 +2357,9 @@ function renderMore() {
     ? rank.top
         .map(
           (row, index) => `
-      <div class="rank-row ${row.mine ? 'mine' : ''}">
+      <div class="rank-row ${row.mine ? 'mine' : ''}" ${row.mine ? 'style="background:rgba(226,180,92,0.07);border-radius:8px;padding-inline:6px"' : ''}>
         <span class="rank-pos">${index + 1}</span>
-        <span style="flex:1">${row.name}${row.tag ? ` [${row.tag}]` : ''}</span>
+        <span style="flex:1">${row.name}${row.tag ? ` [${row.tag}]` : ''}${row.mine ? '<span style="font-size:10px;padding:1px 6px;border-radius:999px;background:rgba(226,180,92,0.18);color:var(--gold-2);margin-inline-start:6px">انت</span>' : ''}</span>
         <span class="rank-score"><bdi dir="ltr">${nf(row.score)}</bdi><i class="rank-unit">قوة</i></span>
       </div>`
         )
