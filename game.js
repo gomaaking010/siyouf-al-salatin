@@ -1758,7 +1758,10 @@ function huntTargets(db, accountId) {
   const heroLevel = account ? account.hero_level : 1;
   const rows = TARGETS.map((t) => {
     const power = effectivePower(army, levels, heroLevel, t.profile, heroRows, attackBonus);
-    const chance = Math.max(0.02, Math.min(0.98, (power / Math.max(1, t.power) - 0.85) / 0.3));
+    // نفس حساب المعاينة بالظبط: المعركة بتترمي بـ 0.92–1.08 من قوتك
+    const low = Math.round(power * 0.92);
+    const high = Math.round(power * 1.08);
+    const chance = t.power <= low ? 1 : t.power >= high ? 0 : (high - t.power) / Math.max(1, high - low);
     const loot = Object.values(t.loot).reduce((sum, n) => sum + n, 0);
     return {
       id: t.id,
