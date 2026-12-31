@@ -3154,7 +3154,7 @@ async function claimAll() {
       } catch (err) { /* مكافأة اتأخرت — كمّل الباقي */ }
     }
   }
-  if (ok) { toast(`استلمت ${ok} مكافأة.`); sfx('coin'); }
+  if (ok) { toast(`استلمت ${arCount(ok, ['مكافأة واحدة', 'مكافأتين', 'مكافآت', 'مكافأة'])}.`); sfx('coin'); }
 }
 
 async function doQuest(key) {
