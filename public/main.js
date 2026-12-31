@@ -2946,7 +2946,7 @@ function showGift() {
       const data = await api('/api/gift/claim', 'POST', {});
       applyState(data.state);
       closeModal();
-      toast(data.message);
+      toast('هديتك وصلت ✓');
     } catch (err) {
       toast(err.message, true);
     }
