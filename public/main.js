@@ -463,7 +463,15 @@ async function copyKeepLink() {
   new MutationObserver(() => {
     const t = $('#toast');
     if (!t || !t.classList.contains('show')) return;
-    if (modalEl.classList.contains('hidden')) return;
+    if (modalEl.classList.contains('hidden')) {
+      // النافذة اتقفلت والتوست لسه ظاهر: نرجّعه تحت بدل ما يفضل معلّق فوق المحتوى
+      if (t.classList.contains('toast-high')) {
+        t.classList.remove('toast-high');
+        t.style.top = '';
+        t.style.bottom = '';
+      }
+      return;
+    }
     t.classList.remove('show');
     t.classList.remove('toast-high');
   }).observe(modalEl, { attributes: true, attributeFilter: ['class'] });
