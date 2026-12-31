@@ -1901,7 +1901,7 @@ function showTour(force) {
         <li><b>اهجم على قطّاع الطرق</b><span>من المعارك اهجم على معسكر. الغنيمة بتتحط في المخزن والخبرة في الأبطال.</span></li>
         <li><b>اعمل تحالف</b><span>التحالف بيديك دعم عسكري وحروب تحالفات ومكافآت دولارات.</span></li>
       </ol>
-      <p class="fine" style="margin-top:6px">الدولار بيجيلك 40 كل يوم، والقلعة كل مستوى بيديك 10 دولار. تقدر تشحن من زر الرصيد فوق.</p>
+      <p class="fine" style="margin-top:6px">الدولار بيجيلك ${(state.config && state.config.dailyCreditDollars) || 40} كل يوم، والقلعة كل مستوى بيديك ${(state.config && state.config.castleRewardDollars) || 10} دولار. تقدر تشحن من زر الرصيد فوق.</p>
       <button class="btn primary wide" id="tour-ok">يلا نبدأ</button>
       <button class="btn ghost wide" id="tour-spot" style="margin-top:8px">وريني الأزرار في اللعبة</button>
     </div>`;
