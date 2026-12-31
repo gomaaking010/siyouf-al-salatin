@@ -1390,6 +1390,7 @@ function renderArmy() {
         ${comp.map((c) => `<span><i class="${c.key}"></i>${c.name} <b dir="ltr">${nf(c.count)}</b></span>`).join('')}
       </div>
       <p class="fine" style="margin-top:6px">${compTip}</p>
+      <p class="fine" style="margin-top:4px">الحلقة: مشاة تكسر الفرسان · فرسان تكسر الرماة · رماة تكسر المشاة.</p>
     </div>`;
 
   const cards = state.troops
