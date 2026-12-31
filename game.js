@@ -656,10 +656,10 @@ function eventState(db, accountId, now = Date.now()) {
   const list = CONFIG.events;
   if (list.length) {
     const todayIdx = Math.floor(now / 86400000) % list.length;
-    const names = ['النهارده', 'بكرة', 'بعد بكرة'];
+    const names = ['النهارده', 'بكرة', 'بعد بكرة', 'بعد 3 أيام'];
     for (let i = 1; i <= 3; i++) {
       const e = list[(todayIdx + i) % list.length];
-      upcoming.push({ label: names[i] || `+${i} يوم`, title: e.title, key: e.key });
+      upcoming.push({ label: names[i] || `بعد ${i} أيام`, title: e.title, key: e.key });
     }
   }
   return {

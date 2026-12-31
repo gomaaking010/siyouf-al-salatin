@@ -250,7 +250,7 @@ const EVENTS = [
   {
     key: 'loot',
     title: 'يوم الغنائم',
-    desc: 'غنيمة المعارك +50% النهارده.',
+    desc: 'غنيمة المعارك بتزيد 50% النهارده.',
     effect: 'loot',
     lootMultiplier: 1.5,
     action: 'battle',
@@ -261,7 +261,7 @@ const EVENTS = [
   {
     key: 'build',
     title: 'يوم البناء',
-    desc: 'وقت ترقية المباني -35% النهارده.',
+    desc: 'ترقية المباني أرخص 35% النهارده.',
     effect: 'build',
     buildTimeMultiplier: 0.65,
     action: 'build',
@@ -272,7 +272,7 @@ const EVENTS = [
   {
     key: 'harvest',
     title: 'يوم الحصاد',
-    desc: 'إنتاج الطعام +50% النهارده.',
+    desc: 'إنتاج الطعام بيزيد 50% النهارده.',
     effect: 'harvest',
     productionMultipliers: { food: 1.5 },
     action: 'train',
@@ -283,7 +283,7 @@ const EVENTS = [
   {
     key: 'research',
     title: 'يوم البحث',
-    desc: 'وقت البحث -35% النهارده.',
+    desc: 'البحث أسرع 35% النهارده.',
     effect: 'research',
     researchTimeMultiplier: 0.65,
     action: 'research',
@@ -294,7 +294,7 @@ const EVENTS = [
   {
     key: 'defense',
     title: 'يوم التحصين',
-    desc: 'دفاع مدينتك +25% النهارده ضد هجمات اللاعبين.',
+    desc: 'دفاع مدينتك بيزيد 25% النهارده ضد هجمات اللاعبين.',
     effect: 'defense',
     defenseMultiplier: 1.25,
     action: 'build',
