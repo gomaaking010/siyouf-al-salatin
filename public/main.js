@@ -539,7 +539,9 @@ async function loadState(quiet) {
   try {
     const data = await api('/api/state');
     clockOffset = data.state.now - Date.now();
+    const prevState = state;
     state = data.state;
+    notifyNewDefenses(prevState, state);
     $('#onboarding').classList.add('hidden');
     hideBootError();
     render();
@@ -2694,6 +2696,22 @@ function reportsSeenTs() {
   const raw = localStorage.getItem('swords_reports_seen');
   const n = Number(raw);
   return Number.isFinite(n) ? n : 0;
+}
+
+// أول ما يوصل تقرير دفاع جديد (وانت فاتح اللعبة) لازم تعرف فورًا
+function notifyNewDefenses(prevState, nextState) {
+  if (!prevState || !prevState.reports || !nextState || !nextState.reports) return;
+  const newestBefore = prevState.reports
+    .filter((r) => r.kind === 'defense')
+    .reduce((max, r) => Math.max(max, Number(r.ts) || 0), 0);
+  const fresh = nextState.reports
+    .filter((r) => r.kind === 'defense' && (Number(r.ts) || 0) > newestBefore)
+    .sort((a, b) => (Number(b.ts) || 0) - (Number(a.ts) || 0));
+  if (!fresh.length) return;
+  const d = fresh[0];
+  const who = playerName(d.targetName);
+  if (d.win) toast(`صدّيت هجوم ${who} — شوف التقارير`);
+  else toast(`حد هجم عليك: ${who} — خسرت ${nf(d.lostTotal || 0)} جندي`, true);
 }
 
 function unreadReports() {
