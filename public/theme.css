@@ -827,8 +827,9 @@ main { padding: 0 16px 24px; }
 .toast {
   position: fixed;
   left: 50%;
-  bottom: 92px;
-  transform: translate(-50%, 14px);
+  top: 84px;
+  bottom: auto;
+  transform: translate(-50%, -12px);
   z-index: 80;
   max-width: 340px;
   padding: 10px 14px;
