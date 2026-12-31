@@ -609,6 +609,10 @@ function maybeWelcomeBack() {
     .map((key) => ({ key, value: Math.round((city[key] || 0) - (prev.res[key] || 0)) }))
     .filter((row) => row.value > 0);
   const newReports = (state.reports || []).filter((r) => (r.ts || 0) > (prev.reports || 0)).length;
+  // أهم حاجة للاعب راجع: هل حد هجم عليه وانت بعيد، وخسر إيه
+  const newDefenses = (state.reports || [])
+    .filter((r) => (r.ts || 0) > (prev.reports || 0) && r.kind === 'defense')
+    .sort((a, b) => (b.ts || 0) - (a.ts || 0));
   const raidIn = Number(state.nextRaidIn);
   const cap = Number(city.capacity) || 0;
   const full = ['gold', 'food', 'wood'].filter((key) => cap > 0 && (city[key] || 0) >= cap);
@@ -652,10 +656,19 @@ function maybeWelcomeBack() {
       <div class="away-chips">${chips.join('')}</div>
     </div>`);
   }
-  if (newReports > 0) {
+  if (newDefenses.length) {
+    const d = newDefenses[0];
+    const more = newDefenses.length - 1;
+    rows.push(`<div class="away-block ${d.win ? '' : 'away-warn'}">
+      <span class="away-label">${d.win ? 'صدّيت هجوم وانت بعيد' : 'حد هجم عليك وانت بعيد'}</span>
+      <span class="away-value">${d.name ? d.name + ': ' : ''}${d.win ? 'جيشك صد الهجوم' : 'قدروا ياخدوا منك'}${d.lostTotal > 0 ? ` · خسائر ${nf(d.lostTotal)}` : ''}${more > 0 ? ` · و${arCount(more, ['هجوم تاني', 'هجومين تانيين', 'هجمات تانية', 'هجوم تاني'])}` : ''}</span>
+    </div>`);
+  }
+  const otherReports = newReports - newDefenses.length;
+  if (otherReports > 0) {
     rows.push(`<div class="away-block">
       <span class="away-label">تقارير جديدة</span>
-      <span class="away-value">${arCount(newReports, ['تقرير واحد', 'تقريرين', 'تقارير', 'تقرير'])} مستنياك</span>
+      <span class="away-value">${arCount(otherReports, ['تقرير واحد', 'تقريرين', 'تقارير', 'تقرير'])} مستنياك</span>
     </div>`);
   }
   if (Number.isFinite(raidIn) && raidIn > 0) {
