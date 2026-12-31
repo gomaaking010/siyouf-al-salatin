@@ -2373,6 +2373,9 @@ function renderMore() {
         <span class="tree-level">${maxed ? 'مكتمل' : `مستوى <bdi dir="ltr">${tree.level}</bdi> من <bdi dir="ltr">${cap}</bdi>`}</span>
       </div>
       <div class="tree-bar"><span style="width:${Math.round((tree.level / cap) * 100)}%"></span></div>
+      ${!locked && !maxed && Number.isFinite(Number(tree.nextBonusPercent))
+        ? `<span class="build-lvl" style="display:block;margin-top:6px">دلوقتي <bdi dir="ltr">+${nf(tree.bonusPercent || 0)}%</bdi> · بعد الترقية <bdi dir="ltr">+${nf(tree.nextBonusPercent)}%</bdi></span>`
+        : ''}
       ${locked
         ? `<span class="build-lvl" style="display:block;margin-top:8px">مقفول · محتاج «${tree.requireName || tree.requireText}» مستوى <bdi dir="ltr">${tree.requireLevel || '-'}</bdi> · مستواك <bdi dir="ltr">${tree.requireProgress}</bdi></span>`
         : maxed
