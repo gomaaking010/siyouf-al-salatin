@@ -2420,8 +2420,8 @@ function renderMore() {
           const ready = a.done && !a.claimed;
           const pct = Math.round((a.progress || 0) * 100);
           const rewardText = Object.entries(a.reward || {})
-            .map(([k, v]) => (k === 'dollars' ? `${nf(v)} دولار` : `${nf(v)} ${RES_LABELS[k] || k}`))
-            .join(' · ');
+            .map(([k, v], i) => `<span style="white-space:nowrap">${i ? '· ' : ''}${k === 'dollars' ? `<bdi dir="ltr">${nf(v)}</bdi> دولار` : `<bdi dir="ltr">${nf(v)}</bdi> ${RES_LABELS[k] || k}`}</span>`)
+            .join(' ');
           return `
         <div class="award ${a.claimed ? 'got' : a.done ? 'ready' : 'locked'}">
           <span class="award-medal"><svg class="ic"><use href="#${a.icon || 'icon-gem'}"/></svg></span>
