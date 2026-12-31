@@ -671,12 +671,28 @@ function maybeWelcomeBack() {
       <span class="away-value">${arCount(otherReports, ['تقرير واحد', 'تقريرين', 'تقارير', 'تقرير'])} مستنياك</span>
     </div>`);
   }
-  if (Number.isFinite(raidIn) && raidIn > 0) {
-    rows.push(`<div class="away-block">
-      <span class="away-label">غارة جاية</span>
-      <span class="away-value">خلال ${fmtTime(raidIn)} — جهّز دفاعك</span>
+  const marchesNow = (state.world && state.world.marches) || [];
+  const outMarches = marchesNow.filter((m) => m.outgoing);
+  const inMarches = marchesNow.filter((m) => !m.outgoing);
+  const raidSoon = Number.isFinite(raidIn) && raidIn > 0;
+  if (outMarches.length || inMarches.length || raidSoon) {
+    // بوكس واحد بس: الكارت بيطول بسرعة وبيغطي زرار «يلا نكمل»
+    const parts = [];
+    if (outMarches.length) {
+      const soon = outMarches.reduce((a, b) => (a && a.remaining <= b.remaining ? a : b), outMarches[0]);
+      parts.push(`<span class="away-value">جيشك رايح: ${arCount(outMarches.length, ['مسيرة واحدة', 'مسيرتين', 'مسيرات', 'مسيرة'])} — أقربها توصل بعد <span style="white-space:nowrap">${fmtTime(soon.remaining)}</span></span>`);
+    }
+    if (inMarches.length) {
+      const soon = inMarches.reduce((a, b) => (a && a.remaining <= b.remaining ? a : b), inMarches[0]);
+      parts.push(`<span class="away-value">جاي عليك: ${arCount(inMarches.length, ['مسيرة واحدة', 'مسيرتين', 'مسيرات', 'مسيرة'])} — أقربها بعد <span style="white-space:nowrap">${fmtTime(soon.remaining)}</span></span>`);
+    }
+    if (raidSoon) parts.push(`<span class="away-value">غارة جاية خلال <span style="white-space:nowrap">${fmtTime(raidIn)}</span> — جهّز دفاعك</span>`);
+    rows.push(`<div class="away-block ${inMarches.length || raidSoon ? 'away-warn' : ''}">
+      <span class="away-label">في الطريق</span>
+      ${parts.join('')}
     </div>`);
   }
+
   if (!rows.length) {
     rows.push(`<div class="away-block">
       <span class="away-label">مفيش جديد</span>
