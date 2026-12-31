@@ -190,6 +190,23 @@ function gzipFor(filePath, stat) {
   return zipped;
 }
 
+// بصمة الملف الثابت عشان المتصفح ما يخلطش نسخة قديمة من main.js مع صفحة جديدة
+function assetStamp(name) {
+  try {
+    const st = fs.statSync(path.join(PUBLIC_DIR, name));
+    return st.mtimeMs.toString(36) + '-' + st.size.toString(36);
+  } catch (err) {
+    return '';
+  }
+}
+
+function stampHtml(html) {
+  return html.replace(/(["'])\/(main\.js|theme\.css)\1/g, (whole, quote, name) => {
+    const stamp = assetStamp(name);
+    return stamp ? `${quote}/${name}?v=${stamp}${quote}` : whole;
+  });
+}
+
 function serveStatic(req, res, pathname) {
   const rel = pathname === '/' ? 'index.html' : pathname.replace(/^\/+/, '');
   const filePath = path.join(PUBLIC_DIR, rel);
@@ -217,7 +234,13 @@ function serveStatic(req, res, pathname) {
       const isHtml = ext === '.html' || pathname === '/';
       const compressible = /^(text\/|application\/(javascript|json)|image\/svg)/.test(MIME[ext] || '') || isHtml;
       const wantsGzip = compressible && /gzip/.test(String(req.headers['accept-encoding'] || ''));
-      const body = wantsGzip ? gzipFor(filePath, stat) : data;
+      let body;
+      if (isHtml) {
+        const stamped = Buffer.from(stampHtml(data.toString('utf8')), 'utf8');
+        body = wantsGzip ? zlib.gzipSync(stamped, { level: 9 }) : stamped;
+      } else {
+        body = wantsGzip ? gzipFor(filePath, stat) : data;
+      }
       const headers = {
         'content-type': MIME[ext] || 'application/octet-stream',
         etag,
