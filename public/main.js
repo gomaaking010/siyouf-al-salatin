@@ -1953,7 +1953,7 @@ function warContribHtml(war, compact) {
   }
   const list = rows
     .map(
-      (r, i) => `<div class="wc-row"><span class="wc-rank">${i + 1}</span><span class="wc-name">${r.name}</span><b class="wc-pts"><bdi dir="ltr">${nf(r.points)}</bdi> نقطة</b></div>`
+      (r, i) => `<div class="wc-row"><span class="wc-rank">${i + 1}</span><span class="wc-name">${playerName(r.name)}</span><b class="wc-pts"><bdi dir="ltr">${nf(r.points)}</bdi> نقطة</b></div>`
     )
     .join('');
   return `
@@ -2029,7 +2029,7 @@ function renderAlliance() {
       (m) => `
     <div class="member-row">
       <div class="member-name">
-        <span>${m.name}</span>
+        <span>${playerName(m.name)}</span>
         ${m.role === 'owner' ? '<span class="role-badge">قائد</span>' : ''}
         ${m.mine ? '<span class="role-badge">انت</span>' : ''}
         <span class="member-stats">قوة <bdi dir="ltr">${nf(m.power || 0)}</bdi> · <bdi dir="ltr">${nf(m.warPoints || 0)}</bdi> نقطة حرب</span>
@@ -2110,7 +2110,7 @@ function renderAlliance() {
     ? ally.messages
         .map(
           (m) => `<div class="chat-msg ${m.mine ? 'mine' : ''}">
-            <span class="chat-name">${m.name}${m.ts ? ` · ${agoText(m.ts)}` : ''}</span>${m.text}
+            <span class="chat-name">${playerName(m.name)}${m.ts ? ` · ${agoText(m.ts)}` : ''}</span>${m.text}
           </div>`
         )
         .join('')
@@ -2381,7 +2381,7 @@ function renderMore() {
           (row, index) => `
       <div class="rank-row ${row.mine ? 'mine' : ''}" ${row.mine ? 'style="background:rgba(226,180,92,0.07);border-radius:8px;padding-inline:6px"' : ''}>
         <span class="rank-pos">${index + 1}</span>
-        <span style="flex:1">${row.name}${row.tag ? ` [${row.tag}]` : ''}${row.mine ? '<span style="font-size:10px;padding:1px 6px;border-radius:999px;background:rgba(226,180,92,0.18);color:var(--gold-2);margin-inline-start:6px">انت</span>' : ''}</span>
+        <span style="flex:1">${playerName(row.name)}${row.tag ? ` [${row.tag}]` : ''}${row.mine ? '<span style="font-size:10px;padding:1px 6px;border-radius:999px;background:rgba(226,180,92,0.18);color:var(--gold-2);margin-inline-start:6px">انت</span>' : ''}</span>
         <span class="rank-score"><bdi dir="ltr">${nf(row.score)}</bdi><i class="rank-unit">قوة</i></span>
       </div>`
         )
@@ -2562,7 +2562,7 @@ function renderBattle() {
         <article class="card target-card">
           <div class="target-head">
             <div>
-              <p class="target-name">${t.name}</p>
+              <p class="target-name">${playerName(t.name)}</p>
               <p class="target-note">${t.note}</p>
             </div>
             <span class="pill ${d.cls}">${d.label}</span>
@@ -2602,7 +2602,7 @@ function renderBattle() {
       return `
         <div class="raid-row" data-report-open="${r.id}" role="button" tabindex="0">
           <div class="raid-main">
-            <span class="raid-name"><i class="raid-dot ${r.kind === 'defense' ? 'def' : 'atk'}"></i>${r.name}</span>
+            <span class="raid-name"><i class="raid-dot ${r.kind === 'defense' ? 'def' : 'atk'}"></i>${playerName(r.name)}</span>
             <span class="raid-detail">${detail}${extra}</span>
           </div>
           <div class="raid-side">
@@ -2731,7 +2731,7 @@ function renderReports() {
         return `
         <article class="card report-card" data-report-open="${r.id}" role="button" tabindex="0">
           <div class="report-top">
-            <span class="report-name">جاسوس رجع من ${r.targetName}</span>
+            <span class="report-name">جاسوس رجع من ${playerName(r.targetName)}</span>
             <span class="pill">استطلاع</span>
           </div>
           <div class="report-stats">
@@ -2748,7 +2748,7 @@ function renderReports() {
       return `
         <article class="card report-card" data-report-open="${r.id}" role="button" tabindex="0">
           <div class="report-top">
-            <span class="report-name">${isDef ? `هجوم من ${r.targetName}` : r.targetName}</span>
+            <span class="report-name">${isDef ? `هجوم من ${playerName(r.targetName)}` : playerName(r.targetName)}</span>
             <span class="pill ${r.win ? 'win' : 'hard'}">${r.win ? (isDef ? 'صديت' : 'انتصار') : (isDef ? 'اتنهبت' : 'هزيمة')}</span>
           </div>
           <div class="report-stats">
@@ -2993,6 +2993,14 @@ const HERO_ART = {
 };
 
 const LTR_PCT = /([+\-\u2212]?\d[\d.,]*\s*%)/g;
+// اسم لاعب في تقرير: الحساب ممكن يكون اتمسح، فما ينفعش يطلع «undefined» للاعب
+const MISSING_PLAYER = 'لاعب مش موجود';
+function playerName(name) {
+  const text = String(name == null ? '' : name).trim();
+  if (!text || text === 'undefined' || text === 'null') return MISSING_PLAYER;
+  return text;
+}
+
 function ltrFix(text) {
   return String(text == null ? '' : text).replace(LTR_PCT, '<bdi dir="ltr">$1</bdi>');
 }
@@ -3517,7 +3525,7 @@ function playBattleScene(report, done) {
   overlay.innerHTML = `
     <div class="battle-stage ${report.win ? 'is-win' : 'is-lose'}">
       <div class="battle-top">
-        <span class="bt-name">${report.targetName}</span>
+        <span class="bt-name">${playerName(report.targetName)}</span>
         <span class="bt-vs">ضد</span>
       </div>
       <div class="battle-side mine">
@@ -3589,7 +3597,7 @@ function showScoutModal(report) {
   modal.innerHTML = `
     <div class="modal-card">
       <span class="result-badge win">استطلاع</span>
-      <h2 class="modal-title">جاسوس رجع من ${report.targetName}</h2>
+      <h2 class="modal-title">جاسوس رجع من ${playerName(report.targetName)}</h2>
       <p class="modal-sub">تقرير استطلاع${report.ts ? ` · ${new Date(report.ts).toLocaleString('ar-EG-u-nu-latn', { day: '2-digit', month: 'short', hour: '2-digit', minute: '2-digit' })}` : ''}</p>
       <div class="stat-grid">
         <div class="stat-box"><div class="k">قوة تقديرية</div><div class="v" style="color:var(--gold-2)"><bdi dir="ltr">${nf(report.estimatedPower || 0)}</bdi></div></div>
@@ -3643,7 +3651,7 @@ function showBattleModal(report) {
   modal.innerHTML = `
     <div class="modal-card">
       <span class="result-badge ${report.win ? 'win' : 'lose'}">${report.win ? 'انتصار' : 'هزيمة'}</span>
-      <h2 class="modal-title">${isDef ? `هجوم من ${report.targetName}` : report.targetName}</h2>
+      <h2 class="modal-title">${isDef ? `هجوم من ${playerName(report.targetName)}` : playerName(report.targetName)}</h2>
       <p class="modal-sub">${isDef ? 'تقرير دفاع' : 'تقرير المعركة'}${report.ts ? ` · ${new Date(report.ts).toLocaleString('ar-EG-u-nu-latn', { day: '2-digit', month: 'short', hour: '2-digit', minute: '2-digit' })}` : ''}</p>
 
       <div class="vs-row">
