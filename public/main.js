@@ -2718,6 +2718,7 @@ function renderReports() {
           <div class="report-stats">
             <span>قوة تقديرية <bdi dir="ltr">${nf(r.estimatedPower || 0)}</bdi></span>
             ${armyText ? `<span>· جيشهم ${armyText}</span>` : ''}
+            ${(state.army && state.army.power && r.estimatedPower) ? (state.army.power >= r.estimatedPower * 1.25 ? '<span class="pill win">تقدر تهجم</span>' : state.army.power > r.estimatedPower ? '<span class="pill medium">متقاربة</span>' : '<span class="pill hard">أقوى منك</span>') : ''}
           </div>
           <div class="report-foot">
             <span class="report-time">${time}</span>
@@ -3554,6 +3555,15 @@ function showScoutModal(report) {
     .filter(([, v]) => v > 0)
     .map(([k, v]) => `${TROOP_NAMES[k] || k} ${nf(v)}`)
     .join('، ');
+  const myPower = (state.army && state.army.power) || 0;
+  const est = report.estimatedPower || 0;
+  const scoutVerdict = !myPower || !est
+    ? ''
+    : myPower >= est * 1.25
+      ? `<p class="sheet-meta" style="color:var(--gold-2)">جيشك <bdi dir="ltr">${nf(myPower)}</bdi> — أعلى من تقديرهم بفارق واضح. تقدر تهجم.</p>`
+      : myPower > est
+        ? `<p class="sheet-meta">جيشك <bdi dir="ltr">${nf(myPower)}</bdi> — أعلى شوية منهم. المعركة ممكن تكون متقاربة.</p>`
+        : `<p class="sheet-meta">جيشك <bdi dir="ltr">${nf(myPower)}</bdi> — أقل من تقديرهم. جنّد أو رقّي الثكنة قبل ما تهجم.</p>`;
   const modal = $('#modal');
   modal.innerHTML = `
     <div class="modal-card">
@@ -3564,8 +3574,10 @@ function showScoutModal(report) {
         <div class="stat-box"><div class="k">قوة تقديرية</div><div class="v" style="color:var(--gold-2)"><bdi dir="ltr">${nf(report.estimatedPower || 0)}</bdi></div></div>
         <div class="stat-box"><div class="k">جيشهم</div><div class="v" style="font-size:12.5px">${armyText || 'مش واضح'}</div></div>
       </div>
+      ${scoutVerdict}
+      <p class="sheet-meta">الرقم تقديري — الجاسوس ممكن يغلط في حدود <bdi dir="ltr">15%</bdi>. لو الفرق بسيط، جهّز احتياطي.</p>
       <ul class="log-lines">
-        ${(report.lines || []).map((line) => `<li>${bidiNums(line)}</li>`).join('')}
+        ${(report.lines || []).filter((line) => !String(line).startsWith('قوة المدينة التقديرية')).map((line) => `<li>${bidiNums(line)}</li>`).join('')}
       </ul>
       <div class="modal-actions">
         <button class="btn primary" id="close-modal">تمام</button>
