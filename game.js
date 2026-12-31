@@ -1466,7 +1466,14 @@ function getState(db, accountId) {
 
   return {
     now,
-    account: { id: account.id, name: account.name, dollars: account.dollars },
+    account: {
+      id: account.id,
+      name: account.name,
+      dollars: account.dollars,
+      // حماية اللاعب الجديد: العميل محتاج يعرف فاضل قد إيه عشان يحذّر قبل ما تخلص
+      shieldUntil: Number(account.shield_until || 0) || null,
+      shieldLeft: Math.max(0, Math.round((Number(account.shield_until || 0) - now) / 1000)),
+    },
     hero: {
       level: heroLevel,
       xp: heroXp,
