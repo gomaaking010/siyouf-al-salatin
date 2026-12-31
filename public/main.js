@@ -941,6 +941,7 @@ function renderCity() {
           <div class="quest-row">
             <div class="quest-info">
               <span class="quest-title">${q.title}</span>
+              ${q.reward && q.reward.dollars ? `<span style="font-size:11.5px;color:var(--gold-2);margin-top:3px">+<bdi dir="ltr">${nf(q.reward.dollars)}</bdi> دولار</span>` : ''}
               <div class="bar" style="margin-top:6px"><span style="width:${pct}%"></span></div>
             </div>
             <button class="btn ${ready ? 'primary' : 'ghost'} small quest-btn" data-quest="${q.key}" ${ready ? '' : 'disabled'}>
@@ -964,7 +965,7 @@ function renderCity() {
                <span class="path-name">${p.name} · مستوى ${p.level}</span>
                <span class="path-gain">${(p.gain || []).join(' · ')}</span>
              </div>
-             <button class="btn ghost small" data-open="${p.key}">ترقية · ${fmtTime(p.seconds)}</button>
+             <button class="btn ghost small" data-open="${p.key}"><span style="white-space:nowrap">ترقية · ${fmtTime(p.seconds)}</span></button>
            </div>`
            )
            .join('')}
