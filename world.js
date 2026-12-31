@@ -299,6 +299,7 @@ function resolveMarch(db, march, now) {
 
   let loot = null;
   let defenderLosses = 0;
+  const defenderLossByKey = {};
   if (win && !shieldActive) {
     const defenderArmy = game.troopCounts(db, city.id);
     const defLossFrac = 0.25 + 0.35 * (attackPower / Math.max(1, defence.power));
@@ -307,6 +308,7 @@ function resolveMarch(db, march, now) {
       if (!count) continue;
       const lost = Math.min(count, Math.round(count * defLossFrac));
       defenderLosses += lost;
+      defenderLossByKey[key] = lost;
       db.prepare('UPDATE troops SET count = MAX(0, count - ?) WHERE account_id = ? AND key = ?').run(lost, city.id, key);
     }
     const cityRow = game.getCity(db, city.id);
@@ -356,9 +358,9 @@ function resolveMarch(db, march, now) {
     targetId: attacker ? attacker.id : null,
     targetName: attacker ? attacker.name : 'مهاجم',
     win: !win,
-    attackPower: defence.power,
-    defensePower: attackPower,
-    losses: {},
+    attackPower,
+    defensePower: defence.power,
+    losses: defenderLossByKey,
     lostTotal: defenderLosses,
     loot: loot,
     lines: [
