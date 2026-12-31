@@ -2545,7 +2545,7 @@ function renderBattle() {
             <span class="power-mine">قوتك ضده ${nf(t.yourPower)}</span>
             <span class="power-theirs">دفاعهم ${nf(t.power)}</span>
           </div>
-          <div class="target-note" style="margin:0 0 8px">أفضلية ليك: ${t.advantage} · أغلبه ${t.profileName}</div>
+          <div class="target-note" style="margin:0 0 8px">أقوى سلاح عندك: ${t.advantage} · أكتر جيشه: ${t.profileName}</div>
           <div class="loot-row">${loot}</div>
           <button class="btn ${state.army.total > 0 ? 'primary' : 'ghost'} wide" data-attack="${t.id}" ${state.army.total > 0 ? '' : 'disabled'}>
             ${t.beaten ? 'اهجم تاني' : 'اهجم بكل الجيش'}
@@ -3362,7 +3362,7 @@ async function doHunt() {
         <div class="hunt-main">
           <span class="raid-name">${t.name}</span>
           <span class="raid-detail">قوتك ضده ${nf(t.yourPower)} · دفاعهم ${nf(t.power)} · غنيمة ${compact(t.loot)}</span>
-          <span class="raid-detail">أغلبه ${t.profileName} · أفضلية ليك: ${t.advantage}</span>
+          <span class="raid-detail">أقوى سلاح عندك: ${t.advantage} · أكتر جيشه: ${t.profileName}</span>
         </div>
         <div class="hunt-side">
           <span class="pill ${t.chance >= 70 ? 'win' : t.chance >= 55 ? 'easy' : 'hard'}">${t.chance >= 100 ? 'مضمونة' : t.chance <= 0 ? 'مش هتكسب' : `فرصة <bdi dir="ltr">${t.chance}%</bdi>`}</span>
