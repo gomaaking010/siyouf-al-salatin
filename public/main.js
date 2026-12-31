@@ -2668,11 +2668,13 @@ function renderReports() {
     .filter(([, v]) => v > 0)
     .map(([res, v]) => `${nf(v)} ${RES_LABELS[res]}`)
     .join('، ');
+  const winsText = wins ? arCount(wins, ['انتصار واحد', 'انتصارين', 'انتصارات', 'انتصار']) : 'مفيش انتصارات بعد';
+  const lossesText = losses ? arCount(losses, ['هزيمة واحدة', 'هزيمتين', 'هزائم', 'هزيمة']) : 'مفيش هزائم';
   const summaryHtml = `
     <div class="card report-summary">
       <div class="rs-row">
-        <span class="rs-win">${arCount(wins, ['انتصار واحد', 'انتصارين', 'انتصارات', 'انتصار'])}</span>
-        <span class="rs-lose">${arCount(losses, ['هزيمة واحدة', 'هزيمتين', 'هزائم', 'هزيمة'])}</span>
+        <span class="rs-win">${winsText}</span>
+        <span class="rs-lose">${lossesText}</span>
       </div>
       ${lootSummary ? `<p class="fine" style="margin:6px 0 0">إجمالي الغنيمة: ${lootSummary}</p>` : ''}
       <div class="filter-chips">
