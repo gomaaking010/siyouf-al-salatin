@@ -1018,9 +1018,13 @@ function renderCity() {
         </div>`;
       })
       .join('');
+    const finishRewards = Object.entries(ch.finish || {})
+      .filter(([k, v]) => k !== 'dollars' && v > 0)
+      .map(([k, v]) => `<bdi dir="ltr">${nf(v)}</bdi> ${RES_LABELS[k] || k}`)
+      .join(' · ');
     const finish = ch.finishReady
       ? `<button class="btn primary wide starter-finish-btn" data-chapter-finish="1">اقفل الفصل الجاي · <bdi dir="ltr">${ch.finish.dollars || 0}</bdi> دولار + موارد</button>`
-      : '';
+      : `<p class="fine" style="margin:10px 0 0;text-align:center">لما تخلص الأهداف كلها: <bdi dir="ltr">${nf(ch.finish.dollars || 0)}</bdi> دولار${finishRewards ? ` + ${finishRewards}` : ''}</p>`;
     return `
     <div class="card starter-card chapter-card">
       <div class="section-head" style="margin:0 0 8px">
