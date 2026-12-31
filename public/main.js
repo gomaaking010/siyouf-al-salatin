@@ -926,6 +926,7 @@ function renderCity() {
   const questsHtml = `
     <div class="card quests-card">
       <div class="section-head" style="margin:0 0 10px"><h2>مهام اليوم</h2><span class="hint">بتتجدّد كل يوم</span></div>
+      ${claimableCount() >= 2 ? `<button class="btn primary wide" style="margin-bottom:10px" data-claim-all="1">استلم كل المكافآت الجاهزة (${claimableCount()})</button>` : ''}
       ${state.quests
         .map((q) => {
           const pct = Math.round((q.progress / q.target) * 100);
@@ -3125,6 +3126,37 @@ function doAllianceChat() {
   });
 }
 
+function claimableCount() {
+  const q = (state.quests || []).filter((x) => x.done && !x.claimed).length;
+  const s = ((state.starterChain && state.starterChain.steps) || []).filter((x) => x.done && !x.claimed).length;
+  const c = ((state.chapter && state.chapter.goals) || []).filter((x) => x.done && !x.claimed).length;
+  const a = ((state.achievements && state.achievements.items) || []).filter((x) => x.done && !x.claimed).length;
+  return q + s + c + a;
+}
+
+async function claimAll() {
+  const grab = (sel, attr) => [...document.querySelectorAll(`${sel}:not([disabled])`)].map((b) => b.dataset[attr]);
+  const jobs = [
+    ['/api/quest/claim', grab('[data-quest]', 'quest')],
+    ['/api/starter/claim', grab('[data-starter]', 'starter')],
+    ['/api/chapter/claim', grab('[data-chapter]', 'chapter')],
+    ['/api/achievements/claim', grab('[data-achv]', 'achv')]
+  ];
+  const total = jobs.reduce((n, [, keys]) => n + keys.length, 0);
+  if (!total) return;
+  let ok = 0;
+  for (const [route, keys] of jobs) {
+    for (const key of keys) {
+      try {
+        const data = await api(route, 'POST', { key });
+        if (data && data.state) applyState(data.state);
+        ok += 1;
+      } catch (err) { /* مكافأة اتأخرت — كمّل الباقي */ }
+    }
+  }
+  if (ok) { toast(`استلمت ${ok} مكافأة.`); sfx('coin'); }
+}
+
 async function doQuest(key) {
   try {
     const data = await api('/api/quest/claim', 'POST', { key });
@@ -3639,7 +3671,7 @@ document.addEventListener('click', (event) => {
     renderReports();
     return;
   }
-  const target = event.target.closest('[data-build],[data-train],[data-attack],[data-hunt],[data-speedup],[data-qty],[data-quest],[data-starter],[data-starter-finish],[data-chapter],[data-chapter-finish],[data-confirm-attack],[data-event-goal],[data-achv],[data-spin],[data-skill],[data-recruit],[data-tile],[data-occupy],[data-release],[data-scout],[data-pvp],[data-hero],[data-help],[data-research],[data-traps],[data-support],[data-recall],[data-screen-jump],[data-open],[data-open-hero],[data-ally-join],[data-rival],.tab');
+  const target = event.target.closest('[data-build],[data-train],[data-attack],[data-hunt],[data-speedup],[data-qty],[data-quest],[data-starter],[data-starter-finish],[data-chapter],[data-chapter-finish],[data-confirm-attack],[data-event-goal],[data-achv],[data-claim-all],[data-spin],[data-skill],[data-recruit],[data-tile],[data-occupy],[data-release],[data-scout],[data-pvp],[data-hero],[data-help],[data-research],[data-traps],[data-support],[data-recall],[data-screen-jump],[data-open],[data-open-hero],[data-ally-join],[data-rival],.tab');
   if (!target) return;
 
   if (target.dataset.build) sfx('build');
@@ -3684,6 +3716,7 @@ document.addEventListener('click', (event) => {
     return;
   }
   if (target.dataset.eventGoal) return doEventGoal();
+  if (target.dataset.claimAll) return claimAll();
   if (target.dataset.achv) return doAchievement(target.dataset.achv);
   if (target.dataset.skill) return upgradeSkill(currentHeroKey, target.dataset.skill);
   if (target.dataset.recruit) return doRecruit();
