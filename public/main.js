@@ -402,6 +402,11 @@ function keepLink() {
   return token ? base + '?t=' + token : base;
 }
 
+function keepLinkMasked() {
+  // الرابط الكامل بيتنسخ من الزرار؛ اللي على الشاشة مقنّع عشان أي سكرين شوت ما يسربش الدخول
+  return location.host + '/?t=••••••••';
+}
+
 function inviteLink() {
   return location.origin + '/';
 }
@@ -2395,7 +2400,7 @@ function renderMore() {
       <div class="keep-box">
         <div class="keep-head">حسابك</div>
         <p class="about-text">مملكتك متخزنة على السيرفر — اللي في المتصفح هو رابط الدخول بس. لو مسحت بيانات المتصفح أو غيّرت الموبايل، هتحتاج تحفظ الرابط ده عشان ترجع لنفس المملكة.</p>
-        <div class="keep-link">${keepLink()}</div>
+        <div class="keep-link" dir="ltr">${keepLinkMasked()}</div>
         <button class="btn ghost wide" id="keep-btn" style="margin-top:8px">انسخ رابط الدخول</button>
         <p class="warn" style="margin:8px 2px 0">الرابط ده بيفتح مملكتك على طول — متبعتهوش لأي حد. عشان تجيب صاحبك، استخدم رابط الدعوة اللي تحت.</p>
         <div class="keep-invite">
