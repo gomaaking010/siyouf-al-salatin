@@ -2371,3 +2371,16 @@ main { padding: 0 16px 24px; }
   white-space: nowrap;
 }
 .jump-chip:active { background: rgba(240, 212, 138, 0.18); }
+
+/* ===== كارت الزعيم ===== */
+.boss-card {
+  border-color: rgba(212, 175, 55, 0.55);
+  background: linear-gradient(180deg, rgba(60, 32, 18, 0.9), rgba(26, 18, 12, 0.95));
+  box-shadow: 0 0 0 1px rgba(212, 175, 55, 0.25), 0 10px 26px rgba(0, 0, 0, 0.45);
+}
+.boss-tag {
+  display: inline-block; font-size: 10.5px; font-weight: 700; letter-spacing: 0.3px;
+  color: #1b1208; background: linear-gradient(180deg, #ffe6a1, #d4af37);
+  border-radius: 999px; padding: 2px 9px; margin-bottom: 4px;
+}
+.boss-card .target-name { color: #ffe6a1; }

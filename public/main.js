@@ -2778,7 +2778,9 @@ function shieldLine() {
 }
 
 function renderBattle() {
-  const cards = state.targets
+  // الزعيم بيتعرض الأول وبشكل مميز عن باقي الأهداف
+  const orderedTargets = state.targets.slice().sort((a, b) => (b.boss ? 1 : 0) - (a.boss ? 1 : 0));
+  const cards = orderedTargets
     .map((t) => {
       const d = difficulty(t);
       // الفاصلة جوه العنصر نفسه: الصف flex، فالفاصلة لوحدها بتقف في نص الفراغ بين العناصر
@@ -2786,9 +2788,10 @@ function renderBattle() {
         .map(([res, amount], i, arr) => `<span><svg class="ic"><use href="#${RES_ICONS[res]}"/></svg><bdi dir="ltr">${nf(amount)}</bdi> ${RES_LABELS[res]}${i < arr.length - 1 ? '،' : ''}</span>`)
         .join('');
       return `
-        <article class="card target-card">
+        <article class="card target-card${t.boss ? ' boss-card' : ''}">
           <div class="target-head">
             <div>
+              ${t.boss ? '<span class="boss-tag">زعيم الفصل</span>' : ''}
               <p class="target-name">${playerName(t.name)}</p>
               <p class="target-note">${t.note}</p>
             </div>
