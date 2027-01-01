@@ -90,6 +90,10 @@ function canAfford(cost) {
 let actx = null;
 let masterGain = null;
 let musicGain = null;
+let sfxGain = null;
+// الموسيقى بتقعد ورا المؤثرات: قبل كده كانت 0.5 والمؤثرات 0.02-0.07 فالأحداث كانت بتضيع
+const MUSIC_LEVEL = 0.34;
+const SFX_LEVEL = 2.2;
 let sfxOn = localStorage.getItem('sfx') !== 'off';
 function audioCtx() {
   if (!sfxOn) return null;
@@ -102,6 +106,9 @@ function audioCtx() {
       musicGain = actx.createGain();
       musicGain.gain.value = 0;
       musicGain.connect(masterGain);
+      sfxGain = actx.createGain();
+      sfxGain.gain.value = SFX_LEVEL;
+      sfxGain.connect(masterGain);
     }
   } catch (e) {
     return null;
@@ -110,7 +117,21 @@ function audioCtx() {
   return actx;
 }
 function out() {
-  return masterGain || (actx && actx.destination) || null;
+  return sfxGain || masterGain || (actx && actx.destination) || null;
+}
+
+// لما مؤثر بيشتغل بنوطّي الموسيقى لحظة عشان النغمة تبان
+function duckMusic() {
+  if (!MUSIC.playing || !actx || !musicGain) return;
+  const t = actx.currentTime;
+  try {
+    musicGain.gain.cancelScheduledValues(t);
+    musicGain.gain.setValueAtTime(Math.max(0.0001, musicGain.gain.value), t);
+    musicGain.gain.linearRampToValueAtTime(0.09, t + 0.04);
+    musicGain.gain.linearRampToValueAtTime(MUSIC_LEVEL, t + 0.5);
+  } catch (e) {
+    /* لو الرامب رفض، سيبها زي ما هي */
+  }
 }
 function tone(freq, dur, type, gain, delay, slideTo) {
   const ctx = audioCtx();
@@ -203,7 +224,7 @@ function startMusic() {
   MUSIC.playing = true;
   musicGain.gain.cancelScheduledValues(ctx.currentTime);
   musicGain.gain.setValueAtTime(Math.max(0.0001, musicGain.gain.value), ctx.currentTime);
-  musicGain.gain.exponentialRampToValueAtTime(0.5, ctx.currentTime + 1.6);
+  musicGain.gain.exponentialRampToValueAtTime(MUSIC_LEVEL, ctx.currentTime + 1.6);
   const drone = ctx.createOscillator();
   const dg = ctx.createGain();
   drone.type = 'sine';
@@ -240,6 +261,7 @@ function stopMusic() {
 window.__audio = {
   playing: () => MUSIC.playing,
   gain: () => (musicGain ? Math.round(musicGain.gain.value * 1000) / 1000 : null),
+  sfxLevel: () => (sfxGain ? Math.round(sfxGain.gain.value * 100) / 100 : null),
   on: () => sfxOn,
   state: () => (actx ? actx.state : null),
   toggle: () => toggleSfx()
@@ -343,6 +365,11 @@ const SFX = {
   steel: () => steel(),
   whoosh: () => whoosh(),
   lose: () => [392, 330, 262].forEach((f, i) => tone(f, 0.26, 'sine', 0.05, i * 0.12)),
+  // خلص شغل: بناء أو تدريب أو بحث — نغمة دافئة مختلفة عن الفوز
+  done: () => {
+    tone(660, 0.1, 'triangle', 0.05);
+    tone(990, 0.16, 'triangle', 0.045, 0.09);
+  },
   coin: () => {
     tone(880, 0.06, 'square', 0.026);
     tone(1320, 0.08, 'square', 0.022, 0.05);
@@ -362,6 +389,7 @@ function sfx(name) {
   if (fn) {
     try {
       fn();
+      duckMusic();
     } catch (e) {
       /* الصوت مش أساسي */
     }
@@ -541,6 +569,7 @@ async function loadState(quiet) {
     clockOffset = data.state.now - Date.now();
     const prevState = state;
     state = data.state;
+    noteJobsFinished(state);
     notifyNewDefenses(prevState, state);
     $('#onboarding').classList.add('hidden');
     hideBootError();
@@ -765,10 +794,19 @@ function retryBoot() {
   loadState().catch(() => {});
 }
 
+let lastJobCount = null;
+// لو الوظائف قلّت، يبقى حاجة خلصت (أو اتسرّعت) — نغمة قصيرة للاعب
+function noteJobsFinished(nextState) {
+  const count = ((nextState && nextState.jobs) || []).length;
+  if (lastJobCount != null && count < lastJobCount) sfx('done');
+  lastJobCount = count;
+}
+
 function applyState(next) {
   if (!next) return;
   clockOffset = next.now - Date.now();
   state = next;
+  noteJobsFinished(state);
   render();
 }
 
