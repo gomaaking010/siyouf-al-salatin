@@ -1132,6 +1132,55 @@ const questsHtml = `
     </div>`;
   })();
 
+  const campaignHtml = (() => {
+    const c = state.campaign;
+    if (!c) return '';
+    const today = (c.days || []).find((d) => d.today) || null;
+    const rewardText = Object.entries(c.dailyReward || {})
+      .filter(([, v]) => v > 0)
+      .map(([k, v]) => `<bdi dir="ltr">${nf(v)}</bdi> ${RES_LABELS[k] || (k === 'dollars' ? 'دولار' : k)}`)
+      .join(' · ');
+    const finishText = Object.entries(c.finish || {})
+      .filter(([, v]) => v > 0)
+      .map(([k, v]) => `<bdi dir="ltr">${nf(v)}</bdi> ${RES_LABELS[k] || (k === 'dollars' ? 'دولار' : k)}`)
+      .join(' · ');
+    const dayChips = (c.days || [])
+      .map((d) => {
+        const cls = d.claimed ? 'done' : d.today ? 'now' : d.done ? 'ready' : '';
+        const mark = d.claimed ? '✓' : d.today ? 'النهارده' : d.done ? 'جاهز' : d.started ? 'فات' : 'بكرة';
+        return `<span class="camp-day ${cls}"><i>${d.label}</i><b>${mark}</b></span>`;
+      })
+      .join('');
+    const left = Math.max(0, c.finishTarget - c.doneDays);
+    const daysTotal = (c.days || []).length;
+    const lead = c.daysLeft && c.daysLeft < daysTotal
+      ? `باقي ${arCount(c.daysLeft, ['يوم واحد', 'يومين', 'أيام', 'يوم'])} في الحملة — مكافأة الختام مستنياك.`
+      : c.desc;
+    const finishBlock = c.finishClaimed
+      ? '<span class="event-goal-note">خدت مكافأة الحملة ✓</span>'
+      : c.finishReady
+        ? `<button class="btn primary wide" data-campaign="finish" style="margin-top:10px">اقبض مكافأة الحملة · ${finishText}</button>`
+        : `<p class="fine" style="margin:8px 0 0">باقي ${arCount(left, ['يوم واحد', 'يومين', 'أيام', 'يوم'])} على مكافأة الحملة: ${finishText}</p>`;
+    return `
+    <div class="card campaign-card">
+      <div class="card-top">
+        <div class="build-icon"><svg class="ic big"><use href="#icon-sword"/></svg></div>
+        <div style="flex:1">
+          <p class="build-name">${c.title}</p>
+          <span class="build-lvl">${lead}</span>
+          <span class="event-timer">بينتهي بعد <b data-countdown="${c.endsAt}">${fmtTime(Math.max(0, Math.round((c.endsAt - Date.now()) / 1000)))}</b></span>
+        </div>
+      </div>
+      <div class="camp-days">${dayChips}</div>
+      <div class="event-foot">
+        <span class="event-task">هدف النهارده: <bdi dir="ltr">${today ? today.progress : 0}</bdi> من <bdi dir="ltr">${today ? today.target : 3}</bdi> هجمات</span>
+        <span class="pill ${today && today.claimed ? 'win' : ''}">${today && today.claimed ? 'استلمت النهارده' : rewardText ? `+${rewardText}` : ''}</span>
+      </div>
+      ${c.canClaimToday ? `<button class="btn primary wide" data-campaign="day" style="margin-top:10px">استلم مكافأة اليوم · ${rewardText}</button>` : ''}
+      ${finishBlock}
+    </div>`;
+  })();
+
   const eventHtml = state.event
     ? (() => {
         const ev = state.event;
@@ -1282,6 +1331,7 @@ const questsHtml = `
     ${starterHtml}
     ${chapterHtml}
     ${firstBattleHtml}
+    ${campaignHtml}
     ${spinHtml}
     ${dailyHtml}
     ${eventHtml}
@@ -3595,6 +3645,18 @@ async function doAchievement(key) {
   }
 }
 
+async function doCampaign(part) {
+  try {
+    const data = await api(part === 'finish' ? '/api/campaign/finish' : '/api/campaign/day', 'POST', {});
+    applyState(data.state);
+    toast(data.message);
+    sfx(part === 'finish' ? 'win' : 'coin');
+    if (part === 'finish') celebrate();
+  } catch (err) {
+    toast(err.message, true);
+  }
+}
+
 async function doEventGoal() {
   try {
     const data = await api('/api/event/goal', 'POST', {});
@@ -4005,7 +4067,7 @@ document.addEventListener('click', (event) => {
     renderReports();
     return;
   }
-  const target = event.target.closest('[data-build],[data-train],[data-attack],[data-hunt],[data-speedup],[data-qty],[data-quest],[data-starter],[data-starter-finish],[data-chapter],[data-chapter-finish],[data-confirm-attack],[data-event-goal],[data-achv],[data-claim-all],[data-spin],[data-skill],[data-recruit],[data-tile],[data-occupy],[data-release],[data-scout],[data-pvp],[data-confirm-pvp],[data-hero],[data-help],[data-research],[data-traps],[data-support],[data-recall],[data-screen-jump],[data-open],[data-open-hero],[data-ally-join],[data-rival],.tab');
+  const target = event.target.closest('[data-build],[data-train],[data-attack],[data-hunt],[data-speedup],[data-qty],[data-quest],[data-starter],[data-starter-finish],[data-chapter],[data-chapter-finish],[data-confirm-attack],[data-campaign],[data-event-goal],[data-achv],[data-claim-all],[data-spin],[data-skill],[data-recruit],[data-tile],[data-occupy],[data-release],[data-scout],[data-pvp],[data-confirm-pvp],[data-hero],[data-help],[data-research],[data-traps],[data-support],[data-recall],[data-screen-jump],[data-open],[data-open-hero],[data-ally-join],[data-rival],.tab');
   if (!target) return;
 
   if (target.dataset.build) sfx('build');
@@ -4050,6 +4112,7 @@ document.addEventListener('click', (event) => {
     }
     return;
   }
+  if (target.dataset.campaign) return doCampaign(target.dataset.campaign);
   if (target.dataset.eventGoal) return doEventGoal();
   if (target.dataset.claimAll) return claimAll();
   if (target.dataset.achv) return doAchievement(target.dataset.achv);

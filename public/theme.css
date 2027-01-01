@@ -2384,3 +2384,18 @@ main { padding: 0 16px 24px; }
   border-radius: 999px; padding: 2px 9px; margin-bottom: 4px;
 }
 .boss-card .target-name { color: #ffe6a1; }
+
+/* ===== كارت الحملة ===== */
+.campaign-card { border-color: rgba(212, 175, 55, 0.32); }
+.camp-days { display: flex; gap: 6px; margin: 10px 0 8px; }
+.camp-day {
+  flex: 1; text-align: center; border-radius: 12px; padding: 7px 4px;
+  background: rgba(255, 255, 255, 0.04); border: 1px solid rgba(255, 255, 255, 0.07);
+}
+.camp-day i { display: block; font-style: normal; font-size: 10.5px; color: var(--muted, #b8a98a); margin-bottom: 3px; }
+.camp-day b { font-size: 12px; color: #e6dcc6; font-weight: 700; }
+.camp-day.now { border-color: rgba(212, 175, 55, 0.55); background: rgba(212, 175, 55, 0.12); }
+.camp-day.now b { color: #ffe6a1; }
+.camp-day.done { border-color: rgba(96, 200, 120, 0.45); background: rgba(96, 200, 120, 0.12); }
+.camp-day.done b { color: #9be2a8; }
+.camp-day.ready b { color: #ffe6a1; }
