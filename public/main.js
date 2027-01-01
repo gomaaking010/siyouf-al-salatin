@@ -2228,7 +2228,7 @@ function renderAlliance() {
         </div>
       </div>
       <div class="card">
-        <div class="section-head" style="margin:0 0 10px"><h2>انضم بتحالف</h2><span class="hint">دوس على تحالف يناسبك</span></div>
+        <div class="section-head" style="margin:0 0 10px"><h2>انضم بتحالف</h2><span class="hint">مجاني · ميزة التحالف +5% دفاع</span></div>
         ${
           (w.alliances || []).length
             ? `<div class="ally-browse">${w.alliances
