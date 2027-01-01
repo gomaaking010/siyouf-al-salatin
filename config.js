@@ -219,6 +219,7 @@ const CHAPTER_TWO = [
   { key: 'c-army', title: 'جيشك يوصل 120 جندي', hint: 'الثكنة ← درّب مشاة ورماة وفرسان.', metric: 'army', target: 120, reward: { food: 2000, gold: 1500 } },
   { key: 'c-wins', title: 'اكسب 5 معارك', hint: 'المعارك ← «ابحث عن هدف» ← اهجم. المعسكرات أرخص هدف في الأول.', metric: 'wins', target: 5, reward: { gold: 2500 } },
   { key: 'c-alliance', title: 'انضم لتحالف', hint: 'تبويب التحالف ← اختار تحالف مناسب وانضم.', metric: 'alliance', target: 1, reward: { gold: 1500, food: 1000 } },
+  { key: 'c-boss', title: 'اقتل زعيم الصحراء', hint: 'المعارك ← آخر الأهداف «زعيم الصحراء». محتاج جيش وأبحاث قبل ما تقرب منه.', metric: 'boss', target: 1, reward: { dollars: 10, gold: 5000 } },
 ];
 const CHAPTER_TWO_FINISH = { dollars: 15, gold: 6000, food: 4000, wood: 4000 };
 

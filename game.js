@@ -234,6 +234,8 @@ const TARGETS = [
   { id: 'camp-3', name: 'حصن اللصوص', power: 1100, profile: 'infantry', loot: { gold: 2400, food: 1800, wood: 1500 }, note: 'حصن حجري وحرس على الأسوار.' },
   { id: 'camp-4', name: 'قلعة المرتزقة', power: 2400, profile: 'archer', loot: { gold: 5000, food: 3600, wood: 3000 }, note: 'مرتزقة مدفوع لهم. رماة على الأبراج.' },
   { id: 'camp-5', name: 'جيش الغزاة', power: 5200, profile: 'cavalry', loot: { gold: 11000, food: 8000, wood: 6500 }, note: 'جيش كامل على الحدود، معظمه فرسان.' },
+  // زعيم الفصل: هدف واحد كبير في آخر القايمة، بيقفل الفصل لما يتقتل
+  { id: 'boss-desert', name: 'زعيم الصحراء', power: 9000, profile: 'cavalry', loot: { gold: 22000, food: 15000, wood: 12000 }, note: 'قايد الغزاة نفسه. جيشه مدرّب، ومفيش حد كسره قبل كده.', boss: true },
 ];
 
 const QUEST_DEFS = {
@@ -869,10 +871,14 @@ function chapterMetrics(db, accountId, levels, army) {
   const winsRow = db.prepare("SELECT COUNT(*) AS n FROM reports WHERE account_id = ? AND payload LIKE '%\"win\":true%'")
     .get(accountId);
   const allianceRow = db.prepare('SELECT 1 AS ok FROM alliance_members WHERE account_id = ?').get(accountId);
+  const bossRow = db
+    .prepare("SELECT COUNT(*) AS n FROM reports WHERE account_id = ? AND payload LIKE '%\"targetId\":\"boss-desert\"%' AND payload LIKE '%\"win\":true%'")
+    .get(accountId);
   return {
     castle: levels.castle || 1,
     army: Object.values(army || {}).reduce((sum, n) => sum + n, 0),
     wins: winsRow ? winsRow.n : 0,
+    boss: bossRow ? bossRow.n : 0,
     alliance: allianceRow ? 1 : 0,
   };
 }
