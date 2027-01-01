@@ -1585,7 +1585,7 @@ function difficulty(target) {
   if (ratio < 0.5) return { label: 'سهل', cls: 'win' };
   if (ratio < 0.9) return { label: 'متوازن', cls: '' };
   if (ratio < 1.3) return { label: 'صعب', cls: 'hard' };
-  return { label: 'انتحار', cls: 'hard' };
+  return { label: 'مستحيل', cls: 'hard' };
 }
 
 function tileClass(tile) {
@@ -3731,7 +3731,7 @@ function showAttackPreview(p) {
       </div>
       ${
         chance >= 100
-          ? '<div class="forecast-row"><span class="forecast-label">الخطر</span><span class="forecast-value">مفيش — دفاعهم أقل من جيشك بفارق كبير</span></div>'
+          ? '<div class="forecast-row"><span class="forecast-label">المخاطرة</span><span class="forecast-value">مفيش — دفاعهم أقل من جيشك بفارق كبير</span></div>'
           : `<div class="forecast-row">
         <span class="forecast-label">لو خسرت</span>
         <span class="forecast-value">خسائر ~${arCount(p.losses.lose, ['جندي واحد', 'جنديين', 'جنود', 'جندي'])}</span>
