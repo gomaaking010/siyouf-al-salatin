@@ -716,12 +716,14 @@ const server = http.createServer(async (req, res) => {
       if (explicit.length) {
         const marks = explicit.map(() => '?').join(',');
         rows = db
-          .prepare(`SELECT id, name, created_at FROM accounts WHERE id IN (${marks}) ORDER BY created_at`)
+          .prepare(`SELECT id, name, created_at FROM accounts WHERE id IN (${marks}) AND id NOT LIKE 'npc-%' ORDER BY created_at`)
           .all(...explicit);
       } else {
         const where = patterns.map(() => 'name LIKE ?').join(' OR ');
         rows = db
-          .prepare(`SELECT id, name, created_at FROM accounts WHERE created_at >= ? AND (${where}) ORDER BY created_at`)
+          .prepare(
+            `SELECT id, name, created_at FROM accounts WHERE created_at >= ? AND id NOT LIKE 'npc-%' AND (${where}) ORDER BY created_at`
+          )
           .all(since, ...patterns);
       }
       const ids = rows.map((row) => row.id);

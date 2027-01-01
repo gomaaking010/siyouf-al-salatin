@@ -968,12 +968,26 @@ function seedAlliances(db) {
           .run(entry.tag, entry.name, ownerId, now);
         alliance = { id: Number(info.lastInsertRowid) };
       }
-      const count = db.prepare('SELECT COUNT(*) AS n FROM alliance_members WHERE alliance_id = ?').get(alliance.id).n;
-      if (!count) {
-        for (let i = 0; i < entry.members.length; i += 1) {
-          const id = 'npc-' + entry.tag.toLowerCase() + '-' + (i + 1);
+      // بنصلّح أي نقص: عضو اتمسح حسابه أو خرج من التحالف بيرجع تاني
+      const ownerRow = db.prepare('SELECT owner_id FROM alliances WHERE id = ?').get(alliance.id);
+      const ownerIsNpc = String((ownerRow && ownerRow.owner_id) || '').startsWith('npc-');
+      for (let i = 0; i < entry.members.length; i += 1) {
+        const id = 'npc-' + entry.tag.toLowerCase() + '-' + (i + 1);
+        const accountExists = db.prepare('SELECT 1 AS ok FROM accounts WHERE id = ?').get(id);
+        if (!accountExists) {
+          db.prepare('INSERT INTO accounts (id, token, name, dollars, created_at) VALUES (?, ?, ?, 0, ?)')
+            .run(id, 'npc-token-' + entry.tag.toLowerCase() + '-' + (i + 1), entry.members[i], now);
+          const built = db.prepare("SELECT 1 AS ok FROM buildings WHERE account_id = ? AND key = 'castle'").get(id);
+          if (!built) {
+            for (const [key, level] of [['castle', 2 + i], ['barracks', 2 + i], ['wall', 1 + i]]) {
+              db.prepare('INSERT INTO buildings (account_id, key, level) VALUES (?, ?, ?)').run(id, key, level);
+            }
+          }
+        }
+        const member = db.prepare('SELECT 1 AS ok FROM alliance_members WHERE account_id = ?').get(id);
+        if (!member) {
           db.prepare('INSERT INTO alliance_members (account_id, alliance_id, role, joined_at) VALUES (?, ?, ?, ?)')
-            .run(id, alliance.id, i === 0 ? 'owner' : 'member', now + i);
+            .run(id, alliance.id, i === 0 && ownerIsNpc ? 'owner' : 'member', now + i);
         }
       }
     } catch (err) {
