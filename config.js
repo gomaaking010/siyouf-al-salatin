@@ -352,9 +352,24 @@ const EVENTS = [
   },
 ];
 
+// حدث الحملة: 3 أيام متتالية بتتكرر، هدف يومي + مكافأة ختامية لو شارك يومين
+const CAMPAIGN_EVENT = {
+  key: 'sand-campaign',
+  title: 'حملة الصحراء',
+  desc: 'كل يوم اهجم 3 هجمات واقبض مكافأة اليوم. شارك يومين من التلاتة وخد مكافأة الحملة كاملة.',
+  days: 3,
+  action: 'battle',
+  actionLabel: 'اهجم 3 هجمات في اليوم',
+  dailyTarget: 3,
+  dailyReward: { dollars: 5, gold: 3000 },
+  finishDays: 2,
+  finishReward: { dollars: 20, gold: 12000, food: 8000, wood: 6000 },
+};
+
 module.exports = {
   economy: ECONOMY,
   events: EVENTS,
+  campaignEvent: CAMPAIGN_EVENT,
   starterQuests: STARTER_QUESTS,
   achievements: ACHIEVEMENTS,
   spinPrizes: SPIN_PRIZES,

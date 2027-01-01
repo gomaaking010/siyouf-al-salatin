@@ -631,6 +631,138 @@ function eventGoalState(db, accountId, now = Date.now()) {
   };
 }
 
+// ---------- حدث الحملة: 3 أيام، هدف يومي ومكافأة ختامية ----------
+const CAMPAIGN = CONFIG.campaignEvent || null;
+const CAMPAIGN_DAY_NAMES = ['اليوم الأول', 'اليوم التاني', 'اليوم التالت', 'اليوم الرابع'];
+
+function campaignDayKey(ts) {
+  return new Intl.DateTimeFormat('en-CA', {
+    timeZone: 'Asia/Riyadh', year: 'numeric', month: '2-digit', day: '2-digit',
+  }).format(new Date(ts));
+}
+
+// نافذة الحملة: بتتكرر كل 3 أيام، وبتتقفل وتفتح على نص الليل بتوقيت الرياض
+function campaignWindow(now = Date.now()) {
+  if (!CAMPAIGN) return null;
+  const span = Math.max(1, Number(CAMPAIGN.days) || 3) * 86400000;
+  const offset = 3 * 3600000;
+  const index = Math.floor((now + offset) / span);
+  const startsAt = index * span - offset;
+  return { key: String(index), startsAt, endsAt: startsAt + span };
+}
+
+function campaignReward(db, accountId, reward, reason, now) {
+  const dollars = Math.floor(Number(reward && reward.dollars) || 0);
+  const gold = Math.floor(Number(reward && reward.gold) || 0);
+  const food = Math.floor(Number(reward && reward.food) || 0);
+  const wood = Math.floor(Number(reward && reward.wood) || 0);
+  if (gold || food || wood) {
+    db.prepare('UPDATE cities SET gold = gold + ?, food = food + ?, wood = wood + ? WHERE account_id = ?')
+      .run(gold, food, wood, accountId);
+  }
+  if (dollars > 0) {
+    db.prepare('UPDATE accounts SET dollars = dollars + ? WHERE id = ?').run(dollars, accountId);
+    walletLog(db, accountId, dollars, 'campaign', reason, now);
+  }
+}
+
+function campaignProgress(db, accountId, action, now = Date.now()) {
+  if (!CAMPAIGN || action !== (CAMPAIGN.action || 'battle')) return;
+  const target = Math.max(1, Number(CAMPAIGN.dailyTarget) || 3);
+  const day = todayKey();
+  const row = db
+    .prepare("SELECT progress FROM quests WHERE account_id = ? AND day = ? AND key = 'campaign-day'")
+    .get(accountId, day);
+  if (!row) {
+    db.prepare("INSERT INTO quests (account_id, day, key, progress, claimed) VALUES (?, ?, 'campaign-day', 1, 0)")
+      .run(accountId, day);
+  } else {
+    db.prepare("UPDATE quests SET progress = MIN(?, progress + 1) WHERE account_id = ? AND day = ? AND key = 'campaign-day'")
+      .run(target, accountId, day);
+  }
+}
+
+function campaignState(db, accountId, now = Date.now()) {
+  if (!CAMPAIGN) return null;
+  const win = campaignWindow(now);
+  const target = Math.max(1, Number(CAMPAIGN.dailyTarget) || 3);
+  const finishTarget = Math.max(1, Number(CAMPAIGN.finishDays) || 2);
+  const total = Math.max(1, Number(CAMPAIGN.days) || 3);
+  const today = todayKey();
+  const days = [];
+  for (let i = 0; i < total; i += 1) {
+    const key = campaignDayKey(win.startsAt + i * 86400000);
+    const row = db
+      .prepare("SELECT progress, claimed FROM quests WHERE account_id = ? AND day = ? AND key = 'campaign-day'")
+      .get(accountId, key);
+    const progress = Math.min(target, row ? row.progress : 0);
+    days.push({
+      index: i,
+      label: CAMPAIGN_DAY_NAMES[i] || `اليوم ${i + 1}`,
+      progress,
+      target,
+      done: progress >= target,
+      claimed: !!(row && row.claimed),
+      today: key === today,
+      started: key <= today,
+    });
+  }
+  const doneDays = days.filter((d) => d.claimed).length;
+  // لو دخل الحملة في آخر يوم، مكافأة الختام بتطلب الأيام اللي فاضلة بس (يوم واحد مثلاً)
+  const todayIndex = Math.max(0, days.findIndex((d) => d.today));
+  const remainingDays = Math.max(1, days.filter((d) => d.index >= todayIndex).length);
+  const effectiveFinish = Math.min(finishTarget, remainingDays);
+  const finishRow = db
+    .prepare("SELECT claimed FROM quests WHERE account_id = ? AND day = ? AND key = 'campaign-finish'")
+    .get(accountId, 'camp-' + win.key);
+  const todayRow = days.find((d) => d.today) || null;
+  return {
+    key: CAMPAIGN.key,
+    title: CAMPAIGN.title,
+    desc: CAMPAIGN.desc,
+    actionLabel: CAMPAIGN.actionLabel,
+    endsAt: win.endsAt,
+    days,
+    doneDays,
+    finishTarget: effectiveFinish,
+    daysLeft: remainingDays,
+    dailyReward: CAMPAIGN.dailyReward || {},
+    finish: CAMPAIGN.finishReward || {},
+    canClaimToday: !!(todayRow && todayRow.done && !todayRow.claimed),
+    finishReady: doneDays >= effectiveFinish && !(finishRow && finishRow.claimed),
+    finishClaimed: !!(finishRow && finishRow.claimed),
+  };
+}
+
+function claimCampaignDay(db, accountId, now = Date.now()) {
+  settle(db, accountId, now);
+  if (!CAMPAIGN) throw new GameError('مفيش حملة شغالة دلوقتي.');
+  const state = campaignState(db, accountId, now);
+  const today = state.days.find((d) => d.today);
+  if (!today) throw new GameError('مفيش يوم مفتوح في الحملة.');
+  if (!today.done) throw new GameError('لسه ما خلصتش هدف النهارده.');
+  if (today.claimed) throw new GameError('استلمت مكافأة النهارده خلاص.');
+  db.prepare("UPDATE quests SET claimed = 1 WHERE account_id = ? AND day = ? AND key = 'campaign-day'")
+    .run(accountId, todayKey());
+  campaignReward(db, accountId, CAMPAIGN.dailyReward || {}, 'يوم في ' + CAMPAIGN.title, now);
+  return { ok: true, message: 'استلمت مكافأة اليوم من ' + CAMPAIGN.title + '.' };
+}
+
+function claimCampaignFinish(db, accountId, now = Date.now()) {
+  settle(db, accountId, now);
+  if (!CAMPAIGN) throw new GameError('مفيش حملة شغالة دلوقتي.');
+  const win = campaignWindow(now);
+  const state = campaignState(db, accountId, now);
+  if (state.finishClaimed) throw new GameError('خدت مكافأة الحملة قبل كده.');
+  if (state.doneDays < state.finishTarget) {
+    throw new GameError('محتاج تشارك ' + state.finishTarget + ' أيام على الأقل.');
+  }
+  db.prepare("INSERT INTO quests (account_id, day, key, progress, claimed) VALUES (?, ?, 'campaign-finish', 1, 1)")
+    .run(accountId, 'camp-' + win.key);
+  campaignReward(db, accountId, CAMPAIGN.finishReward || {}, 'مكافأة ' + CAMPAIGN.title, now);
+  return { ok: true, message: 'خلصت ' + CAMPAIGN.title + '. خدت مكافأة الحملة كاملة.' };
+}
+
 function claimEventGoal(db, accountId, now = Date.now()) {
   settle(db, accountId, now);
   const event = eventForDay(now);
@@ -1615,6 +1747,7 @@ function getState(db, accountId) {
     counters: COUNTERS,
     config: getConfig(db),
     event: eventState(db, accountId, now),
+    campaign: campaignState(db, accountId, now),
     daily: {
       amount: getNumberSetting(db, 'daily_credit_dollars'),
       grantedNow: dailyGranted,
@@ -1942,6 +2075,7 @@ function attack(db, accountId, targetId) {
     questProgress(db, accountId, 'battle', 1);
     starterProgress(db, accountId, 's-battle', 1);
     eventProgress(db, accountId, 'battle', now);
+    campaignProgress(db, accountId, 'battle', now);
     addVipPoints(db, accountId, CONFIG.economy.vip.pointsPerBattleWin);
   }
   const eventReward = win ? grantEventReward(db, accountId, 'battle', now) : 0;
@@ -2389,6 +2523,9 @@ module.exports = {
   TROOPS,
   TARGETS,
   huntTargets,
+  campaignState,
+  claimCampaignDay,
+  claimCampaignFinish,
   COUNTERS,
   QUEST_DEFS,
   RESOURCES,

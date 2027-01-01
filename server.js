@@ -342,6 +342,18 @@ const server = http.createServer(async (req, res) => {
       return sendJson(res, 200, { ...result, state: stateFor(account.id) });
     }
 
+    if (pathname === '/api/campaign/day' && req.method === 'POST') {
+      const account = requireAccount(req, url);
+      const result = game.claimCampaignDay(db, account.id);
+      return sendJson(res, 200, { ...result, state: stateFor(account.id) });
+    }
+
+    if (pathname === '/api/campaign/finish' && req.method === 'POST') {
+      const account = requireAccount(req, url);
+      const result = game.claimCampaignFinish(db, account.id);
+      return sendJson(res, 200, { ...result, state: stateFor(account.id) });
+    }
+
     if (pathname === '/api/starter/finish' && req.method === 'POST') {
       const account = requireAccount(req, url);
       const result = game.claimStarterFinish(db, account.id);
