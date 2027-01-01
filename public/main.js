@@ -570,6 +570,7 @@ async function loadState(quiet) {
     const prevState = state;
     state = data.state;
     noteJobsFinished(state);
+    checkCoach(state);
     notifyNewDefenses(prevState, state);
     $('#onboarding').classList.add('hidden');
     hideBootError();
@@ -807,6 +808,7 @@ function applyState(next) {
   clockOffset = next.now - Date.now();
   state = next;
   noteJobsFinished(state);
+  checkCoach(state);
   render();
 }
 
@@ -858,6 +860,7 @@ function render() {
     if (tab.dataset.screen === 'reports') tab.classList.toggle('has-new', unreadReports());
   });
   maybeTour();
+  if (coach.active) positionCoach();
 }
 
 const resPrev = {};
@@ -1808,159 +1811,270 @@ function bannerFor(seed) {
 
 /* ---------- دليل سريع لأول مرة ---------- */
 let tourChecked = false;
-function maybeSpotlight() {
+function maybeSpotlight(tries) {
+  const attempt = tries || 0;
   if (!state || !state.starter || !state.starter.claimed) return;
-  if (localStorage.getItem(SPOT_KEY)) return;
+  if (localStorage.getItem(COACH_KEY)) return;
   if (document.querySelector('.tour-card') || document.querySelector('.spot-tip')) return;
   if (!localStorage.getItem(TOUR_KEY)) return; // الجولة بتتفتح بعد كارت الدليل
-  // ما نفتحهاش لو اللاعب ساب المدينة أو فتح نافذة — مش هنقاطعه في نص شغل
+  // ما نفتحهاش لو اللاعب ساب المدينة أو فتح نافذة — بنستنى لحد ما يفضى
   setTimeout(() => {
-    if (screen !== 'city') return;
+    if (!state || localStorage.getItem(COACH_KEY)) return;
     const modal = document.querySelector('#modal');
-    if (modal && !modal.classList.contains('hidden')) return;
-    startSpotlight(false);
-  }, 700);
+    if (modal && !modal.classList.contains('hidden')) {
+      if (attempt < 40) return maybeSpotlight(attempt + 1); // نجرّب تاني كل تلات ثواني لمدة دقيقتين
+      return;
+    }
+    if (screen !== 'city') {
+      if (attempt < 40) return maybeSpotlight(attempt + 1);
+      return;
+    }
+    startCoach(false);
+  }, attempt ? 3000 : 700);
 }
 
 function maybeTour() {
   if (tourChecked) return;
   if (!state || !state.starter || !state.starter.claimed) return;
   tourChecked = true;
-  if (localStorage.getItem(TOUR_KEY)) return;
-  if (document.querySelector('.tour-card')) return;
-  setTimeout(() => {
-    if (!document.querySelector('.tour-card')) {
-      showTour(false);
-    }
-  }, 900);
+  if (!localStorage.getItem(TOUR_KEY) && !document.querySelector('.tour-card')) {
+    setTimeout(() => {
+      if (!document.querySelector('.tour-card')) showTour(false);
+    }, 900);
+  }
+  // الجولة الموجَّهة بتكمل حتى لو كارت الدليل اتشاف قبل كده (رجع للعبة بعد ما قفل التاب)
   setTimeout(() => maybeSpotlight(), 2600);
 }
 
 
-/* ---------- جولة الإضاءة: بتوريك الأزرار الحقيقية واحدة واحدة ---------- */
-const SPOT_KEY = 'swords_spot_v1';
-const SPOT_STEPS = [
+/* ---------- جلسة البداية الموجَّهة: هدف واحد مضاء بالمرة، أول خمس دقايق ---------- */
+const COACH_KEY = 'swords_coach_v2';
+const COACH_START_KEY = 'swords_coach_start';
+const COACH_STEP_KEY = 'swords_coach_step';
+const COACH_SECONDS = 5 * 60;
+
+const COACH_STEPS = [
   {
     screen: 'city',
     sel: '.city-scene',
-    title: 'دي مملكتك',
-    text: 'دوس على أي مبنى في الصورة ورقّيه. القلعة هي السقف: كل مستوى بيقفل مباني أعلى.',
+    title: 'ابنِ أول مبنى',
+    text: 'المباني المضاءة جوه المدينة دوس عليها وارفع مستواها. البناء بياخد ثواني وبيفتح لك حاجات أكتر.',
+    goLabel: 'روح للمدينة',
+  },
+  {
+    screen: 'army',
+    sel: '.troop-card',
+    title: 'درّب أول جنود',
+    text: 'دوس «درّب» على المشاة. من غير جيش مفيش غنيمة ولا دفاع.',
+    goLabel: 'روح للثكنة',
+  },
+  {
+    screen: 'map',
+    sel: '.near-targets, .world-map',
+    title: 'اختار هدف قريب',
+    text: 'دوس على حقل فاضي عشان تحتله، أو على معسكر عشان تهجم وتاخد غنيمة.',
+    goLabel: 'روح للخريطة',
   },
   {
     screen: 'city',
     sel: '.starter-card',
-    title: 'خط البداية',
-    text: 'خمس مهام بسيطة بتعلّمك اللعبة، وكل واحدة بمكافأة. خلّصها كلها وخد صندوق البداية.',
-  },
-  {
-    screen: 'city',
-    sel: '.spin-card',
-    title: 'عجلة الحظ',
-    text: 'لفّة كل يوم بموارد أو دولارات. ارجع كل يوم عشان تلف تاني.',
-  },
-  {
-    screen: 'army',
-    sel: '.tab[data-screen="army"]',
-    title: 'الثكنة',
-    text: 'من هنا درّب مشاة ورماة وفرسان. الجيش الكبير بياخد غنيمة أكبر.',
-  },
-  {
-    screen: 'map',
-    sel: '.world-map',
-    title: 'الخريطة',
-    text: 'دوس على حقل عشان تحتله، أو على مدينة لاعب عشان تتجسس أو تهجم. المعسكرات أرخص هدف في الأول.',
-  },
-  {
-    screen: 'more',
-    sel: '.tab[data-screen="more"]',
-    title: 'المزيد',
-    text: 'هنا البحث والأوسمة والدفاعات والترتيب. البحث بيديك مكافآت دائمة.',
+    title: 'استلم مكافأتك',
+    text: 'خط البداية فيه مهام صغيرة ومكافآت جاهزة. دوس «استلم» على أي خطوة خلصتها.',
+    goLabel: 'روح للمدينة',
   },
 ];
 
-let spotIndex = 0;
-let spotActive = false;
+const COACH_CHECKS = ['build', 'troops', 'moves', 'claims'];
+let coach = { active: false, index: 0, base: null, startedAt: 0, drawn: -1, retry: null, autoFor: -1, scrollFor: -1 };
 
-function startSpotlight(force) {
-  if (!force && localStorage.getItem(SPOT_KEY)) return;
-  spotIndex = 0;
-  spotActive = true;
-  renderSpotStep();
+function coachSig(s) {
+  const levels = (s.buildings || []).reduce((a, b) => a + (b.level || 0), 0);
+  const jobs = s.jobs || [];
+  const troopJobs = jobs.filter((j) => j.kind === 'troops').length;
+  const w = s.world || {};
+  return {
+    build: levels + jobs.length,
+    troops: ((s.army && s.army.total) || 0) + troopJobs,
+    moves: (w.marches || []).length + (w.fieldsUsed || 0) + (s.battlesWon || 0),
+    claims: (s.starter && s.starter.doneCount) || 0,
+  };
 }
 
-function spotCleanup() {
+function coachLeft() {
+  return COACH_SECONDS - Math.round((Date.now() - coach.startedAt) / 1000);
+}
+
+function coachCleanup() {
   document.querySelectorAll('.spot-hole, .spot-tip').forEach((el) => el.remove());
+  coach.drawn = -1;
 }
 
-function endSpotlight() {
-  spotActive = false;
-  spotCleanup();
-  localStorage.setItem(SPOT_KEY, 'done');
+function coachLater(ms) {
+  coachCleanup();
+  if (coach.retry) clearTimeout(coach.retry);
+  coach.retry = setTimeout(() => {
+    coach.retry = null;
+    positionCoach();
+  }, ms || 600);
 }
 
-function renderSpotStep() {
-  spotCleanup();
+function startCoach(force) {
+  if (!force && localStorage.getItem(COACH_KEY)) return;
+  if (!state) return;
+  const saved = Number(localStorage.getItem(COACH_START_KEY) || 0);
+  const fresh = saved && Date.now() - saved < COACH_SECONDS * 1000;
+  coach.active = true;
+  coach.index = Math.min(Number(localStorage.getItem(COACH_STEP_KEY) || 0) || 0, COACH_STEPS.length - 1);
+  coach.startedAt = fresh ? saved : Date.now();
+  coach.base = coachSig(state);
+  localStorage.setItem(COACH_START_KEY, String(coach.startedAt));
+  renderCoachStep();
+}
+
+function endCoach(reason) {
+  coach.active = false;
+  coachCleanup();
+  if (coach.retry) {
+    clearTimeout(coach.retry);
+    coach.retry = null;
+  }
+  localStorage.setItem(COACH_KEY, 'done');
+  localStorage.removeItem(COACH_STEP_KEY);
+  if (reason === 'done') toast('خلصت جولة البداية. العب براحتك، وأي حاجة تحتاجها في «المزيد».');
+}
+
+function advanceCoach() {
+  coach.index += 1;
+  coach.scrollFor = -1;
+  if (coach.index >= COACH_STEPS.length) return endCoach('done');
+  localStorage.setItem(COACH_STEP_KEY, String(coach.index));
+  coach.base = coachSig(state);
+  sfx('coin');
+  renderCoachStep();
+}
+
+function checkCoach(next) {
+  if (!coach.active || !next) return;
+  if (coachLeft() <= 0) return endCoach('time');
+  const key = COACH_CHECKS[coach.index];
+  const now = coachSig(next);
+  if (coach.base && now[key] > coach.base[key]) advanceCoach();
+}
+
+function renderCoachStep() {
+  coachCleanup();
+  if (!coach.active) return;
   const modal = document.querySelector('#modal');
-  if (modal && !modal.classList.contains('hidden')) return endSpotlight();
-  const step = SPOT_STEPS[spotIndex];
-  if (!step) return endSpotlight();
-  if (step.screen && screen !== step.screen) {
+  if (modal && !modal.classList.contains('hidden')) return coachLater(700); // ما نقاطعش نافذة مفتوحة
+  setTimeout(() => {
+    if (coach.active) positionCoach();
+  }, 220);
+}
+
+function positionCoach() {
+  if (!coach.active || !state) return;
+  const modal = document.querySelector('#modal');
+  if (modal && !modal.classList.contains('hidden')) return coachLater(700);
+  const step = COACH_STEPS[coach.index];
+  if (!step) return endCoach('done');
+  if (step.screen && screen !== step.screen && coach.autoFor !== coach.index) {
+    // أول مرة للخطوة: نوديه بنفسنا. لو هو اللي لفّ بعد كده، منسحبهوش — بنسيب له زرار
+    coach.autoFor = coach.index;
     screen = step.screen;
     render();
+    return;
   }
-  setTimeout(() => {
-    if (!spotActive) return;
+  const sameScreen = !step.screen || screen === step.screen;
+  let rect = null;
+  if (sameScreen) {
     const target = document.querySelector(step.sel);
-    if (!target) {
-      spotIndex += 1;
-      return renderSpotStep();
+    if (target) {
+      const r = target.getBoundingClientRect();
+      // الهدف برة الشاشة؟ ننزّل عليه مرة واحدة، وبعدها نرسم
+      if ((r.bottom < 90 || r.top > window.innerHeight - 90) && coach.scrollFor !== coach.index) {
+        coach.scrollFor = coach.index;
+        coachCleanup();
+        target.scrollIntoView({ block: 'center' });
+        if (coach.retry) clearTimeout(coach.retry);
+        coach.retry = setTimeout(() => {
+          coach.retry = null;
+          positionCoach();
+        }, 240);
+        return;
+      }
+      if (r.width > 2 && r.height > 2 && r.bottom > 0 && r.top < window.innerHeight) rect = r;
     }
-    target.scrollIntoView({ block: 'center' });
-    setTimeout(() => {
-      if (!spotActive) return;
-      const rect = target.getBoundingClientRect();
-      const pad = 6;
-      const hole = document.createElement('div');
+  }
+  if (coach.drawn !== coach.index) {
+    coachCleanup();
+    coach.drawn = coach.index;
+  }
+  const pad = 6;
+  let hole = document.querySelector('.spot-hole');
+  if (rect) {
+    if (!hole) {
+      hole = document.createElement('div');
       hole.className = 'spot-hole';
-      hole.style.top = `${Math.max(2, rect.top - pad)}px`;
-      hole.style.left = `${Math.max(2, rect.left - pad)}px`;
-      hole.style.width = `${Math.min(window.innerWidth - 4, rect.width + pad * 2)}px`;
-      hole.style.height = `${Math.max(28, rect.height + pad * 2)}px`;
       document.body.appendChild(hole);
+    }
+    const top = Math.max(2, rect.top - pad);
+    hole.style.top = `${top}px`;
+    hole.style.left = `${Math.max(2, rect.left - pad)}px`;
+    hole.style.width = `${Math.min(window.innerWidth - 4, rect.width + pad * 2)}px`;
+    hole.style.height = `${Math.max(28, Math.min(rect.height, window.innerHeight - top - 130) + pad * 2)}px`;
+  } else if (hole) {
+    hole.remove();
+  }
 
-      const tip = document.createElement('div');
-      tip.className = 'spot-tip';
-      const below = rect.top < window.innerHeight * 0.45;
-      const last = spotIndex === SPOT_STEPS.length - 1;
-      tip.innerHTML = `
-        <div class="spot-count">${spotIndex + 1} / ${SPOT_STEPS.length}</div>
+  let tip = document.querySelector('.spot-tip');
+  if (!tip) {
+    tip = document.createElement('div');
+    tip.className = 'spot-tip';
+    document.body.appendChild(tip);
+  }
+  tip.innerHTML = `
+        <div class="spot-count">${coach.index + 1} / ${COACH_STEPS.length}</div>
         <h3 class="spot-title">${step.title}</h3>
         <p class="spot-text">${step.text}</p>
         <div class="spot-actions">
-          <button class="btn primary small" data-spot="next">${last ? 'يلا نلعب' : 'التالي'}</button>
+          <button class="btn primary small" data-spot="${sameScreen ? 'next' : 'go'}">${sameScreen ? 'التالي' : step.goLabel}</button>
           <button class="btn ghost small" data-spot="skip">تخطّي</button>
         </div>`;
-      const tipTop = below
-        ? Math.min(window.innerHeight - 190, rect.bottom + pad + 10)
-        : Math.max(12, rect.top - pad - 168);
-      tip.style.top = `${tipTop}px`;
-      document.body.appendChild(tip);
-    }, 260);
-  }, 220);
+  const tipH = tip.offsetHeight || 170;
+  let tipTop;
+  if (rect) {
+    const below = rect.top < window.innerHeight * 0.45;
+    tipTop = below
+      ? Math.min(window.innerHeight - tipH - 12, rect.bottom + pad + 10)
+      : Math.max(12, rect.top - pad - tipH - 10);
+  } else {
+    tipTop = Math.round((window.innerHeight - tipH) / 2);
+  }
+  tip.style.top = `${tipTop}px`;
 }
 
 document.addEventListener('click', (event) => {
   const btn = event.target.closest('[data-spot]');
-  if (!btn) {
-    // أي ضغطة برة الجولة نفسها بتقفلها، عشان ما تفضلش فوق الشاشات والنوافذ
-    if (spotActive) endSpotlight();
+  if (!btn) return; // ضغطة برة الجولة ما تقفلهاش — الجولة بتخلص بالتخطّي أو بآخر خطوة
+  const act = btn.dataset.spot;
+  if (act === 'skip') return endCoach('skip');
+  if (act === 'go') {
+    const step = COACH_STEPS[coach.index];
+    if (step && step.screen) {
+      screen = step.screen;
+      render();
+    }
+    setTimeout(() => {
+      if (coach.active) positionCoach();
+    }, 220);
     return;
   }
-  if (btn.dataset.spot === 'skip') return endSpotlight();
-  spotIndex += 1;
-  if (spotIndex >= SPOT_STEPS.length) return endSpotlight();
-  renderSpotStep();
+  advanceCoach();
 });
+
+document.addEventListener('scroll', () => {
+  if (coach.active) positionCoach();
+}, true);
 
 const ROTATE_KEY = 'swords_rotate_ok';
 function wireRotateHint() {
@@ -2000,7 +2114,7 @@ function showTour(force) {
     spotBtn.onclick = () => {
       closeModal();
       localStorage.setItem(TOUR_KEY, 'done');
-      startSpotlight(true);
+      startCoach(true);
     };
   }
   const ok = $('#tour-ok');
@@ -2009,7 +2123,7 @@ function showTour(force) {
       localStorage.setItem(TOUR_KEY, 'done');
       closeModal();
       sfx('coin');
-      setTimeout(() => startSpotlight(false), 400);
+      setTimeout(() => startCoach(false), 400);
     };
   }
   if (!force) localStorage.setItem(TOUR_KEY, 'done');
