@@ -1147,7 +1147,7 @@ const questsHtml = `
     const dayChips = (c.days || [])
       .map((d) => {
         const cls = d.claimed ? 'done' : d.today ? 'now' : d.done ? 'ready' : '';
-        const mark = d.claimed ? '✓' : d.today ? 'النهارده' : d.done ? 'جاهز' : d.started ? 'فات' : 'بكرة';
+        const mark = d.claimed ? '✓' : d.today ? 'النهارده' : d.done ? 'جاهز' : d.started ? 'فات' : 'مستني';
         return `<span class="camp-day ${cls}"><i>${d.label}</i><b>${mark}</b></span>`;
       })
       .join('');
