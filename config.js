@@ -75,6 +75,8 @@ const ECONOMY = {
     helpPercent: 0.06,
     minHelpSeconds: 5,
     chatLimit: 50,
+    // ميزة صغيرة لكل عضو: دفاع أقوى 5%
+    defenseBonus: 0.05,
   },
 
   // ترقية الأبطال
@@ -366,8 +368,16 @@ const CAMPAIGN_EVENT = {
   finishReward: { dollars: 20, gold: 12000, food: 8000, wood: 6000 },
 };
 
+// تحالفات جاهزة عشان اللاعب الجديد يلاقي حاجة ينضم لها من أول يوم
+const SEED_ALLIANCES = [
+  { tag: 'FAJR', name: 'أنصار الفجر', members: ['أنصار الفجر', 'حارس الفجر', 'رامي الفجر', 'فارس الفجر'] },
+  { tag: 'SHRQ', name: 'فرسان الشرق', members: ['فرسان الشرق', 'سيف الشرق', 'دليل الشرق'] },
+  { tag: 'SHRH', name: 'سلطان الصحراء', members: ['سلطان الصحراء', 'عقيد الصحراء', 'راصد الصحراء'] },
+];
+
 module.exports = {
   economy: ECONOMY,
+  seedAlliances: SEED_ALLIANCES,
   events: EVENTS,
   campaignEvent: CAMPAIGN_EVENT,
   starterQuests: STARTER_QUESTS,

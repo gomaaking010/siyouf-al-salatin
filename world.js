@@ -161,7 +161,9 @@ function defenderPower(db, accountId, now = Date.now()) {
   const castleBonus = 1 + CONFIG.economy.pvp.defenseBonusPerCastleLevel * ((levels.castle || 1) - 1);
   const event = game.eventForDay(now);
   const eventBonus = event && event.defenseMultiplier ? event.defenseMultiplier : 1;
-  const wallBonus = 1 + CONFIG.economy.defense.wallBonusPerLevel * ((levels.wall || 1) - 1) + researchBonus.defense;
+  const allianceRow = myAlliance(db, accountId);
+  const allianceBonus = 1 + (allianceRow ? CONFIG.economy.alliance.defenseBonus || 0 : 0);
+  const wallBonus = (1 + CONFIG.economy.defense.wallBonusPerLevel * ((levels.wall || 1) - 1) + researchBonus.defense) * allianceBonus;
   const city = game.getCity(db, accountId);
   const flatDefense =
     CONFIG.economy.defense.towerPowerPerLevel * ((levels.tower || 1) - 1) +
@@ -654,8 +656,13 @@ function joinAlliance(db, accountId, tag) {
   if (myAlliance(db, accountId)) throw new GameError('انت في تحالف خلاص.');
   const count = db.prepare('SELECT COUNT(*) AS n FROM alliance_members WHERE alliance_id = ?').get(alliance.id).n;
   if (count >= CONFIG.economy.alliance.maxMembers) throw new GameError('التحالف مليان — جرّب تحالف تاني من القائمة.');
+  const seededOwner = String(alliance.owner_id || '').startsWith('npc-');
   db.prepare('INSERT INTO alliance_members (account_id, alliance_id, role, joined_at) VALUES (?, ?, ?, ?)')
-    .run(accountId, alliance.id, 'member', Date.now());
+    .run(accountId, alliance.id, seededOwner ? 'owner' : 'member', Date.now());
+  if (seededOwner) {
+    db.prepare('UPDATE alliances SET owner_id = ? WHERE id = ?').run(accountId, alliance.id);
+    return { ok: true, message: `دخلت تحالف ${alliance.name} وانت قايده دلوقتي.` };
+  }
   return { ok: true, message: `دخلت تحالف ${alliance.name}.` };
 }
 
@@ -926,6 +933,55 @@ function worldState(db, accountId) {
 }
 
 
+// تحالفات جاهزة: بنزرعها مرة واحدة، ولو اللاعب الحقيقي انضم بيبقى هو القايد
+function seedAlliances(db) {
+  const list = CONFIG.seedAlliances || [];
+  if (!list.length) return;
+  const now = Date.now();
+  for (const entry of list) {
+    try {
+      let alliance = db.prepare('SELECT * FROM alliances WHERE tag = ?').get(entry.tag);
+      const ownerId = 'npc-' + entry.tag.toLowerCase() + '-1';
+      if (!alliance) {
+        for (let i = 0; i < entry.members.length; i += 1) {
+          const id = 'npc-' + entry.tag.toLowerCase() + '-' + (i + 1);
+          const exists = db.prepare('SELECT 1 AS ok FROM accounts WHERE id = ?').get(id);
+          if (!exists) {
+            db.prepare('INSERT INTO accounts (id, token, name, dollars, created_at) VALUES (?, ?, ?, 0, ?)')
+              .run(id, 'npc-token-' + entry.tag.toLowerCase() + '-' + (i + 1), entry.members[i], now);
+            // مستويات مختلفة لكل عضو عشان القوة في القايمة تبان حقيقية مش رقم واحد متكرر
+            const built = db.prepare("SELECT 1 AS ok FROM buildings WHERE account_id = ? AND key = 'castle'").get(id);
+            if (!built) {
+              const rows = [
+                ['castle', 2 + i],
+                ['barracks', 2 + i],
+                ['wall', 1 + i],
+              ];
+              for (const [key, level] of rows) {
+                db.prepare('INSERT INTO buildings (account_id, key, level) VALUES (?, ?, ?)').run(id, key, level);
+              }
+            }
+          }
+        }
+        const info = db
+          .prepare('INSERT INTO alliances (tag, name, owner_id, created_at) VALUES (?, ?, ?, ?)')
+          .run(entry.tag, entry.name, ownerId, now);
+        alliance = { id: Number(info.lastInsertRowid) };
+      }
+      const count = db.prepare('SELECT COUNT(*) AS n FROM alliance_members WHERE alliance_id = ?').get(alliance.id).n;
+      if (!count) {
+        for (let i = 0; i < entry.members.length; i += 1) {
+          const id = 'npc-' + entry.tag.toLowerCase() + '-' + (i + 1);
+          db.prepare('INSERT INTO alliance_members (account_id, alliance_id, role, joined_at) VALUES (?, ?, ?, ?)')
+            .run(id, alliance.id, i === 0 ? 'owner' : 'member', now + i);
+        }
+      }
+    } catch (err) {
+      console.error('[world] seedAlliances ' + entry.tag + ' failed:', err.message);
+    }
+  }
+}
+
 // تحالفات مقترحة للاعب اللي لسه مش في تحالف
 // (بنبني الشرط لوحده بدل (? IS NULL OR ...) لأن Postgres مش بيعرف نوع باراميتر في IS NULL)
 function browseAlliances(db, excludeTag) {
@@ -975,6 +1031,7 @@ module.exports = {
   declareWar,
   warState,
   leaderboard,
+  seedAlliances,
   supportArmy,
   sendSupport,
   recallSupport,

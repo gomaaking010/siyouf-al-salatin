@@ -31,6 +31,12 @@ const crypto = require('crypto');
 
 const db = dbModule.open();
 game.setFieldRateProvider(world.fieldRates);
+// تحالفات جاهزة عشان اللاعب الجديد يلاقي حاجة ينضم لها
+try {
+  world.seedAlliances(db);
+} catch (err) {
+  console.error('[server] seed alliances failed:', err.message);
+}
 
 // ---------- جلسات لوحة الإدارة ----------
 // الباسورد بيتخزن مشفّر (scrypt) في جدول settings، والجلسة توكن عشوائي بمدة 30 يوم.
@@ -629,7 +635,9 @@ const server = http.createServer(async (req, res) => {
       if (!isAdmin(req)) {
         return sendJson(res, 403, { ok: false, error: 'مش مصرّح' });
       }
-      const rows = db.prepare('SELECT id, name, dollars, created_at FROM accounts ORDER BY created_at DESC').all();
+      const rows = db
+        .prepare("SELECT id, name, dollars, created_at FROM accounts WHERE id NOT LIKE 'npc-%' ORDER BY created_at DESC")
+        .all();
       return sendJson(res, 200, { ok: true, accounts: rows });
     }
 
