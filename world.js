@@ -942,6 +942,10 @@ function seedAlliances(db) {
     try {
       let alliance = db.prepare('SELECT * FROM alliances WHERE tag = ?').get(entry.tag);
       const ownerId = 'npc-' + entry.tag.toLowerCase() + '-1';
+      if (alliance && alliance.name !== entry.name && String(alliance.owner_id || '').startsWith('npc-')) {
+        db.prepare('UPDATE alliances SET name = ? WHERE id = ?').run(entry.name, alliance.id);
+        alliance.name = entry.name;
+      }
       if (!alliance) {
         for (let i = 0; i < entry.members.length; i += 1) {
           const id = 'npc-' + entry.tag.toLowerCase() + '-' + (i + 1);
@@ -983,6 +987,11 @@ function seedAlliances(db) {
               db.prepare('INSERT INTO buildings (account_id, key, level) VALUES (?, ?, ?)').run(id, key, level);
             }
           }
+        }
+        // الاسم بيتزامن مع الإعدادات (لو اتغيّر بعد ما الحساب اتعمل)
+        const named = db.prepare('SELECT name FROM accounts WHERE id = ?').get(id);
+        if (named && named.name !== entry.members[i]) {
+          db.prepare('UPDATE accounts SET name = ? WHERE id = ?').run(entry.members[i], id);
         }
         const member = db.prepare('SELECT 1 AS ok FROM alliance_members WHERE account_id = ?').get(id);
         if (!member) {
