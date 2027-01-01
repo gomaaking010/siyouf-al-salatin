@@ -2104,6 +2104,8 @@ function positionCoach() {
 }
 
 document.addEventListener('click', (event) => {
+  // أي ضغطة بتفتح نافذة أو شيت: نخبّي إضاءة الجولة لحد ما النافذة تقفل
+  if (coach.active && !event.target.closest('.spot-tip')) coachLater(500);
   const btn = event.target.closest('[data-spot]');
   if (!btn) return; // ضغطة برة الجولة ما تقفلهاش — الجولة بتخلص بالتخطّي أو بآخر خطوة
   const act = btn.dataset.spot;
@@ -2828,8 +2830,8 @@ function shieldLine() {
 }
 
 function renderBattle() {
-  // الزعيم بيتعرض الأول وبشكل مميز عن باقي الأهداف
-  const orderedTargets = state.targets.slice().sort((a, b) => (b.boss ? 1 : 0) - (a.boss ? 1 : 0));
+  // الزعيم شكل مميز، بس في آخر القايمة: أول حاجة يشوفها اللاعب تبقى هدف يقدر عليه
+  const orderedTargets = state.targets.slice().sort((a, b) => (a.boss ? 1 : 0) - (b.boss ? 1 : 0));
   const cards = orderedTargets
     .map((t) => {
       const d = difficulty(t);
