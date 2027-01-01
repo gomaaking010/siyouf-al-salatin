@@ -642,13 +642,25 @@ function campaignDayKey(ts) {
 }
 
 // نافذة الحملة: بتتكرر كل 3 أيام، وبتتقفل وتفتح على نص الليل بتوقيت الرياض
-function campaignWindow(now = Date.now()) {
+// كل لاعب بيبدأ حملته من أول يوم بيفتح فيه اللعبة — مش من تقويم عام
+function campaignStartFor(db, accountId, now = Date.now()) {
+  const row = db
+    .prepare("SELECT progress FROM quests WHERE account_id = ? AND day = 'campaign' AND key = '__start__'")
+    .get(accountId);
+  if (row && Number(row.progress) > 0) return Number(row.progress);
+  const start = riyadhDayEnd(now) - 86400000;
+  db.prepare("INSERT INTO quests (account_id, day, key, progress, claimed) VALUES (?, 'campaign', '__start__', ?, 0)")
+    .run(accountId, start);
+  return start;
+}
+
+function campaignWindow(db, accountId, now = Date.now()) {
   if (!CAMPAIGN) return null;
   const span = Math.max(1, Number(CAMPAIGN.days) || 3) * 86400000;
-  const offset = 3 * 3600000;
-  const index = Math.floor((now + offset) / span);
-  const startsAt = index * span - offset;
-  return { key: String(index), startsAt, endsAt: startsAt + span };
+  const start = campaignStartFor(db, accountId, now);
+  const index = Math.max(0, Math.floor((now - start) / span));
+  const startsAt = start + index * span;
+  return { key: start + ':' + index, startsAt, endsAt: startsAt + span };
 }
 
 function campaignReward(db, accountId, reward, reason, now) {
@@ -684,7 +696,7 @@ function campaignProgress(db, accountId, action, now = Date.now()) {
 
 function campaignState(db, accountId, now = Date.now()) {
   if (!CAMPAIGN) return null;
-  const win = campaignWindow(now);
+  const win = campaignWindow(db, accountId, now);
   const target = Math.max(1, Number(CAMPAIGN.dailyTarget) || 3);
   const finishTarget = Math.max(1, Number(CAMPAIGN.finishDays) || 2);
   const total = Math.max(1, Number(CAMPAIGN.days) || 3);
@@ -751,7 +763,7 @@ function claimCampaignDay(db, accountId, now = Date.now()) {
 function claimCampaignFinish(db, accountId, now = Date.now()) {
   settle(db, accountId, now);
   if (!CAMPAIGN) throw new GameError('مفيش حملة شغالة دلوقتي.');
-  const win = campaignWindow(now);
+  const win = campaignWindow(db, accountId, now);
   const state = campaignState(db, accountId, now);
   if (state.finishClaimed) throw new GameError('خدت مكافأة الحملة قبل كده.');
   if (state.doneDays < state.finishTarget) {
