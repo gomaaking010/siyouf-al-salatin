@@ -1428,6 +1428,7 @@ function getState(db, accountId) {
     profileName: TROOPS[t.profile].name,
     yourPower: effectivePower(army, levels, heroLevel, t.profile, heroRows, attackBonus),
     advantage: TROOPS[Object.keys(COUNTERS).find((k) => COUNTERS[k] === t.profile)].name,
+    boss: !!t.boss,
     beaten: reports.some((r) => r.targetId === t.id && r.win),
   }));
 
