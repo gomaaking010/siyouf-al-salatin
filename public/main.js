@@ -436,7 +436,28 @@ function keepLinkMasked() {
 }
 
 function inviteLink() {
-  return location.origin + '/';
+  const id = state && state.account ? state.account.id : '';
+  return location.origin + '/' + (id ? '?ref=' + encodeURIComponent(id) : '');
+}
+
+// رسالة الدعوة اللي بتتبعت على واتساب/تيليجرام
+function inviteMessage() {
+  const myName = (state && state.city && state.city.name) || 'سلطان';
+  return `${myName} بيدعوك لسيوف السلاطين — ${inviteLink()}`;
+}
+
+function shareInvite(app) {
+  const url = inviteLink();
+  const text = inviteMessage();
+  if (app === 'whatsapp') {
+    window.open('https://wa.me/?text=' + encodeURIComponent(text), '_blank');
+    return;
+  }
+  if (app === 'telegram') {
+    window.open('https://t.me/share/url?url=' + encodeURIComponent(url) + '&text=' + encodeURIComponent(text), '_blank');
+    return;
+  }
+  copyInviteLink();
 }
 
 async function copyInviteLink() {
@@ -827,7 +848,7 @@ function showOnboarding() {
 async function startGame() {
   const name = $('#name-input').value.trim() || 'إمارة النهار';
   try {
-    const data = await api('/api/register', 'POST', { name });
+    const data = await api('/api/register', 'POST', { name, ref: inviteCode || undefined });
     setToken(data.token);
     history.replaceState(null, '', location.pathname);
     await loadState();
@@ -2662,7 +2683,11 @@ function renderMore() {
         <div class="keep-invite">
           <div class="keep-head">ادعُ صاحبك</div>
           <p class="about-text">رابط الدعوة بيفتح اللعبة من غير حسابك — صاحبك يبدأ مملكته ويبقى جارك على الخريطة.</p>
-          <button class="btn ghost wide" id="invite-btn" style="margin-top:8px">انسخ رابط الدعوة</button>
+          <div class="share-row" style="margin-top:8px">
+            <button class="btn primary small" data-share="whatsapp">واتساب</button>
+            <button class="btn ghost small" data-share="telegram">تيليجرام</button>
+            <button class="btn ghost small" data-share="copy">انسخ الرابط</button>
+          </div>
         </div>
       </div>
     </div>`
@@ -4193,6 +4218,11 @@ document.addEventListener('click', (event) => {
     copyInviteLink();
     return;
   }
+  const shareBtn = event.target.closest('[data-share]');
+  if (shareBtn) {
+    shareInvite(shareBtn.dataset.share);
+    return;
+  }
   if (event.target.closest('#guide-full')) {
     showGuide();
     return;
@@ -4206,6 +4236,30 @@ $('#name-input').addEventListener('keydown', (e) => {
 
 // ---------- boot ----------
 
+// كود الدعوة: بنحتفظ بيه عشان الشاشة تقول «فلان دعاك» ويتسجل مع الحساب الجديد
+let inviteCode = '';
+let inviteName = '';
+function captureInvite() {
+  const params = new URLSearchParams(location.search);
+  const ref = params.get('ref');
+  if (!ref) return;
+  inviteCode = ref;
+  const box = document.getElementById('invite-line');
+  if (box) box.classList.remove('hidden');
+  fetch('/api/invite?ref=' + encodeURIComponent(ref))
+    .then((r) => r.json())
+    .then((data) => {
+      if (!data || !data.name) return;
+      inviteName = data.name;
+      const line = document.getElementById('invite-line');
+      if (line) {
+        line.innerHTML = `<b>${playerName(data.name)}</b> دعاك للعبة — ابدأ مملكتك جنبه.`;
+        line.classList.remove('hidden');
+      }
+    })
+    .catch(() => {});
+}
+
 (function boot() {
   const params = new URLSearchParams(location.search);
   const urlToken = params.get('t');
@@ -4213,6 +4267,7 @@ $('#name-input').addEventListener('keydown', (e) => {
     setToken(urlToken);
     history.replaceState(null, '', location.pathname);
   }
+  captureInvite();
   armMusic();
   wireRotateHint();
   loadState();

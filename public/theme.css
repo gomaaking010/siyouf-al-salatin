@@ -2399,3 +2399,12 @@ main { padding: 0 16px 24px; }
 .camp-day.done { border-color: rgba(96, 200, 120, 0.45); background: rgba(96, 200, 120, 0.12); }
 .camp-day.done b { color: #9be2a8; }
 .camp-day.ready b { color: #ffe6a1; }
+
+/* ===== صف أزرار المشاركة ===== */
+.share-row { display: flex; gap: 8px; }
+.share-row .btn { flex: 1; }
+.invite-line {
+  background: rgba(212, 175, 55, 0.12); border: 1px solid rgba(212, 175, 55, 0.35);
+  border-radius: 12px; padding: 8px 10px; font-size: 13px; color: #ffe6a1; margin: 0 0 4px;
+}
+.invite-line.hidden { display: none; }
