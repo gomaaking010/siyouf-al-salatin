@@ -1139,11 +1139,14 @@ function claimQuest(db, accountId, key) {
 
 // ---------- إنشاء حساب ----------
 
-function createAccount(db, name) {
+function createAccount(db, name, ref) {
   const now = Date.now();
   const id = 'acc_' + randomHex(5);
   const token = randomHex(16);
   const cityName = (name && String(name).trim().slice(0, 24)) || 'مدينتي';
+  // دعوة من صاحب كود صحيح بس، ومن غير ما اللاعب يدعو نفسه
+  const inviter = ref ? db.prepare('SELECT id, name FROM accounts WHERE id = ?').get(String(ref)) : null;
+  const referredBy = inviter && inviter.id !== id ? inviter.id : '';
   db.prepare('INSERT INTO accounts (id, token, name, dollars, created_at, hero_level, hero_xp, last_daily_day) VALUES (?, ?, ?, ?, ?, 1, 0, ?)')
     .run(id, token, cityName, CONFIG.economy.startDollars, now, todayKey());
   db.prepare('UPDATE accounts SET shield_until = ? WHERE id = ?')
@@ -1156,7 +1159,14 @@ function createAccount(db, name) {
   for (const [key, count] of Object.entries(START_TROOPS)) {
     db.prepare('INSERT INTO troops (account_id, key, count) VALUES (?, ?, ?)').run(id, key, count);
   }
-  return { accountId: id, token, name: cityName };
+  if (referredBy) db.prepare('UPDATE accounts SET referred_by = ? WHERE id = ?').run(referredBy, id);
+  return { accountId: id, token, name: cityName, invitedBy: inviter && referredBy ? inviter.name : null };
+}
+
+// اسم صاحب الدعوة — بيرجّع الاسم بس، مفيش أي بيانات تانية
+function inviterName(db, code) {
+  const row = db.prepare('SELECT name FROM accounts WHERE id = ?').get(String(code || ''));
+  return row ? row.name : null;
 }
 
 function randomHex(bytes) {
@@ -2546,6 +2556,7 @@ module.exports = {
   SETTINGS_DEFAULTS,
   GameError,
   createAccount,
+  inviterName,
   accountByToken,
   settle,
   getState,

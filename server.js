@@ -272,8 +272,15 @@ const server = http.createServer(async (req, res) => {
 
     if (pathname === '/api/register' && req.method === 'POST') {
       const body = await readBody(req);
-      const created = game.createAccount(db, body.name);
+      const created = game.createAccount(db, body.name, body.ref);
       return sendJson(res, 200, { ok: true, ...created });
+    }
+
+    // دعوة: بيرجّع اسم صاحب الدعوة بس عشان شاشة البداية تقول «فلان دعاك»
+    if (pathname === '/api/invite' && req.method === 'GET') {
+      const code = url.searchParams.get('ref') || '';
+      const name = game.inviterName(db, code);
+      return sendJson(res, 200, { ok: true, name: name || null });
     }
 
     if (pathname === '/api/state' && req.method === 'GET') {

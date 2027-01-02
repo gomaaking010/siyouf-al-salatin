@@ -595,7 +595,7 @@ function warState(db, allianceId, accountId = null) {
 
 function leaderboard(db, accountId) {
   const accounts = db
-    .prepare("SELECT id, name, tile_id FROM accounts ORDER BY created_at DESC LIMIT 200")
+    .prepare("SELECT id, name, tile_id FROM accounts WHERE id NOT LIKE 'npc-%' ORDER BY created_at DESC LIMIT 200")
     .all();
   const rows = accounts.map((account) => {
     const alliance = myAlliance(db, account.id);

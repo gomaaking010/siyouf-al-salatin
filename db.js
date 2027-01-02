@@ -257,6 +257,7 @@ function migrate(db) {
   ensureColumn(db, 'heroes', 'xp', 'BIGINT NOT NULL DEFAULT 0');
   ensureColumn(db, 'cities', 'traps', 'BIGINT NOT NULL DEFAULT 0');
   ensureColumn(db, 'accounts', 'vip_points', 'BIGINT NOT NULL DEFAULT 0');
+  ensureColumn(db, 'accounts', 'referred_by', "TEXT NOT NULL DEFAULT ''");
 }
 
 // ===== Postgres =====
@@ -302,6 +303,7 @@ const PG_MIGRATIONS = [
   ['heroes', 'xp', 'BIGINT NOT NULL DEFAULT 0'],
   ['cities', 'traps', 'BIGINT NOT NULL DEFAULT 0'],
   ['accounts', 'vip_points', 'BIGINT NOT NULL DEFAULT 0'],
+  ['accounts', 'referred_by', "TEXT NOT NULL DEFAULT ''"],
 ];
 
 // بنحوّل الاستعلام من صيغة SQLite (?) لصيغة Postgres ($1, $2 ...)
